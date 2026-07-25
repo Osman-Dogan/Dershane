@@ -28,12 +28,11 @@ async function downloadKarneler(exam: Exam) {
   }
 }
 
-function downloadExamResults(exam: Exam) {
-  const results = getResultsForExam(exam.id);
-  const students = getStudents();
+async function downloadExamResults(exam: Exam) {
+  const [results, students] = await Promise.all([getResultsForExam(exam.id), getStudents()]);
   const rows = results
     .map((r) => ({
-      ad: students.find((s) => s.id === r.studentId)?.name ?? `Öğrenci #${r.studentId}`,
+      ad: students.find((s) => s.id === r.studentId)?.name ?? "Öğrenci",
       toplam: totalNet(r),
       turkce: r.turkce,
       matematik: r.matematik,
@@ -66,19 +65,23 @@ export default function SinavlarPage() {
   const [type, setType] = useState("all");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
+  const [canUpload, setCanUpload] = useState(false);
   const perPage = 10;
 
   useEffect(() => {
-    setExams(getAllExams());
-    const onYearChange = () => setExams(getAllExams());
-    window.addEventListener(ACADEMIC_YEAR_EVENT, onYearChange);
-    return () => window.removeEventListener(ACADEMIC_YEAR_EVENT, onYearChange);
+    const load = () => getAllExams().then(setExams);
+    load();
+    window.addEventListener(ACADEMIC_YEAR_EVENT, load);
+    return () => window.removeEventListener(ACADEMIC_YEAR_EVENT, load);
+  }, []);
+
+  useEffect(() => {
+    getAccess("denemeYukle").then((lvl) => setCanUpload(lvl !== "none"));
   }, []);
 
   if (!acc.ready) return null;
   if (acc.level === "none") return <AccessDenied />;
 
-  const canUpload = getAccess(acc.session, "denemeYukle") !== "none";
   const scoped = new Set(acc.scopedClassIds);
 
   const filtered = exams.filter((e) => {

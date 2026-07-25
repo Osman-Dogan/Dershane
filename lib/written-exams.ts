@@ -83,7 +83,7 @@ export function deleteWrittenExam(id: number) {
   saveAll(getWrittenExams().filter((w) => w.id !== id));
 }
 
-export function getWrittenExamsForStudent(studentId: number): WrittenExam[] {
+export function getWrittenExamsForStudent(studentId: string): WrittenExam[] {
   return getWrittenExams().filter((w) => w.studentId === studentId);
 }
 

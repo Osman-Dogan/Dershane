@@ -185,13 +185,13 @@ function durumFor(basari: number): KarneRow["durum"] {
 
 // Belirli bir deneme için, o denemede konu bazlı (topic-level) sonucu bulunan
 // tüm ders/konu satırlarını döner. Hiçbiri yoksa null — "karne yüklenmemiş" demektir.
-export function getKarneForExam(examId: number): KarneRow[] | null {
+export function getKarneForExam(examId: string): KarneRow[] | null {
   const rows: KarneRow[] = [];
   for (const subject of SUBJECT_SUCCESS) {
     for (const t of subject.topics) {
       const topic = TOPIC_DATA[t.name];
       if (!topic) continue;
-      const entry = topic.history.find((h) => h.examId === examId);
+      const entry = topic.history.find((h) => String(h.examId) === examId);
       if (!entry) continue;
       rows.push({ ders: subject.ders, konu: t.name, basari: entry.basari, durum: durumFor(entry.basari) });
     }

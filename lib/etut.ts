@@ -8,12 +8,12 @@ export interface Etut {
   date: string; // ISO: 2026-07-12
   start: string; // "14:00"
   end: string; // "15:30"
-  teacherId: number;
+  teacherId: string;
   lesson: string;
   topic: string;
   assignType: EtutAssignType;
-  classIds: number[];
-  studentIds: number[];
+  classIds: string[];
+  studentIds: string[];
   status: EtutStatus;
   note?: string;
 }
@@ -57,7 +57,7 @@ export function deleteEtut(id: number) {
   saveAll(getEtutler().filter((e) => e.id !== id));
 }
 
-export function getEtutlerForStudent(studentId: number, studentClassId: number): Etut[] {
+export function getEtutlerForStudent(studentId: string, studentClassId: string): Etut[] {
   return getEtutler().filter(
     (e) => e.studentIds.includes(studentId) || e.classIds.includes(studentClassId)
   );

@@ -24,7 +24,7 @@ import {
   updateStudent,
 } from "@/lib/data";
 import { getKarneRecords, KARNE_EVENT, type KarneRecord } from "@/lib/karne";
-import type { ClassInfo, Exam, Student } from "@/lib/types";
+import type { ClassInfo, Exam, ExamResult, Student } from "@/lib/types";
 import { downloadPdfReport } from "@/lib/pdf-report";
 import { DERS_OTURUMU_EVENT, getOturumlarForClass, type DersOturumu } from "@/lib/ders-oturumlari";
 import { DEVAMSIZLIK_EVENT, getDevamsizlikForClass, type DevamsizlikKaydi } from "@/lib/devamsizlik";
@@ -35,15 +35,16 @@ export default function SiniflarPage() {
   const [students, setStudents] = useState<Student[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
   const [karneRecords, setKarneRecords] = useState<KarneRecord[]>([]);
-  const [selectedClassId, setSelectedClassId] = useState<number | null>(null);
+  const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
 
   useEffect(() => {
-    function load() {
+    async function load() {
       // "own": öğretmen yalnızca ders verdiği sınıfları ve o sınıfların
       // öğrencilerini görür (özet sayıları da bu kapsamla sınırlı kalır).
-      setClasses(acc.isOwn ? getClasses().filter((c) => acc.scopedClassIds.includes(c.id)) : getClasses());
-      setStudents(acc.isOwn ? getStudents().filter((s) => acc.scopedStudentIds.has(s.id)) : getStudents());
-      setExams(getAllExams());
+      const [allClasses, allStudents, allExams] = await Promise.all([getClasses(), getStudents(), getAllExams()]);
+      setClasses(acc.isOwn ? allClasses.filter((c) => acc.scopedClassIds.includes(c.id)) : allClasses);
+      setStudents(acc.isOwn ? allStudents.filter((s) => acc.scopedStudentIds.has(s.id)) : allStudents);
+      setExams(allExams);
       setKarneRecords(getKarneRecords());
     }
     load();
@@ -63,8 +64,7 @@ export default function SiniflarPage() {
   useEffect(() => {
     const classParam = new URLSearchParams(window.location.search).get("class");
     if (classParam) {
-      const id = parseInt(classParam, 10);
-      if (!acc.isOwn || acc.scopedClassIds.includes(id)) setSelectedClassId(id);
+      if (!acc.isOwn || acc.scopedClassIds.includes(classParam)) setSelectedClassId(classParam);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [acc.isOwn, acc.scopedClassIds.join(",")]);
@@ -104,7 +104,7 @@ export default function SiniflarPage() {
   const devamsizlikOzet = useMemo(() => {
     const now = new Date();
     const buAy = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-    const map = new Map<number, { name: string; count: number }>();
+    const map = new Map<string, { name: string; count: number }>();
     for (const d of devamsizlikKayitlari) {
       if (!d.date.startsWith(buAy)) continue;
       const cur = map.get(d.studentId) ?? { name: d.studentName, count: 0 };
@@ -193,10 +193,9 @@ export default function SiniflarPage() {
   function submitTransfer(e: React.FormEvent) {
     e.preventDefault();
     if (!transferStudent || !transferTargetId) return;
-    const targetId = parseInt(transferTargetId, 10);
-    const target = classes.find((c) => c.id === targetId);
+    const target = classes.find((c) => c.id === transferTargetId);
     if (!target) return;
-    updateStudent(transferStudent.id, { classId: targetId });
+    updateStudent(transferStudent.id, { classId: transferTargetId });
     setTransferOpen(false);
     showToast(`${transferStudent.name} → ${target.name} sınıfına taşındı ✓`);
   }
@@ -210,13 +209,34 @@ export default function SiniflarPage() {
   const selectedClass = classes.find((c) => c.id === selectedClassId);
   const classStudents = students.filter((s) => s.classId === selectedClassId);
 
+  const relevantExams = useMemo(
+    () => (selectedClass ? exams.filter((e) => e.classIds.includes(selectedClass.id)) : []),
+    [selectedClass, exams]
+  );
+
+  const [examResultsMap, setExamResultsMap] = useState<Record<string, ExamResult[]>>({});
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      const entries = await Promise.all(
+        relevantExams.map(async (e) => [e.id, await getResultsForExam(e.id)] as const)
+      );
+      if (active) setExamResultsMap(Object.fromEntries(entries));
+    }
+    if (relevantExams.length > 0) load();
+    else setExamResultsMap({});
+    return () => {
+      active = false;
+    };
+  }, [relevantExams]);
+
   const classExamRows = useMemo(() => {
     if (!selectedClass) return [];
     const studentIds = new Set(classStudents.map((s) => s.id));
-    return exams
-      .filter((e) => e.classIds.includes(selectedClass.id))
+    return relevantExams
       .map((exam) => {
-        const results = getResultsForExam(exam.id).filter((r) => studentIds.has(r.studentId));
+        const results = (examResultsMap[exam.id] ?? []).filter((r) => studentIds.has(r.studentId));
         if (results.length === 0) return null;
         const totals = results.map((r) => totalNet(r));
         const avg = totals.reduce((a, b) => a + b, 0) / totals.length;
@@ -224,7 +244,7 @@ export default function SiniflarPage() {
       })
       .filter((r): r is NonNullable<typeof r> => r !== null)
       .sort((a, b) => b.exam.date.localeCompare(a.exam.date));
-  }, [selectedClass, classStudents, exams]);
+  }, [selectedClass, classStudents, relevantExams, examResultsMap]);
 
   const lastExam = classExamRows[0];
   const prevExamAvg = classExamRows[1]?.avg;

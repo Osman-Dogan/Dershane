@@ -14,7 +14,7 @@ import type { Exam } from "@/lib/types";
 
 interface Row {
   sira: number;
-  studentId: number;
+  studentId: string;
   ad: string;
   toplam: number;
   turkce: number;
@@ -28,7 +28,7 @@ type SortKey = "sira" | "toplam" | "turkce" | "matematik" | "sosyal" | "fen";
 export default function SinavDetayPage() {
   const acc = usePageAccess("denemeler");
   const params = useParams<{ id: string }>();
-  const examId = parseInt(params.id, 10);
+  const examId = params.id;
 
   const [exam, setExam] = useState<Exam | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
@@ -36,17 +36,19 @@ export default function SinavDetayPage() {
   const [sort, setSort] = useState<{ key: SortKey; asc: boolean }>({ key: "toplam", asc: false });
 
   useEffect(() => {
-    function load() {
-      const e = getExamById(examId) ?? null;
-      setExam(e);
-      const results = getResultsForExam(examId);
-      const students = getStudents();
+    async function load() {
+      const [e, results, students] = await Promise.all([
+        getExamById(examId),
+        getResultsForExam(examId),
+        getStudents(),
+      ]);
+      setExam(e ?? null);
       const baseRows = results.map((r) => {
         const student = students.find((s) => s.id === r.studentId);
         return {
           sira: 0,
           studentId: r.studentId,
-          ad: student?.name ?? `Öğrenci #${r.studentId}`,
+          ad: student?.name ?? "Öğrenci",
           toplam: totalNet(r),
           turkce: r.turkce,
           matematik: r.matematik,

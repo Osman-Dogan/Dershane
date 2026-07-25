@@ -32,7 +32,7 @@ export function addHomework(input: Omit<Homework, "id">): Homework {
   return hw;
 }
 
-export function updateHomeworkProgress(id: number, progress: Record<number, boolean>) {
+export function updateHomeworkProgress(id: number, progress: Record<string, boolean>) {
   saveAll(getHomeworks().map((h) => (h.id === id ? { ...h, progress } : h)));
 }
 
@@ -42,6 +42,6 @@ export function deleteHomework(id: number) {
 
 // Bir öğrenciye atanmış ödevler — atama tipi (sınıf/öğrenci) fark etmeksizin
 // progress kaydında o öğrencinin id'si varsa ona atanmış demektir.
-export function getHomeworksForStudent(studentId: number): Homework[] {
+export function getHomeworksForStudent(studentId: string): Homework[] {
   return getHomeworks().filter((h) => Object.prototype.hasOwnProperty.call(h.progress, studentId));
 }

@@ -1,221 +1,258 @@
-import classesJson from "@/data/classes.json";
-import studentsJson from "@/data/students.json";
-import examsJson from "@/data/exams.json";
-import examResultsJson from "@/data/exam-results.json";
-import homeworksJson from "@/data/homeworks.json";
-import type { ClassInfo, Exam, ExamResult, Homework, Student } from "./types";
-import { DEFAULT_YEAR, getActiveYear } from "./academic-year";
+import type { ClassInfo, Exam, ExamResult, ExamType, Student } from "./types";
+import { createClient } from "./supabase/client";
+import { getSession } from "./session";
+import { getActiveYear } from "./academic-year";
 
-export const staticExams = examsJson as Exam[];
-export const staticResults = examResultsJson as ExamResult[];
-export const staticHomeworks = homeworksJson as unknown as Homework[];
-
-// Sınıflar ve öğrenciler: seed veri (data/*.json) + kullanıcının eklediği
-// kayıtlar localStorage'da saklanır (yıldan bağımsız — kadro her yıl geçerli).
 export const ROSTER_EVENT = "dershane-roster-changed";
-const EXTRA_CLASSES_KEY = "dershane-extra-classes";
-const EXTRA_STUDENTS_KEY = "dershane-extra-students";
-const STUDENT_OVERRIDES_KEY = "dershane-student-overrides";
-const CLASS_OVERRIDES_KEY = "dershane-class-overrides";
-// Soft delete: kayıt silinmez, id -> silinme tarihi (ISO) eşlemesiyle
-// işaretlenir. getStudents() bu id'leri normal sorgudan hariç tutar.
-const DELETED_STUDENTS_KEY = "dershane-deleted-students";
+export const EXAM_EVENT = "dershane-exams-updated";
 
-function readExtra<T>(key: string): T[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T[]) : [];
-  } catch {
-    return [];
-  }
+// className()/classGrade() birçok yerde senkron/render-içi çağrılıyor;
+// getClasses() her sayfa yüklemesinde bu önbelleği tazeler.
+let classesCache: ClassInfo[] = [];
+
+export async function getClasses(): Promise<ClassInfo[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.from("classes").select("id, name").is("deleted_at", null).order("name");
+  if (error || !data) return classesCache;
+  classesCache = data as ClassInfo[];
+  return classesCache;
 }
 
-function writeExtra<T>(key: string, list: T[]) {
-  window.localStorage.setItem(key, JSON.stringify(list));
+export async function addClass(name: string): Promise<ClassInfo> {
+  const session = getSession();
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("classes")
+    .insert({ name, school_id: session?.schoolId })
+    .select()
+    .single();
+  if (error || !data) throw new Error(error?.message ?? "Sınıf eklenemedi.");
+  window.dispatchEvent(new Event(ROSTER_EVENT));
+  return data as ClassInfo;
+}
+
+export async function updateClass(id: string, name: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.from("classes").update({ name }).eq("id", id);
+  if (error) throw new Error(error.message);
   window.dispatchEvent(new Event(ROSTER_EVENT));
 }
 
-function readClassOverrides(): Record<number, string> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = window.localStorage.getItem(CLASS_OVERRIDES_KEY);
-    return raw ? (JSON.parse(raw) as Record<number, string>) : {};
-  } catch {
-    return {};
-  }
+interface StudentRow {
+  id: string;
+  name: string;
+  class_id: string;
+  school_no: string | null;
+  tc: string | null;
+  tel: string | null;
+  veli: string | null;
+  veli_tel: string | null;
+  email: string | null;
+  address: string | null;
 }
 
-function writeClassOverrides(overrides: Record<number, string>) {
-  window.localStorage.setItem(CLASS_OVERRIDES_KEY, JSON.stringify(overrides));
+function rowToStudent(r: StudentRow): Student {
+  return {
+    id: r.id,
+    name: r.name,
+    classId: r.class_id,
+    schoolNo: r.school_no ?? "",
+    tc: r.tc ?? "",
+    tel: r.tel ?? "",
+    veli: r.veli ?? "",
+    veliTel: r.veli_tel ?? "",
+    email: r.email ?? "",
+    address: r.address ?? "",
+  };
+}
+
+const STUDENT_COLUMNS = "id, name, class_id, school_no, tc, tel, veli, veli_tel, email, address";
+
+export async function getStudents(): Promise<Student[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.from("students").select(STUDENT_COLUMNS).is("deleted_at", null).order("name");
+  if (error || !data) return [];
+  return (data as StudentRow[]).map(rowToStudent);
+}
+
+export async function addStudent(data: Omit<Student, "id">): Promise<Student> {
+  const session = getSession();
+  const supabase = createClient();
+  const { data: row, error } = await supabase
+    .from("students")
+    .insert({
+      school_id: session?.schoolId,
+      class_id: data.classId,
+      name: data.name,
+      school_no: data.schoolNo,
+      tc: data.tc,
+      tel: data.tel,
+      veli: data.veli,
+      veli_tel: data.veliTel,
+      email: data.email,
+      address: data.address,
+    })
+    .select(STUDENT_COLUMNS)
+    .single();
+  if (error || !row) throw new Error(error?.message ?? "Öğrenci eklenemedi.");
+  window.dispatchEvent(new Event(ROSTER_EVENT));
+  return rowToStudent(row as StudentRow);
+}
+
+export async function updateStudent(id: string, data: Partial<Omit<Student, "id">>): Promise<void> {
+  const supabase = createClient();
+  const patch: Record<string, unknown> = {};
+  if (data.classId !== undefined) patch.class_id = data.classId;
+  if (data.name !== undefined) patch.name = data.name;
+  if (data.schoolNo !== undefined) patch.school_no = data.schoolNo;
+  if (data.tc !== undefined) patch.tc = data.tc;
+  if (data.tel !== undefined) patch.tel = data.tel;
+  if (data.veli !== undefined) patch.veli = data.veli;
+  if (data.veliTel !== undefined) patch.veli_tel = data.veliTel;
+  if (data.email !== undefined) patch.email = data.email;
+  if (data.address !== undefined) patch.address = data.address;
+  const { error } = await supabase.from("students").update(patch).eq("id", id);
+  if (error) throw new Error(error.message);
   window.dispatchEvent(new Event(ROSTER_EVENT));
 }
 
-export function getClasses(): ClassInfo[] {
-  const overrides = readClassOverrides();
-  const base = [...(classesJson as ClassInfo[]), ...readExtra<ClassInfo>(EXTRA_CLASSES_KEY)];
-  return base.map((c) => (overrides[c.id] ? { ...c, name: overrides[c.id] } : c));
-}
-
-// Sınıf düzenleme: eklenen (extra) sınıfsa doğrudan güncellenir; seed sınıfsa
-// yeni ad ayrı bir "override" kaydı olarak saklanır (bkz. updateStudent).
-export function updateClass(id: number, name: string) {
-  const extra = readExtra<ClassInfo>(EXTRA_CLASSES_KEY);
-  const idx = extra.findIndex((c) => c.id === id);
-  if (idx !== -1) {
-    extra[idx] = { ...extra[idx], name };
-    writeExtra(EXTRA_CLASSES_KEY, extra);
-    return;
-  }
-  const overrides = readClassOverrides();
-  overrides[id] = name;
-  writeClassOverrides(overrides);
-}
-
-function readOverrides(): Record<number, Partial<Student>> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = window.localStorage.getItem(STUDENT_OVERRIDES_KEY);
-    return raw ? (JSON.parse(raw) as Record<number, Partial<Student>>) : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeOverrides(overrides: Record<number, Partial<Student>>) {
-  window.localStorage.setItem(STUDENT_OVERRIDES_KEY, JSON.stringify(overrides));
+// Öğrenci silme: kayıt gerçekten kaldırılmaz — deleted_at damgalanır.
+export async function deleteStudent(id: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.from("students").update({ deleted_at: new Date().toISOString() }).eq("id", id);
+  if (error) throw new Error(error.message);
   window.dispatchEvent(new Event(ROSTER_EVENT));
 }
 
-function readDeletedStudentMap(): Record<number, string> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = window.localStorage.getItem(DELETED_STUDENTS_KEY);
-    return raw ? (JSON.parse(raw) as Record<number, string>) : {};
-  } catch {
-    return {};
+async function resolveAcademicYearId(schoolId: string, label: string): Promise<string | null> {
+  const supabase = createClient();
+  const { data } = await supabase
+    .from("academic_years")
+    .select("id")
+    .eq("school_id", schoolId)
+    .eq("label", label)
+    .single();
+  return data?.id ?? null;
+}
+
+interface ExamRow {
+  id: string;
+  name: string;
+  date: string;
+  type: ExamType;
+  exam_classes: { class_id: string }[];
+}
+
+function rowToExam(r: ExamRow): Exam {
+  return { id: r.id, name: r.name, date: r.date, type: r.type, classIds: (r.exam_classes ?? []).map((c) => c.class_id) };
+}
+
+const EXAM_COLUMNS = "id, name, date, type, exam_classes(class_id)";
+
+export async function getAllExams(): Promise<Exam[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("exams")
+    .select(EXAM_COLUMNS)
+    .is("deleted_at", null)
+    .order("date", { ascending: false });
+  if (error || !data) return [];
+  return (data as unknown as ExamRow[]).map(rowToExam);
+}
+
+export async function getExamById(id: string): Promise<Exam | undefined> {
+  const supabase = createClient();
+  const { data, error } = await supabase.from("exams").select(EXAM_COLUMNS).eq("id", id).is("deleted_at", null).single();
+  if (error || !data) return undefined;
+  return rowToExam(data as unknown as ExamRow);
+}
+
+function rowToResult(r: {
+  exam_id: string;
+  student_id: string;
+  turkce: number;
+  matematik: number;
+  sosyal: number;
+  fen: number;
+}): ExamResult {
+  return { examId: r.exam_id, studentId: r.student_id, turkce: r.turkce, matematik: r.matematik, sosyal: r.sosyal, fen: r.fen };
+}
+
+const RESULT_COLUMNS = "exam_id, student_id, turkce, matematik, sosyal, fen";
+
+export async function getResultsForExam(examId: string): Promise<ExamResult[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.from("exam_results").select(RESULT_COLUMNS).eq("exam_id", examId);
+  if (error || !data) return [];
+  return data.map(rowToResult);
+}
+
+export async function getResultsForStudent(studentId: string): Promise<ExamResult[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.from("exam_results").select(RESULT_COLUMNS).eq("student_id", studentId);
+  if (error || !data) return [];
+  return data.map(rowToResult);
+}
+
+export interface NewExamInput {
+  name: string;
+  date: string;
+  type: ExamType;
+  classIds: string[];
+}
+
+export interface NewExamResultInput {
+  studentId: string;
+  turkce: number;
+  matematik: number;
+  sosyal: number;
+  fen: number;
+}
+
+export async function saveUploadedExam(exam: NewExamInput, results: NewExamResultInput[]): Promise<Exam> {
+  const session = getSession();
+  if (!session?.schoolId) throw new Error("Okul bilgisi bulunamadı.");
+  const supabase = createClient();
+  const academicYearId = await resolveAcademicYearId(session.schoolId, getActiveYear());
+
+  const { data: examRow, error } = await supabase
+    .from("exams")
+    .insert({
+      school_id: session.schoolId,
+      academic_year_id: academicYearId,
+      name: exam.name,
+      date: exam.date,
+      type: exam.type,
+    })
+    .select()
+    .single();
+  if (error || !examRow) throw new Error(error?.message ?? "Deneme kaydedilemedi.");
+
+  if (exam.classIds.length > 0) {
+    await supabase.from("exam_classes").insert(exam.classIds.map((classId) => ({ exam_id: examRow.id, class_id: classId })));
   }
-}
-
-function writeDeletedStudentMap(map: Record<number, string>) {
-  window.localStorage.setItem(DELETED_STUDENTS_KEY, JSON.stringify(map));
-  window.dispatchEvent(new Event(ROSTER_EVENT));
-}
-
-export function getStudents(): Student[] {
-  const overrides = readOverrides();
-  const deleted = readDeletedStudentMap();
-  const base = [...(studentsJson as Student[]), ...readExtra<Student>(EXTRA_STUDENTS_KEY)];
-  return base
-    .filter((s) => deleted[s.id] === undefined)
-    .map((s) => (overrides[s.id] ? { ...s, ...overrides[s.id] } : s));
-}
-
-export function addClass(name: string): ClassInfo {
-  const all = getClasses();
-  const newId = all.length > 0 ? Math.max(...all.map((c) => c.id)) + 1 : 1;
-  const cls: ClassInfo = { id: newId, name };
-  writeExtra(EXTRA_CLASSES_KEY, [...readExtra<ClassInfo>(EXTRA_CLASSES_KEY), cls]);
-  return cls;
-}
-
-export function addStudent(data: Omit<Student, "id">): Student {
-  const all = getStudents();
-  const newId = all.length > 0 ? Math.max(...all.map((s) => s.id)) + 1 : 1;
-  const student: Student = { id: newId, ...data };
-  writeExtra(EXTRA_STUDENTS_KEY, [...readExtra<Student>(EXTRA_STUDENTS_KEY), student]);
-  return student;
-}
-
-// Öğrenci düzenleme: eklenen (extra) öğrenciyse doğrudan güncellenir; seed
-// (data/students.json) öğrencisiyse değişiklikler ayrı bir "override" kaydı
-// olarak saklanır ve getStudents() bunu seed veriyle birleştirir.
-export function updateStudent(id: number, data: Partial<Omit<Student, "id">>) {
-  const extra = readExtra<Student>(EXTRA_STUDENTS_KEY);
-  const idx = extra.findIndex((s) => s.id === id);
-  if (idx !== -1) {
-    extra[idx] = { ...extra[idx], ...data };
-    writeExtra(EXTRA_STUDENTS_KEY, extra);
-    return;
+  if (results.length > 0) {
+    await supabase.from("exam_results").insert(
+      results.map((r) => ({
+        exam_id: examRow.id,
+        student_id: r.studentId,
+        turkce: r.turkce,
+        matematik: r.matematik,
+        sosyal: r.sosyal,
+        fen: r.fen,
+      }))
+    );
   }
-  const overrides = readOverrides();
-  overrides[id] = { ...(overrides[id] ?? {}), ...data };
-  writeOverrides(overrides);
+  window.dispatchEvent(new Event(EXAM_EVENT));
+  return { id: examRow.id, name: examRow.name, date: examRow.date, type: examRow.type, classIds: exam.classIds };
 }
 
-// Öğrenci silme: kayıt gerçekten kaldırılmaz (yanlışlıkla silmeye karşı
-// koruma) — id, silinme tarihiyle işaretlenir; getStudents() bunu her zaman
-// dışarıda bırakır. Hem seed hem sonradan eklenen öğrenciler için geçerlidir.
-export function deleteStudent(id: number) {
-  const deleted = readDeletedStudentMap();
-  if (deleted[id] === undefined) {
-    writeDeletedStudentMap({ ...deleted, [id]: new Date().toISOString() });
-  }
+export function className(classId: string): string {
+  return classesCache.find((c) => c.id === classId)?.name ?? "-";
 }
 
-// Yüklenen denemeler her eğitim yılı için ayrı bir localStorage "kutusunda"
-// saklanır — yıl değiştirildiğinde farklı bir kayıt seti görülür.
-function storageKey(year: string): string {
-  return `dershane-uploaded-exams-${year}`;
-}
-
-interface UploadedStore {
-  exams: Exam[];
-  results: ExamResult[];
-}
-
-function readStore(): UploadedStore {
-  if (typeof window === "undefined") return { exams: [], results: [] };
-  try {
-    const raw = window.localStorage.getItem(storageKey(getActiveYear()));
-    if (!raw) return { exams: [], results: [] };
-    return JSON.parse(raw) as UploadedStore;
-  } catch {
-    return { exams: [], results: [] };
-  }
-}
-
-export function saveUploadedExam(exam: Exam, results: ExamResult[]) {
-  const store = readStore();
-  store.exams.push(exam);
-  store.results.push(...results);
-  window.localStorage.setItem(storageKey(getActiveYear()), JSON.stringify(store));
-}
-
-function normalizeExam(exam: Exam & { classId?: number }): Exam {
-  if (exam.classIds) return exam;
-  return { ...exam, classIds: exam.classId !== undefined ? [exam.classId] : [] };
-}
-
-export function getAllExams(): Exam[] {
-  const uploaded = readStore().exams;
-  const seed = getActiveYear() === DEFAULT_YEAR ? staticExams : [];
-  return [...uploaded, ...seed]
-    .map(normalizeExam)
-    .sort((a, b) => b.date.localeCompare(a.date));
-}
-
-export function getExamById(id: number): Exam | undefined {
-  return getAllExams().find((e) => e.id === id);
-}
-
-export function getResultsForExam(examId: number): ExamResult[] {
-  const seed = getActiveYear() === DEFAULT_YEAR ? staticResults : [];
-  return [...seed, ...readStore().results].filter((r) => r.examId === examId);
-}
-
-export function getResultsForStudent(studentId: number): ExamResult[] {
-  const seed = getActiveYear() === DEFAULT_YEAR ? staticResults : [];
-  return [...seed, ...readStore().results].filter((r) => r.studentId === studentId);
-}
-
-export function className(classId: number): string {
-  return getClasses().find((c) => c.id === classId)?.name ?? "-";
-}
-
-export function classGrade(classId: number): number {
-  const name = className(classId);
-  return parseInt(name, 10) || 0;
+export function classGrade(classId: string): number {
+  return parseInt(className(classId), 10) || 0;
 }
 
 export function examClassNames(exam: Exam): string {

@@ -9,15 +9,15 @@ const EXAM_PDF_STORE = "examPdf";
 const KARNE_PDF_STORE = "karnePdf";
 
 export interface ExamPdfRecord {
-  examId: number;
+  examId: string;
   fileName: string;
   blob: Blob;
 }
 
 export interface KarnePdfRecord {
   id: string;
-  examId: number;
-  studentId: number;
+  examId: string;
+  studentId: string;
   studentName: string;
   fileName: string;
   blob: Blob;
@@ -41,7 +41,7 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
-export async function saveExamPdf(examId: number, file: File): Promise<void> {
+export async function saveExamPdf(examId: string, file: File): Promise<void> {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(EXAM_PDF_STORE, "readwrite");
@@ -51,7 +51,7 @@ export async function saveExamPdf(examId: number, file: File): Promise<void> {
   });
 }
 
-export async function getExamPdf(examId: number): Promise<ExamPdfRecord | undefined> {
+export async function getExamPdf(examId: string): Promise<ExamPdfRecord | undefined> {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(EXAM_PDF_STORE, "readonly");
@@ -61,7 +61,7 @@ export async function getExamPdf(examId: number): Promise<ExamPdfRecord | undefi
   });
 }
 
-export async function deleteExamPdf(examId: number): Promise<void> {
+export async function deleteExamPdf(examId: string): Promise<void> {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(EXAM_PDF_STORE, "readwrite");
@@ -71,7 +71,7 @@ export async function deleteExamPdf(examId: number): Promise<void> {
   });
 }
 
-export async function saveKarnePdf(examId: number, studentId: number, studentName: string, file: File): Promise<void> {
+export async function saveKarnePdf(examId: string, studentId: string, studentName: string, file: File): Promise<void> {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(KARNE_PDF_STORE, "readwrite");
@@ -88,7 +88,7 @@ export async function saveKarnePdf(examId: number, studentId: number, studentNam
   });
 }
 
-export async function getKarnePdfsForExam(examId: number): Promise<KarnePdfRecord[]> {
+export async function getKarnePdfsForExam(examId: string): Promise<KarnePdfRecord[]> {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(KARNE_PDF_STORE, "readonly");
@@ -99,7 +99,7 @@ export async function getKarnePdfsForExam(examId: number): Promise<KarnePdfRecor
   });
 }
 
-export async function deleteKarnePdfsForExam(examId: number): Promise<void> {
+export async function deleteKarnePdfsForExam(examId: string): Promise<void> {
   const records = await getKarnePdfsForExam(examId);
   const db = await openDb();
   return new Promise((resolve, reject) => {
@@ -111,7 +111,7 @@ export async function deleteKarnePdfsForExam(examId: number): Promise<void> {
   });
 }
 
-export async function downloadKarnesZip(examId: number, examName: string): Promise<number> {
+export async function downloadKarnesZip(examId: string, examName: string): Promise<number> {
   const records = await getKarnePdfsForExam(examId);
   if (records.length === 0) return 0;
 

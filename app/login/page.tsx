@@ -3,9 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { GraduationCap, Lock, Mail } from "lucide-react";
-import { setSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/client";
-import { findTeacherAccount } from "@/lib/teachers";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,7 +17,6 @@ export default function LoginPage() {
     setError("");
     setSubmitting(true);
 
-    // Yönetici + super_admin girişleri artık Supabase Auth üzerinden.
     const supabase = createClient();
     const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
 
@@ -35,21 +32,6 @@ export default function LoginPage() {
         router.refresh();
         return;
       }
-    }
-
-    // Öğretmen/rehber girişleri (legacy, Aşama 3'te sınıf/öğrenci verisiyle
-    // birlikte Supabase Auth'a taşınacak).
-    const teacherAccount = findTeacherAccount(email, password);
-    if (teacherAccount) {
-      setSession({
-        email: teacherAccount.email ?? email,
-        name: teacherAccount.name,
-        role: teacherAccount.role ?? "ogretmen",
-        userId: teacherAccount.id,
-      });
-      router.replace("/panel");
-      router.refresh();
-      return;
     }
 
     setSubmitting(false);
@@ -106,11 +88,6 @@ export default function LoginPage() {
             {submitting ? "Giriş yapılıyor..." : "Giriş Yap"}
           </button>
         </form>
-
-        <div className="border-t border-slate-100 pt-3 text-[11px] text-slate-500 space-y-1 font-mono">
-          <p className="text-slate-400 font-sans mb-1">Demo hesap:</p>
-          <p>Öğretmen: ogretmen@dershane.com / ogretmen123</p>
-        </div>
       </div>
     </div>
   );

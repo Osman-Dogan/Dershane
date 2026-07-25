@@ -12,7 +12,6 @@ import {
 import Modal from "@/components/ui/Modal";
 import { addYear, suggestNextYear } from "@/lib/academic-year";
 import { getAccess } from "@/lib/permissions";
-import { getSession } from "@/lib/session";
 import {
   addClass,
   addStudent,
@@ -40,9 +39,10 @@ export default function NewTermWizard({ open, onClose }: NewTermWizardProps) {
 
   useEffect(() => {
     if (!open) return;
-    function load() {
-      setClasses(getClasses());
-      setStudents(getStudents());
+    async function load() {
+      const [c, s] = await Promise.all([getClasses(), getStudents()]);
+      setClasses(c);
+      setStudents(s);
     }
     load();
     setYearName(suggestNextYear());
@@ -57,10 +57,10 @@ export default function NewTermWizard({ open, onClose }: NewTermWizardProps) {
   }
 
   // ===== ÖĞRENCİ AKTARIMI =====
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const [targetClassById, setTargetClassById] = useState<Record<number, number>>({});
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [targetClassById, setTargetClassById] = useState<Record<string, string>>({});
 
-  function toggleSelect(id: number, checked: boolean) {
+  function toggleSelect(id: string, checked: boolean) {
     setSelectedIds((prev) => (checked ? [...prev, id] : prev.filter((i) => i !== id)));
   }
 
@@ -72,7 +72,7 @@ export default function NewTermWizard({ open, onClose }: NewTermWizardProps) {
     setSelectedIds([]);
   }
 
-  function targetFor(s: Student): number {
+  function targetFor(s: Student): string {
     return targetClassById[s.id] ?? s.classId;
   }
 
@@ -119,7 +119,7 @@ export default function NewTermWizard({ open, onClose }: NewTermWizardProps) {
     }
     addStudent({
       name: f.name.trim(),
-      classId: parseInt(newStudentClassId, 10),
+      classId: newStudentClassId,
       schoolNo: f.schoolNo.trim(),
       tc: f.tc.trim(),
       tel: f.tel.trim(),
@@ -129,13 +129,13 @@ export default function NewTermWizard({ open, onClose }: NewTermWizardProps) {
       address: f.address.trim() || "-",
     });
     setNewStudentOpen(false);
-    showToast(`${f.name.trim()} → ${className(parseInt(newStudentClassId, 10))} sınıfına eklendi ✓`);
+    showToast(`${f.name.trim()} → ${className(newStudentClassId)} sınıfına eklendi ✓`);
   }
 
   // ===== SINIF YÖNETİMİ =====
   const [newClassName, setNewClassName] = useState("");
-  const [dragOverClassId, setDragOverClassId] = useState<number | null>(null);
-  const [draggingId, setDraggingId] = useState<number | null>(null);
+  const [dragOverClassId, setDragOverClassId] = useState<string | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
 
   function submitNewClass(e: React.FormEvent) {
     e.preventDefault();
@@ -156,7 +156,7 @@ export default function NewTermWizard({ open, onClose }: NewTermWizardProps) {
       .sort((a, b) => a.cls.name.localeCompare(b.cls.name, "tr"));
   }, [classes, students]);
 
-  function handleDrop(targetClassId: number) {
+  function handleDrop(targetClassId: string) {
     setDragOverClassId(null);
     if (draggingId === null) return;
     const student = students.find((s) => s.id === draggingId);
@@ -168,10 +168,10 @@ export default function NewTermWizard({ open, onClose }: NewTermWizardProps) {
   }
 
   // ===== YENİ DÖNEMİ BAŞLAT =====
-  function startNewTerm() {
+  async function startNewTerm() {
     // Emniyet kemeri: buton zaten sadece yetkili kullanıcıya gösteriliyor,
     // yine de submit anında yetki doğrulanır.
-    if (getAccess(getSession(), "yeniDonem") !== "full") {
+    if ((await getAccess("yeniDonem")) !== "full") {
       alert("Yeni dönem başlatma yetkiniz yok.");
       return;
     }
@@ -264,7 +264,7 @@ export default function NewTermWizard({ open, onClose }: NewTermWizardProps) {
                             <select
                               value={targetFor(s)}
                               onChange={(e) =>
-                                setTargetClassById((prev) => ({ ...prev, [s.id]: parseInt(e.target.value, 10) }))
+                                setTargetClassById((prev) => ({ ...prev, [s.id]: e.target.value }))
                               }
                               className="border border-slate-300 bg-white text-xs px-1.5 py-1 focus:outline-none focus:border-slate-900"
                             >

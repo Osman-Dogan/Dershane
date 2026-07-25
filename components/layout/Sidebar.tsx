@@ -134,9 +134,8 @@ export default function Sidebar() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [session, setSessionState] = useState<Session | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  // Yetkiler (rol/override/sınıf ataması) değişince menüyü canlı güncellemek
-  // için basit bir sayaçla yeniden hesaplama tetiklenir.
-  const [, setAccessTick] = useState(0);
+  const [visibleFeatures, setVisibleFeatures] = useState<Set<FeatureKey>>(new Set());
+  const [canStartTerm, setCanStartTerm] = useState(false);
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -145,10 +144,16 @@ export default function Sidebar() {
   useEffect(() => {
     setSettings(getSettings());
     setSessionState(getSession());
+    async function computeAccess() {
+      const levels = await Promise.all(navItems.map((item) => getAccess(item.feature)));
+      setVisibleFeatures(new Set(navItems.filter((_, i) => levels[i] !== "none").map((item) => item.feature)));
+      setCanStartTerm((await getAccess("yeniDonem")) === "full");
+    }
+    computeAccess();
     const onUpdate = () => setSettings(getSettings());
     const onAccessChange = () => {
       setSessionState(getSession());
-      setAccessTick((t) => t + 1);
+      computeAccess();
     };
     window.addEventListener(SETTINGS_EVENT, onUpdate);
     window.addEventListener(TEACHERS_EVENT, onAccessChange);
@@ -160,8 +165,7 @@ export default function Sidebar() {
     };
   }, []);
 
-  const visibleNavItems = navItems.filter((item) => getAccess(session, item.feature) !== "none");
-  const canStartTerm = getAccess(session, "yeniDonem") === "full";
+  const visibleNavItems = navItems.filter((item) => visibleFeatures.has(item.feature));
   const roleLabel =
     session?.role === "admin" ? "Sistem Yöneticisi" : session ? ROLE_LABELS[session.role] : "";
 

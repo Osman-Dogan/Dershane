@@ -20,7 +20,7 @@ import { formatDate, getAllExams, getStudents } from "@/lib/data";
 import { downloadPdfReport } from "@/lib/pdf-report";
 import { usePageAccess } from "@/lib/use-access";
 import { TOPIC_DATA } from "@/lib/topic-performance";
-import type { Exam } from "@/lib/types";
+import type { Exam, Student } from "@/lib/types";
 
 const RESOURCE_ICON = { book: BookOpen, clock: Clock, video: Video };
 
@@ -33,20 +33,23 @@ function status(pct: number): { label: string; color: string; bar: string } {
 export default function KonuDetayPage() {
   const acc = usePageAccess("ogrenciProfil");
   const params = useParams<{ id: string; topic: string }>();
-  const studentId = parseInt(params.id, 10);
+  const studentId = params.id;
   const topicName = decodeURIComponent(params.topic ?? "");
-  const student = getStudents().find((s) => s.id === studentId);
+  const [student, setStudent] = useState<Student | undefined>(undefined);
   const topic = TOPIC_DATA[topicName];
 
   const [exams, setExams] = useState<Exam[]>([]);
   useEffect(() => {
-    setExams(getAllExams());
-    const onYearChange = () => setExams(getAllExams());
-    window.addEventListener(ACADEMIC_YEAR_EVENT, onYearChange);
-    return () => window.removeEventListener(ACADEMIC_YEAR_EVENT, onYearChange);
+    const load = () => getAllExams().then(setExams);
+    load();
+    window.addEventListener(ACADEMIC_YEAR_EVENT, load);
+    return () => window.removeEventListener(ACADEMIC_YEAR_EVENT, load);
   }, []);
+  useEffect(() => {
+    getStudents().then((list) => setStudent(list.find((s) => s.id === studentId)));
+  }, [studentId]);
   const examById = useMemo(() => {
-    const map = new Map<number, Exam>();
+    const map = new Map<string, Exam>();
     for (const e of exams) map.set(e.id, e);
     return map;
   }, [exams]);
@@ -80,7 +83,7 @@ export default function KonuDetayPage() {
 
   const st = status(topic.successPct);
   const trendUp = topic.trendPct >= 0;
-  const chartLabels = topic.history.map((h) => examById.get(h.examId)?.name ?? `#${h.examId}`);
+  const chartLabels = topic.history.map((h) => examById.get(String(h.examId))?.name ?? `#${h.examId}`);
   const chartValues = topic.history.map((h) => h.basari);
 
   function downloadTopicReport() {
@@ -98,7 +101,7 @@ export default function KonuDetayPage() {
           heading: "Sınav Geçmişi",
           columns: ["Sınav Adı", "Tarih", "Soru", "Doğru", "Yanlış", "Boş", "Başarı"],
           rows: topic.history.map((h) => {
-            const exam = examById.get(h.examId);
+            const exam = examById.get(String(h.examId));
             return [
               exam?.name ?? `#${h.examId}`,
               exam ? formatDate(exam.date) : "-",
@@ -238,13 +241,13 @@ export default function KonuDetayPage() {
               <div className="flex justify-between">
                 <span className="text-slate-500">En İyi Sınav</span>
                 <span className="font-bold text-slate-900">
-                  %{bestWorst.best?.basari} ({examById.get(bestWorst.best?.examId ?? -1)?.name ?? "-"})
+                  %{bestWorst.best?.basari} ({examById.get(String(bestWorst.best?.examId ?? ""))?.name ?? "-"})
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">En Kötü Sınav</span>
                 <span className="font-bold text-red-600">
-                  %{bestWorst.worst?.basari} ({examById.get(bestWorst.worst?.examId ?? -1)?.name ?? "-"})
+                  %{bestWorst.worst?.basari} ({examById.get(String(bestWorst.worst?.examId ?? ""))?.name ?? "-"})
                 </span>
               </div>
             </div>
@@ -292,7 +295,7 @@ export default function KonuDetayPage() {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {topic.history.map((h) => {
-              const exam = examById.get(h.examId);
+              const exam = examById.get(String(h.examId));
               return (
                 <tr key={h.examId} className="hover:bg-slate-50 transition-colors">
                   <td className="p-2 font-semibold text-slate-900">

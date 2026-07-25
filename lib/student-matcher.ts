@@ -51,11 +51,11 @@ export function matchByName<T>(name: string, candidates: T[], getName: (t: T) =>
   return best;
 }
 
-export function matchStudents(rows: UploadRow[], students: Student[], classIds?: number[]): UploadResult {
+export function matchStudents(rows: UploadRow[], students: Student[], classIds?: string[]): UploadResult {
   const pool = classIds && classIds.length > 0 ? students.filter((s) => classIds.includes(s.classId)) : students;
   const matched: MatchedRow[] = [];
   const unmatched: UnmatchedRow[] = [];
-  const usedIds = new Set<number>();
+  const usedIds = new Set<string>();
 
   for (const row of rows) {
     // 1) Okul numarasına göre (tüm öğrenciler içinde)

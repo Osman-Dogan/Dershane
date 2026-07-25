@@ -8,8 +8,8 @@ export interface KarneTopicRow {
 
 export interface KarneRecord {
   id: number;
-  examId: number;
-  studentId: number;
+  examId: string;
+  studentId: string;
   fileName: string;
   puan?: number;
   genelSira?: number;
@@ -47,18 +47,18 @@ export function addKarneRecords(records: Omit<KarneRecord, "id">[]): KarneRecord
   return withIds;
 }
 
-export function getKarneForStudentExam(examId: number, studentId: number): KarneRecord | undefined {
+export function getKarneForStudentExam(examId: string, studentId: string): KarneRecord | undefined {
   return getKarneRecords().find((k) => k.examId === examId && k.studentId === studentId);
 }
 
-export function getKarnesForExam(examId: number): KarneRecord[] {
+export function getKarnesForExam(examId: string): KarneRecord[] {
   return getKarneRecords().filter((k) => k.examId === examId);
 }
 
-export function getKarnesForStudent(studentId: number): KarneRecord[] {
+export function getKarnesForStudent(studentId: string): KarneRecord[] {
   return getKarneRecords().filter((k) => k.studentId === studentId);
 }
 
-export function deleteKarnesForExam(examId: number) {
+export function deleteKarnesForExam(examId: string) {
   saveAll(getKarneRecords().filter((k) => k.examId !== examId));
 }

@@ -15,7 +15,7 @@ import {
   type DersSlot,
 } from "@/lib/ders-programi";
 import { getLessonHours, LESSON_HOURS_EVENT, type LessonHour } from "@/lib/lesson-hours";
-import { getTeacherById, getTeachers, TEACHERS_EVENT, type Teacher } from "@/lib/teachers";
+import { getTeachers, TEACHERS_EVENT, type Teacher } from "@/lib/teachers";
 import { usePageAccess } from "@/lib/use-access";
 import type { ClassInfo } from "@/lib/types";
 import { DERS_OTURUMU_EVENT, getOturumForSlot } from "@/lib/ders-oturumlari";
@@ -51,7 +51,7 @@ export default function DersProgramiPage() {
   const [periods, setPeriods] = useState<LessonHour[]>([]);
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [slots, setSlots] = useState<DersSlot[]>([]);
-  const [selectedClassId, setSelectedClassId] = useState<number | null>(null);
+  const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
   const [gecmisDate, setGecmisDate] = useState(bugunISO());
   const [toast, setToast] = useState("");
 
@@ -68,12 +68,13 @@ export default function DersProgramiPage() {
   }, []);
 
   useEffect(() => {
-    function load() {
+    async function load() {
+      const allClasses = await getClasses();
       // "own": öğretmen yalnızca kapsamındaki sınıfların programını görür.
-      const cls = acc.isOwn ? getClasses().filter((c) => acc.scopedClassIds.includes(c.id)) : getClasses();
+      const cls = acc.isOwn ? allClasses.filter((c) => acc.scopedClassIds.includes(c.id)) : allClasses;
       setClasses(cls);
-      setPeriods(getLessonHours());
-      setTeachers(getTeachers());
+      setPeriods(await getLessonHours());
+      setTeachers(await getTeachers());
       setSelectedClassId((prev) => (prev !== null && cls.some((c) => c.id === prev) ? prev : cls[0]?.id ?? null));
     }
     load();
@@ -107,7 +108,7 @@ export default function DersProgramiPage() {
   function openAdd() {
     setEditingSlot(null);
     // "own": öğretmen kendi programına ders ekler — öğretmen alanı kendisi sabit.
-    setForm({ ...emptyForm, teacherId: acc.isOwn && acc.userId !== null ? String(acc.userId) : "" });
+    setForm({ ...emptyForm, teacherId: acc.isOwn && acc.userId !== null ? acc.userId : "" });
     setAddOpen(true);
   }
 
@@ -120,7 +121,7 @@ export default function DersProgramiPage() {
 
   function openEdit(slot: DersSlot) {
     setEditingSlot(slot);
-    setForm({ day: slot.day, period: slot.period, name: slot.name, teacherId: slot.teacherId ? String(slot.teacherId) : "" });
+    setForm({ day: slot.day, period: slot.period, name: slot.name, teacherId: slot.teacherId ?? "" });
     setAddOpen(true);
   }
 
@@ -136,7 +137,7 @@ export default function DersProgramiPage() {
       day: form.day,
       period: form.period,
       name: form.name.trim(),
-      teacherId: form.teacherId ? parseInt(form.teacherId, 10) : undefined,
+      teacherId: form.teacherId || undefined,
     };
     const result = editingSlot ? updateDersSlot(editingSlot.id, input) : addDersSlot(input);
     if (!result.ok) {
@@ -231,7 +232,7 @@ export default function DersProgramiPage() {
         <div className="bg-white border border-slate-200 divide-y divide-slate-100">
           {periods.map((p) => {
             const slot = slots.find((s) => s.day === mobilGun && s.period === p.id);
-            const teacher = slot?.teacherId ? getTeacherById(slot.teacherId) : undefined;
+            const teacher = slot?.teacherId ? teachers.find((t) => t.id === slot.teacherId) : undefined;
             const sonOturum = slot ? getOturumForSlot(slot.id)[0] : undefined;
             return (
               <div key={p.id} className="p-3 flex items-start justify-between gap-2 text-xs">
@@ -289,7 +290,7 @@ export default function DersProgramiPage() {
                 </td>
                 {DAYS.map((day) => {
                   const slot = slots.find((s) => s.day === day && s.period === p.id);
-                  const teacher = slot?.teacherId ? getTeacherById(slot.teacherId) : undefined;
+                  const teacher = slot?.teacherId ? teachers.find((t) => t.id === slot.teacherId) : undefined;
                   const sonOturum = slot ? getOturumForSlot(slot.id)[0] : undefined;
                   return (
                     <td key={day} className="p-2 text-center border-b border-slate-100 align-middle relative group">
@@ -339,6 +340,7 @@ export default function DersProgramiPage() {
           setGecmisDate={setGecmisDate}
           slots={slots}
           periods={periods}
+          teachers={teachers}
           selectedClassName={selectedClass?.name}
         />
       )}
@@ -402,12 +404,14 @@ function GecmisGorunumu({
   setGecmisDate,
   slots,
   periods,
+  teachers,
   selectedClassName,
 }: {
   gecmisDate: string;
   setGecmisDate: (v: string) => void;
   slots: DersSlot[];
   periods: LessonHour[];
+  teachers: Teacher[];
   selectedClassName: string | undefined;
 }) {
   const inputCls = "w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900 text-xs";
@@ -432,7 +436,7 @@ function GecmisGorunumu({
         <div className="bg-white border border-slate-200 divide-y divide-slate-100">
           {gunSlots.map((slot) => {
             const period = periods.find((p) => p.id === slot.period);
-            const teacher = slot.teacherId ? getTeacherById(slot.teacherId) : undefined;
+            const teacher = slot.teacherId ? teachers.find((t) => t.id === slot.teacherId) : undefined;
             const oturum = getOturumForSlot(slot.id).find((o) => o.date === gecmisDate);
             return (
               <div key={slot.id} className="p-3 text-xs">

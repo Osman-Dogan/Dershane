@@ -35,12 +35,12 @@ import {
 } from "@/lib/gorusme-notlari";
 import { downloadPdfReport } from "@/lib/pdf-report";
 import { DEVAMSIZLIK_EVENT, getDevamsizlikForStudent, type DevamsizlikKaydi } from "@/lib/devamsizlik";
-import { getTeacherById } from "@/lib/teachers";
-import { canEdit, getAccess } from "@/lib/permissions";
+import { getTeachers, type Teacher } from "@/lib/teachers";
+import { canEdit, getAccess, type AccessLevel } from "@/lib/permissions";
 import { usePageAccess } from "@/lib/use-access";
 import { topicPillClass } from "@/lib/topic-performance";
 import { getWrittenExamsForStudent, WRITTEN_EXAMS_EVENT } from "@/lib/written-exams";
-import type { Exam, ExamResult, Homework, Student, WrittenExam } from "@/lib/types";
+import type { ClassInfo, Exam, ExamResult, Homework, Student, WrittenExam } from "@/lib/types";
 
 const ETUT_STATUS_LABEL: Record<EtutStatus, string> = {
   planlandi: "Planlandı",
@@ -76,7 +76,7 @@ function classifyDers(dersName: string): DersKey {
   return "sosyal";
 }
 
-function homeworkStatusForStudent(hw: Homework, studentId: number) {
+function homeworkStatusForStudent(hw: Homework, studentId: string) {
   const done = !!hw.progress[studentId];
   if (done) {
     return { badge: "Tamamlandı", badgeCls: "bg-emerald-50 text-emerald-700 border-emerald-200", noteCls: "text-emerald-600", note: `Tamamlandı (${formatDate(hw.dueDate)})`, done: true, late: false };
@@ -92,16 +92,18 @@ export default function OgrenciPage() {
   const acc = usePageAccess("ogrenciProfil");
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const studentId = parseInt(params.id, 10);
+  const studentId = params.id;
 
   const [chartType, setChartType] = useState<"TYT" | "AYT">("TYT");
   const [results, setResults] = useState<ExamResult[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
+  const [classes, setClasses] = useState<ClassInfo[]>([]);
+  const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [writtenExams, setWrittenExams] = useState<WrittenExam[]>([]);
   const [karneRecords, setKarneRecords] = useState<KarneRecord[]>([]);
   const [etutler, setEtutler] = useState<Etut[]>([]);
   const [homeworks, setHomeworks] = useState<Homework[]>([]);
-  const [student, setStudent] = useState<Student | undefined>(() => getStudents().find((s) => s.id === studentId));
+  const [student, setStudent] = useState<Student | undefined>(undefined);
   const [editOpen, setEditOpen] = useState(false);
   const emptyEditForm = { name: "", classId: "", schoolNo: "", tc: "", tel: "", veli: "", veliTel: "", email: "", address: "" };
   const [editForm, setEditForm] = useState(emptyEditForm);
@@ -120,11 +122,30 @@ export default function OgrenciPage() {
   const emptyNoteForm = { type: GORUSME_TYPES[0], date: new Date().toISOString().split("T")[0], text: "" };
   const [noteForm, setNoteForm] = useState(emptyNoteForm);
 
+  const [notesLevel, setNotesLevel] = useState<AccessLevel>("none");
+  const [canToggleHomework, setCanToggleHomework] = useState(false);
+
   useEffect(() => {
-    function load() {
-      const s = getStudents().find((st) => st.id === studentId);
-      setResults(getResultsForStudent(studentId));
-      setExams(getAllExams());
+    Promise.all([getAccess("gorusmeNotlari"), getAccess("odevler")]).then(([notes, odevler]) => {
+      setNotesLevel(notes);
+      setCanToggleHomework(canEdit(odevler));
+    });
+  }, []);
+
+  useEffect(() => {
+    async function load() {
+      const [studentsList, allExams, allClasses, allTeachers, studentResults] = await Promise.all([
+        getStudents(),
+        getAllExams(),
+        getClasses(),
+        getTeachers(),
+        getResultsForStudent(studentId),
+      ]);
+      const s = studentsList.find((st) => st.id === studentId);
+      setResults(studentResults);
+      setExams(allExams);
+      setClasses(allClasses);
+      setTeachers(allTeachers);
       setWrittenExams(getWrittenExamsForStudent(studentId));
       setStudent(s);
       setKarneRecords(getKarnesForStudent(studentId));
@@ -214,7 +235,7 @@ export default function OgrenciPage() {
     }
     updateStudent(student.id, {
       name: f.name.trim(),
-      classId: parseInt(f.classId, 10),
+      classId: f.classId,
       schoolNo: f.schoolNo.trim(),
       tc: f.tc.trim(),
       tel: f.tel.trim(),
@@ -350,10 +371,7 @@ export default function OgrenciPage() {
   }
 
   // Görüşme notları erişimi ayrı bir feature — kendi kapsamı/düzenlemesiyle.
-  const notesLevel = getAccess(acc.session, "gorusmeNotlari");
   const canAddNote = canEdit(notesLevel) && (notesLevel === "full" || (acc.userId !== null && acc.scopedStudentIds.has(studentId)));
-  // Ödev ilerlemesi ancak ödev yönetimi düzenleme yetkisi olanlarca değiştirilebilir.
-  const canToggleHomework = canEdit(getAccess(acc.session, "odevler"));
 
   if (!acc.ready) return null;
   if (acc.level === "none") return <AccessDenied />;
@@ -699,7 +717,7 @@ export default function OgrenciPage() {
                 <p className="text-xs text-slate-400 italic">Etüt kaydı bulunamadı.</p>
               )}
               {sortedEtutler.slice(0, 3).map((e) => {
-                const teacher = getTeacherById(e.teacherId);
+                const teacher = teachers.find((t) => t.id === e.teacherId);
                 return (
                   <div key={e.id} className="p-2 border border-slate-200 bg-white space-y-0.5">
                     <div className="flex justify-between items-start">
@@ -847,7 +865,7 @@ export default function OgrenciPage() {
               className="w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900"
             >
               <option value="">Sınıf Seçin</option>
-              {getClasses().map((c) => (
+              {classes.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>
@@ -977,7 +995,7 @@ export default function OgrenciPage() {
             <p className="text-xs text-slate-400 italic">Etüt kaydı bulunamadı.</p>
           )}
           {sortedEtutler.map((e) => {
-            const teacher = getTeacherById(e.teacherId);
+            const teacher = teachers.find((t) => t.id === e.teacherId);
             return (
               <div key={e.id} className="p-2 border border-slate-200 bg-white space-y-0.5">
                 <div className="flex justify-between items-start">

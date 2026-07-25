@@ -1,7 +1,4 @@
-import type { Session } from "./session";
-import { getTeachers, type Teacher } from "./teachers";
-import { getDersProgrami } from "./ders-programi";
-import { getStudents } from "./data";
+import { createClient } from "./supabase/client";
 
 // Okul içi roller. "admin" (SaaS sahibi, /admin paneli) bu sistemin dışındadır
 // ve lib/session.ts'te ayrı bir değer olarak yaşar.
@@ -62,6 +59,10 @@ const ALL_FULL = Object.fromEntries(ALL_FEATURES.map((k) => [k, "full"])) as Rec
   AccessLevel
 >;
 
+// Sadece UI'da (ör. "Yetkileri Düzenle" ekranında rol varsayılanını göstermek
+// için) kullanılır — gerçek erişim kararı artık Postgres'teki
+// role_default_access() SQL fonksiyonu ile veriliyor (supabase/migrations/0004).
+// Bu iki tanım birbirine eş olmalı.
 export const ROLE_DEFAULTS: Record<SchoolRole, Record<FeatureKey, AccessLevel>> = {
   ogretmen: {
     panel: "own",
@@ -96,50 +97,42 @@ export const ROLE_DEFAULTS: Record<SchoolRole, Record<FeatureKey, AccessLevel>> 
   yonetici: ALL_FULL,
 };
 
-function findUser(userId: number): Teacher | undefined {
-  return getTeachers().find((t) => t.id === userId);
-}
-
-export function getAccess(session: Session | null, feature: FeatureKey): AccessLevel {
-  if (!session) return "none";
-  // SaaS sahibi (/admin hesabı) panelde gezinirse tam yetkili sayılır.
-  if (session.role === "admin") return "full";
-  // Abone girişi (userId yok): okul sahibi = yönetici, tam yetki.
-  if (session.userId === undefined) {
-    return session.role === "yonetici" ? "full" : "none";
-  }
-  const user = findUser(session.userId);
-  if (!user) return "none"; // kullanıcı silinmiş — oturum artık geçersiz
-  const role: SchoolRole = user.role ?? "ogretmen";
-  return user.overrides?.[feature] ?? ROLE_DEFAULTS[role][feature];
+// Geçerli oturumun bir özelliğe erişim seviyesi. Postgres'teki get_access()
+// RPC'sini çağırır (auth.uid() üzerinden) — bu, RLS politikalarının
+// kullandığı AYNI mantık, tek bir yerde tanımlı.
+export async function getAccess(feature: FeatureKey): Promise<AccessLevel> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_access", { p_feature: feature });
+  if (error || !data) return "none";
+  return data as AccessLevel;
 }
 
 export function canEdit(level: AccessLevel): boolean {
   return level === "own" || level === "full";
 }
 
-// Öğretmenin "kendi" sınıfları: atanmış sınıflar + ders programında ona
-// tanımlı slotların sınıfları.
-export function getScopedClassIds(userId: number): number[] {
-  const user = findUser(userId);
-  const fromAssign = user?.classIds ?? [];
-  const fromSchedule = getDersProgrami()
-    .filter((s) => s.teacherId === userId)
-    .map((s) => s.classId);
-  return [...new Set([...fromAssign, ...fromSchedule])];
+// Öğretmenin "kendi" sınıfları/öğrencileri — Postgres'teki scoped_class_ids()/
+// scoped_student_ids() RPC'lerinin (teacher_classes ∪ ders_programi.teacher_id) karşılığı.
+export async function getScopedClassIds(): Promise<string[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("scoped_class_ids");
+  if (error || !data) return [];
+  return (data as { scoped_class_ids: string }[]).map((r) => r.scoped_class_ids);
 }
 
-export function getScopedStudentIds(userId: number): Set<number> {
-  const classIds = new Set(getScopedClassIds(userId));
-  return new Set(getStudents().filter((s) => classIds.has(s.classId)).map((s) => s.id));
+export async function getScopedStudentIds(): Promise<Set<string>> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("scoped_student_ids");
+  if (error || !data) return new Set();
+  return new Set((data as { scoped_student_ids: string }[]).map((r) => r.scoped_student_ids));
 }
 
 // createdBy alanı olmayan eski (legacy) kayıtlar için: kaydın öğretmene
 // ait sayılıp sayılmayacağına branş eşleşmesi gibi bir sezgiyle karar
 // verilir; çağıran taraf legacyMatch'i hesaplayıp geçirir.
 export function isOwnRecord(
-  userId: number,
-  createdBy: number | undefined,
+  userId: string,
+  createdBy: string | undefined,
   legacyMatch: boolean
 ): boolean {
   if (createdBy !== undefined) return createdBy === userId;

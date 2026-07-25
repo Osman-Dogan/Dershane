@@ -15,9 +15,17 @@ import { className, getAllExams, getClasses, getStudents } from "@/lib/data";
 import { getEtutler } from "@/lib/etut";
 import { getHomeworks } from "@/lib/homeworks";
 import { getWrittenExams } from "@/lib/written-exams";
-import { getTeachers, getTeacherById } from "@/lib/teachers";
+import { getTeachers, type Teacher } from "@/lib/teachers";
 import { getSession } from "@/lib/session";
-import { getAccess, getScopedClassIds, getScopedStudentIds, isOwnRecord } from "@/lib/permissions";
+import {
+  getAccess,
+  getScopedClassIds,
+  getScopedStudentIds,
+  isOwnRecord,
+  type AccessLevel,
+  type FeatureKey,
+} from "@/lib/permissions";
+import type { ClassInfo, Exam, Student } from "@/lib/types";
 
 interface ResultItem {
   id: string;
@@ -28,11 +36,34 @@ interface ResultItem {
   onSelect: () => void;
 }
 
+interface SearchData {
+  userId: string | null;
+  levels: Record<FeatureKey, AccessLevel>;
+  scopedClassIds: Set<string>;
+  scopedStudentIds: Set<string>;
+  myBranch: string;
+  students: Student[];
+  classes: ClassInfo[];
+  exams: Exam[];
+  teachers: Teacher[];
+}
+
+const FEATURES: FeatureKey[] = [
+  "ogrenciProfil",
+  "siniflar",
+  "denemeler",
+  "yazililar",
+  "odevler",
+  "etutler",
+  "ogretmenler",
+];
+
 export default function QuickSearch() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [data, setData] = useState<SearchData | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -49,11 +80,38 @@ export default function QuickSearch() {
   }, []);
 
   useEffect(() => {
-    if (open) {
-      setQuery("");
-      setActiveIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 10);
+    if (!open) return;
+    setQuery("");
+    setActiveIndex(0);
+    setTimeout(() => inputRef.current?.focus(), 10);
+
+    async function load() {
+      const session = getSession();
+      const userId = session?.userId ?? null;
+      const [levelsArr, scopedClassIdsArr, scopedStudentIds, students, classes, exams, teachers] = await Promise.all([
+        Promise.all(FEATURES.map((f) => getAccess(f))),
+        getScopedClassIds(),
+        getScopedStudentIds(),
+        getStudents(),
+        getClasses(),
+        getAllExams(),
+        getTeachers(),
+      ]);
+      const levels = Object.fromEntries(FEATURES.map((f, i) => [f, levelsArr[i]])) as Record<FeatureKey, AccessLevel>;
+      const myBranch = teachers.find((t) => t.id === userId)?.branch ?? "";
+      setData({
+        userId,
+        levels,
+        scopedClassIds: new Set(scopedClassIdsArr),
+        scopedStudentIds,
+        myBranch,
+        students,
+        classes,
+        exams,
+        teachers,
+      });
     }
+    load();
   }, [open]);
 
   function go(path: string) {
@@ -63,22 +121,18 @@ export default function QuickSearch() {
 
   const results = useMemo<ResultItem[]>(() => {
     const q = query.toLocaleLowerCase("tr").trim();
-    if (!q) return [];
+    if (!q || !data) return [];
 
     // Sonuçlar, kullanıcının yetkisi ve kapsamıyla sınırlanır (URL ile erişimi
     // engellenen veri aramada da görünmemeli).
-    const session = getSession();
-    const userId = session?.userId ?? null;
-    const lvl = (f: Parameters<typeof getAccess>[1]) => getAccess(session, f);
-    const scopedClassIds = userId !== null ? new Set(getScopedClassIds(userId)) : new Set<number>();
-    const scopedStudentIds = userId !== null ? getScopedStudentIds(userId) : new Set<number>();
-    const myBranch = userId !== null ? getTeacherById(userId)?.branch ?? "" : "";
+    const { userId, levels, scopedClassIds, scopedStudentIds, myBranch, students: allStudents, classes, exams, teachers } = data;
+    const lvl = (f: FeatureKey) => levels[f];
 
     const items: ResultItem[] = [];
 
     const ogrenciLevel = lvl("ogrenciProfil");
     if (ogrenciLevel !== "none") {
-      for (const s of getStudents()) {
+      for (const s of allStudents) {
         if (ogrenciLevel === "own" && !scopedStudentIds.has(s.id)) continue;
         if (
           s.name.toLocaleLowerCase("tr").includes(q) ||
@@ -99,7 +153,7 @@ export default function QuickSearch() {
 
     const siniflarLevel = lvl("siniflar");
     if (siniflarLevel !== "none") {
-      for (const c of getClasses()) {
+      for (const c of classes) {
         if (siniflarLevel === "own" && !scopedClassIds.has(c.id)) continue;
         if (c.name.toLocaleLowerCase("tr").includes(q)) {
           items.push({
@@ -116,7 +170,7 @@ export default function QuickSearch() {
 
     const denemelerLevel = lvl("denemeler");
     if (denemelerLevel !== "none") {
-      for (const e of getAllExams()) {
+      for (const e of exams) {
         if (denemelerLevel === "own" && !e.classIds.some((id) => scopedClassIds.has(id))) continue;
         if (e.name.toLocaleLowerCase("tr").includes(q)) {
           items.push({
@@ -131,7 +185,6 @@ export default function QuickSearch() {
       }
     }
 
-    const students = getStudents();
     const yazililarLevel = lvl("yazililar");
     if (yazililarLevel !== "none") {
       for (const w of getWrittenExams()) {
@@ -140,7 +193,7 @@ export default function QuickSearch() {
           !(userId !== null && isOwnRecord(userId, w.createdBy, w.lesson === myBranch && scopedStudentIds.has(w.studentId)))
         )
           continue;
-        const student = students.find((s) => s.id === w.studentId);
+        const student = allStudents.find((s) => s.id === w.studentId);
         const label = `${student?.name ?? ""} ${w.lesson} ${w.examType}`;
         if (label.toLocaleLowerCase("tr").includes(q)) {
           items.push({
@@ -195,7 +248,7 @@ export default function QuickSearch() {
     }
 
     if (lvl("ogretmenler") !== "none") {
-      for (const t of getTeachers()) {
+      for (const t of teachers) {
         if (`${t.name} ${t.branch}`.toLocaleLowerCase("tr").includes(q)) {
           items.push({
             id: `teacher-${t.id}`,
@@ -210,7 +263,7 @@ export default function QuickSearch() {
     }
 
     return items.slice(0, 30);
-  }, [query]);
+  }, [query, data]);
 
   useEffect(() => {
     setActiveIndex(0);

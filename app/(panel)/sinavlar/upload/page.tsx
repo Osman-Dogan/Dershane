@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowLeft, CheckCircle2, FileSpreadsheet, FileText, Upload, X } from "lucide-react";
@@ -15,12 +15,12 @@ import { saveTemplate, type FieldKey } from "@/lib/import-templates";
 import { addKarneRecords } from "@/lib/karne";
 import { parseKarneFile, type ParsedKarne } from "@/lib/karne-parser";
 import { matchByName, matchStudents } from "@/lib/student-matcher";
-import type { ExamResult, ExamType, UploadResult, UploadRow } from "@/lib/types";
+import type { ClassInfo, ExamType, Student, UploadResult, UploadRow } from "@/lib/types";
 
 interface KarneEntry {
   file: File;
   parsed: ParsedKarne;
-  matchedStudentId: number | null;
+  matchedStudentId: string | null;
 }
 
 interface MappingRequest {
@@ -31,11 +31,18 @@ interface MappingRequest {
 
 export default function DenemYuklePage() {
   const acc = usePageAccess("denemeYukle");
-  const allClasses = getClasses();
+  const [allClasses, setAllClasses] = useState<ClassInfo[]>([]);
   // "own" seviyesinde öğretmen yalnızca kendi kapsamındaki sınıflara sonuç yükleyebilir.
   const classes = acc.isOwn ? allClasses.filter((c) => acc.scopedClassIds.includes(c.id)) : allClasses;
-  const students = getStudents();
+  const [students, setStudents] = useState<Student[]>([]);
   const router = useRouter();
+
+  useEffect(() => {
+    Promise.all([getClasses(), getStudents()]).then(([c, s]) => {
+      setAllClasses(c);
+      setStudents(s);
+    });
+  }, []);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const karneInputRef = useRef<HTMLInputElement>(null);
   const examPdfInputRef = useRef<HTMLInputElement>(null);
@@ -43,7 +50,7 @@ export default function DenemYuklePage() {
   const [examName, setExamName] = useState("");
   const [examDate, setExamDate] = useState(new Date().toISOString().split("T")[0]);
   const [examType, setExamType] = useState<ExamType>("TYT");
-  const [classIds, setClassIds] = useState<number[]>([]);
+  const [classIds, setClassIds] = useState<string[]>([]);
   const [resultFiles, setResultFiles] = useState<File[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const [result, setResult] = useState<UploadResult | null>(null);
@@ -66,7 +73,7 @@ export default function DenemYuklePage() {
 
   const canTakeAyt = classIds.length > 0 && classIds.every((id) => classGrade(id) >= 11);
 
-  function toggleClass(id: number) {
+  function toggleClass(id: string) {
     setClassIds((prev) => {
       const next = prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id];
       if (next.some((c) => classGrade(c) <= 10)) setExamType("TYT");
@@ -74,7 +81,7 @@ export default function DenemYuklePage() {
     });
   }
 
-  async function processResultFiles(files: File[], classIdsForMatch: number[]) {
+  async function processResultFiles(files: File[], classIdsForMatch: string[]) {
     setError("");
     setResult(null);
     setMappingRequest(null);
@@ -165,41 +172,29 @@ export default function DenemYuklePage() {
     }
     setSaving(true);
 
-    const examId = Date.now();
-    const avg =
-      Math.round(
-        (result.matched.reduce((sum, m) => sum + totalNet(m), 0) / result.matched.length) * 10
-      ) / 10;
-    const classStudentCount = students.filter((s) => classIds.includes(s.classId)).length;
-
-    const examResults: ExamResult[] = result.matched.map((m) => ({
-      examId,
-      studentId: m.studentId,
-      turkce: m.turkce,
-      matematik: m.matematik,
-      sosyal: m.sosyal,
-      fen: m.fen,
-    }));
-
-    saveUploadedExam(
+    const createdExam = await saveUploadedExam(
       {
-        id: examId,
         name: examName.trim(),
         date: examDate,
         type: examType,
         classIds,
-        participants: `${result.matched.length} / ${Math.max(classStudentCount, result.matched.length)}`,
-        avgNet: avg,
       },
-      examResults
+      result.matched.map((m) => ({
+        studentId: m.studentId,
+        turkce: m.turkce,
+        matematik: m.matematik,
+        sosyal: m.sosyal,
+        fen: m.fen,
+      }))
     );
+    const examId = createdExam.id;
 
     const matchedKarneEntries = karneEntries.filter((k) => k.matchedStudentId !== null);
     if (matchedKarneEntries.length > 0) {
       addKarneRecords(
         matchedKarneEntries.map((k) => ({
           examId,
-          studentId: k.matchedStudentId as number,
+          studentId: k.matchedStudentId as string,
           fileName: k.file.name,
           puan: k.parsed.puan,
           genelSira: k.parsed.genelSira,
@@ -215,7 +210,7 @@ export default function DenemYuklePage() {
       await Promise.all(
         matchedKarneEntries.map((k) => {
           const student = students.find((s) => s.id === k.matchedStudentId);
-          return saveKarnePdf(examId, k.matchedStudentId as number, student?.name ?? "Öğrenci", k.file);
+          return saveKarnePdf(examId, k.matchedStudentId as string, student?.name ?? "Öğrenci", k.file);
         })
       );
     }

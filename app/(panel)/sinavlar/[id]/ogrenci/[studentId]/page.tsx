@@ -12,7 +12,7 @@ import { className, formatDate, getExamById, getResultsForExam, getStudents, tot
 import { getKarneForStudentExam, KARNE_EVENT } from "@/lib/karne";
 import { downloadPdfReport } from "@/lib/pdf-report";
 import { getKarneForExam, type KarneRow } from "@/lib/topic-performance";
-import type { Exam, ExamResult } from "@/lib/types";
+import type { Exam, ExamResult, Student } from "@/lib/types";
 
 function durumFor(basari: number): KarneRow["durum"] {
   if (basari >= 70) return "İyi";
@@ -23,19 +23,21 @@ function durumFor(basari: number): KarneRow["durum"] {
 export default function OgrenciSinavPerformansiPage() {
   const acc = usePageAccess("denemeler");
   const params = useParams<{ id: string; studentId: string }>();
-  const examId = parseInt(params.id, 10);
-  const studentId = parseInt(params.studentId, 10);
-  const student = getStudents().find((s) => s.id === studentId);
+  const examId = params.id;
+  const studentId = params.studentId;
 
   const [exam, setExam] = useState<Exam | null>(null);
+  const [student, setStudent] = useState<Student | null>(null);
   const [results, setResults] = useState<ExamResult[]>([]);
 
   const [uploadedKarneTopics, setUploadedKarneTopics] = useState<KarneRow[] | null>(null);
 
   useEffect(() => {
-    function load() {
-      setExam(getExamById(examId) ?? null);
-      setResults(getResultsForExam(examId));
+    async function load() {
+      const [e, r, students] = await Promise.all([getExamById(examId), getResultsForExam(examId), getStudents()]);
+      setExam(e ?? null);
+      setResults(r);
+      setStudent(students.find((s) => s.id === studentId) ?? null);
       const uploaded = getKarneForStudentExam(examId, studentId);
       setUploadedKarneTopics(
         uploaded && uploaded.topics.length > 0

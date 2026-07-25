@@ -8,11 +8,11 @@ export interface DevamsizlikKaydi {
   oturumId: number; // lib/ders-oturumlari.ts DersOturumu.id
   slotId: number;
   date: string; // ISO: 2026-07-12
-  classId: number;
+  classId: string;
   lesson: string;
-  studentId: number;
+  studentId: string;
   studentName: string;
-  teacherId?: number;
+  teacherId?: string;
   teacherName: string;
   deletedAt?: string; // soft delete: dolu ise silinmiş sayılır, kayıt kaldırılmaz
 }
@@ -38,13 +38,13 @@ function saveAll(list: DevamsizlikKaydi[]) {
   window.dispatchEvent(new Event(DEVAMSIZLIK_EVENT));
 }
 
-export function getDevamsizlikForStudent(studentId: number): DevamsizlikKaydi[] {
+export function getDevamsizlikForStudent(studentId: string): DevamsizlikKaydi[] {
   return getDevamsizlikKayitlari()
     .filter((d) => d.studentId === studentId && !d.deletedAt)
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export function getDevamsizlikForClass(classId: number): DevamsizlikKaydi[] {
+export function getDevamsizlikForClass(classId: string): DevamsizlikKaydi[] {
   return getDevamsizlikKayitlari()
     .filter((d) => d.classId === classId && !d.deletedAt)
     .sort((a, b) => b.date.localeCompare(a.date));

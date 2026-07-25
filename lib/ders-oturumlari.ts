@@ -7,9 +7,9 @@ export interface DersOturumu {
   id: number;
   slotId: number; // lib/ders-programi.ts DersSlot.id
   date: string; // ISO: 2026-07-12
-  classId: number;
+  classId: string;
   lesson: string;
-  teacherId?: number;
+  teacherId?: string;
   teacherName: string;
   topic?: string; // "Bugün işlenen konu" — zorunlu değil
   deletedAt?: string; // soft delete: dolu ise silinmiş sayılır, kayıt kaldırılmaz
@@ -46,7 +46,7 @@ export function getOturumForSlot(slotId: number): DersOturumu[] {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export function getOturumlarForClass(classId: number): DersOturumu[] {
+export function getOturumlarForClass(classId: string): DersOturumu[] {
   return getDersOturumlari()
     .filter((o) => o.classId === classId && !o.deletedAt)
     .sort((a, b) => b.date.localeCompare(a.date));

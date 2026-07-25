@@ -6,11 +6,9 @@ import {
   Calendar,
   CalendarClock,
   CheckSquare,
-  Copy,
   Edit3,
-  Eye,
-  EyeOff,
   Pencil,
+  RefreshCw,
   Shield,
   Trash2,
   UserPlus,
@@ -46,7 +44,7 @@ import { getLessonHours, LESSON_HOURS_EVENT, type LessonHour } from "@/lib/lesso
 import { getHomeworks, HOMEWORK_EVENT } from "@/lib/homeworks";
 import { getWrittenExams, WRITTEN_EXAMS_EVENT } from "@/lib/written-exams";
 import { getEtutler, ETUT_EVENT, type Etut, type EtutStatus } from "@/lib/etut";
-import type { ClassInfo, Homework, WrittenExam } from "@/lib/types";
+import type { ClassInfo, Homework, Student, WrittenExam } from "@/lib/types";
 
 const STATUS_LABEL: Record<EtutStatus, string> = {
   planlandi: "Planlandı",
@@ -74,11 +72,11 @@ const emptyTeacherForm = {
   email: "",
   password: "",
   role: "ogretmen" as SchoolRole,
-  classIds: [] as number[],
+  classIds: [] as string[],
 };
 
 function homeworkStatus(hw: Homework): { text: string; cls: string } {
-  const ids = Object.keys(hw.progress).map((k) => parseInt(k, 10));
+  const ids = Object.keys(hw.progress);
   const total = ids.length;
   const done = ids.filter((id) => hw.progress[id]).length;
   const doneCls = "bg-green-50 text-green-600 border-green-200";
@@ -95,37 +93,49 @@ export default function OgretmenlerPage() {
 
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [classes, setClasses] = useState<ClassInfo[]>([]);
+  const [students, setStudents] = useState<Student[]>([]);
   const [dersProgrami, setDersProgrami] = useState<DersSlot[]>([]);
   const [lessonHours, setLessonHours] = useState<LessonHour[]>([]);
   const [homeworks, setHomeworks] = useState<Homework[]>([]);
   const [writtenExams, setWrittenExams] = useState<WrittenExam[]>([]);
   const [etutler, setEtutler] = useState<Etut[]>([]);
   const [toast, setToast] = useState("");
+  const [yoneticiCount, setYoneticiCount] = useState(0);
 
-  const [selectedTeacherId, setSelectedTeacherId] = useState<number | null>(null);
+  const [selectedTeacherId, setSelectedTeacherId] = useState<string | null>(null);
   const [hwClassFilter, setHwClassFilter] = useState("all");
   const [writtenClassFilter, setWrittenClassFilter] = useState("all");
 
   const [teacherModalOpen, setTeacherModalOpen] = useState(false);
-  const [editingUserId, setEditingUserId] = useState<number | null>(null);
+  const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [teacherForm, setTeacherForm] = useState(emptyTeacherForm);
 
-  // Şifresi açık gösterilen kullanıcı (tek seferde bir tane).
-  const [visiblePasswordId, setVisiblePasswordId] = useState<number | null>(null);
-
   // Yetkileri Düzenle modalı.
-  const [overrideUserId, setOverrideUserId] = useState<number | null>(null);
+  const [overrideUserId, setOverrideUserId] = useState<string | null>(null);
   const [overrideDraft, setOverrideDraft] = useState<Partial<Record<FeatureKey, AccessLevel>>>({});
 
   useEffect(() => {
-    function load() {
-      setTeachers(getTeachers());
-      setClasses(getClasses());
-      setDersProgrami(getDersProgrami());
-      setLessonHours(getLessonHours());
-      setHomeworks(getHomeworks());
-      setWrittenExams(getWrittenExams());
-      setEtutler(getEtutler());
+    async function load() {
+      const [t, c, s, dp, lh, hw, we, et, yc] = await Promise.all([
+        getTeachers(),
+        getClasses(),
+        getStudents(),
+        getDersProgrami(),
+        getLessonHours(),
+        getHomeworks(),
+        getWrittenExams(),
+        getEtutler(),
+        countYonetici(),
+      ]);
+      setTeachers(t);
+      setClasses(c);
+      setStudents(s);
+      setDersProgrami(dp);
+      setLessonHours(lh);
+      setHomeworks(hw);
+      setWrittenExams(we);
+      setEtutler(et);
+      setYoneticiCount(yc);
     }
     load();
     window.addEventListener(TEACHERS_EVENT, load);
@@ -148,14 +158,14 @@ export default function OgretmenlerPage() {
 
   function showToast(msg: string) {
     setToast(msg);
-    setTimeout(() => setToast(""), 2500);
+    setTimeout(() => setToast(""), 4000);
   }
 
-  function lessonsFor(teacherId: number): DersSlot[] {
+  function lessonsFor(teacherId: string): DersSlot[] {
     return dersProgrami.filter((s) => s.teacherId === teacherId);
   }
 
-  function classIdsFor(teacher: Teacher): number[] {
+  function classIdsFor(teacher: Teacher): string[] {
     return [...new Set([...(teacher.classIds ?? []), ...lessonsFor(teacher.id).map((s) => s.classId)])];
   }
 
@@ -169,7 +179,7 @@ export default function OgretmenlerPage() {
     return writtenExams.filter((w) => w.lesson === teacher.branch);
   }
 
-  function etutFor(teacherId: number): Etut[] {
+  function etutFor(teacherId: string): Etut[] {
     return etutler.filter((e) => e.teacherId === teacherId);
   }
 
@@ -187,17 +197,17 @@ export default function OgretmenlerPage() {
       branch: t.branch,
       phone: t.phone,
       email: t.email ?? "",
-      password: t.password ?? "",
+      password: "",
       role: t.role ?? "ogretmen",
       classIds: t.classIds ?? [],
     });
     setTeacherModalOpen(true);
   }
 
-  function submitTeacherForm(e: React.FormEvent) {
+  async function submitTeacherForm(e: React.FormEvent) {
     e.preventDefault();
     const f = teacherForm;
-    if (!f.name.trim() || !f.email.trim() || !f.password.trim()) {
+    if (!f.name.trim() || !f.email.trim() || (editingUserId === null && !f.password.trim())) {
       alert("Lütfen Ad Soyad, E-posta ve Şifre alanlarını doldurun.");
       return;
     }
@@ -214,54 +224,67 @@ export default function OgretmenlerPage() {
       return;
     }
 
-    const payload = {
-      name: f.name.trim(),
-      branch: f.role === "ogretmen" ? f.branch.trim() : "",
-      phone: f.phone.trim() || "-",
-      email: f.email.trim(),
-      password: f.password.trim(),
-      role: f.role,
-      classIds: f.role === "ogretmen" ? f.classIds : [],
-    };
-
-    if (editingUserId !== null) {
-      const existing = teachers.find((t) => t.id === editingUserId);
-      // Son yöneticinin rolü düşürülemez.
-      if (existing?.role === "yonetici" && payload.role !== "yonetici" && countYonetici() <= 1) {
-        alert("Sistemdeki son yöneticinin rolü değiştirilemez. Önce başka bir yönetici ekleyin.");
-        return;
+    try {
+      if (editingUserId !== null) {
+        const existing = teachers.find((t) => t.id === editingUserId);
+        if (existing?.role === "yonetici" && f.role !== "yonetici" && yoneticiCount <= 1) {
+          alert("Sistemdeki son yöneticinin rolü değiştirilemez. Önce başka bir yönetici ekleyin.");
+          return;
+        }
+        await updateTeacher(editingUserId, {
+          name: f.name.trim(),
+          branch: f.role === "ogretmen" ? f.branch.trim() : "",
+          phone: f.phone.trim() || "-",
+          email: f.email.trim(),
+          password: f.password.trim() || undefined,
+          role: f.role,
+          classIds: f.role === "ogretmen" ? f.classIds : [],
+        });
+        showToast(`${f.name.trim()} güncellendi ✓`);
+      } else {
+        await addTeacher({
+          name: f.name.trim(),
+          branch: f.role === "ogretmen" ? f.branch.trim() : "",
+          phone: f.phone.trim() || "-",
+          email: f.email.trim(),
+          password: f.password.trim(),
+          role: f.role,
+          classIds: f.role === "ogretmen" ? f.classIds : [],
+        });
+        showToast(`"${f.name.trim()}" eklendi ✓ — şifre: ${f.password.trim()} (bu bilgiyi kullanıcıya iletin, bir daha gösterilmeyecek)`);
       }
-      updateTeacher(editingUserId, payload);
-      showToast(`${payload.name} güncellendi ✓`);
-    } else {
-      addTeacher(payload);
-      showToast(`"${payload.name}" eklendi ✓ — bu bilgilerle hemen giriş yapabilir.`);
+      setTeacherModalOpen(false);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "İşlem başarısız.");
     }
-    setTeacherModalOpen(false);
   }
 
-  function removeTeacher(t: Teacher, e?: React.MouseEvent) {
+  async function removeTeacher(t: Teacher, e?: React.MouseEvent) {
     e?.stopPropagation();
-    if (t.role === "yonetici" && countYonetici() <= 1) {
+    if (t.role === "yonetici" && yoneticiCount <= 1) {
       alert("Sistemdeki son yönetici silinemez. Önce başka bir yönetici ekleyin.");
       return;
     }
     if (!confirm(`${t.name} adlı kullanıcıyı silmek istediğinize emin misiniz? Silindiğinde bu hesapla giriş yapılamaz; diğer veriler etkilenmez.`)) return;
-    deleteTeacher(t.id);
-    if (selectedTeacherId === t.id) setSelectedTeacherId(null);
-    showToast(`${t.name} silindi.`);
+    try {
+      await deleteTeacher(t.id);
+      if (selectedTeacherId === t.id) setSelectedTeacherId(null);
+      showToast(`${t.name} silindi.`);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Silme başarısız.");
+    }
   }
 
-  function togglePassword(t: Teacher, e?: React.MouseEvent) {
+  async function resetPassword(t: Teacher, e?: React.MouseEvent) {
     e?.stopPropagation();
-    setVisiblePasswordId((cur) => (cur === t.id ? null : t.id));
-  }
-
-  function copyPassword(t: Teacher, e?: React.MouseEvent) {
-    e?.stopPropagation();
-    if (!t.password) return;
-    navigator.clipboard?.writeText(t.password);
-    showToast("Şifre panoya kopyalandı ✓");
+    if (!confirm(`${t.name} için yeni bir şifre oluşturulsun mu? Eski şifre geçersiz olur.`)) return;
+    const newPassword = generatePassword();
+    try {
+      await updateTeacher(t.id, { password: newPassword });
+      showToast(`${t.name} için yeni şifre: ${newPassword} (bu bilgiyi kullanıcıya iletin, bir daha gösterilmeyecek)`);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Şifre sıfırlanamadı.");
+    }
   }
 
   function openOverrides(t: Teacher, e?: React.MouseEvent) {
@@ -270,7 +293,7 @@ export default function OgretmenlerPage() {
     setOverrideDraft({ ...(t.overrides ?? {}) });
   }
 
-  function saveOverrides() {
+  async function saveOverrides() {
     if (overrideUserId === null) return;
     const user = teachers.find((t) => t.id === overrideUserId);
     if (!user) return;
@@ -282,9 +305,13 @@ export default function OgretmenlerPage() {
       const val = overrideDraft[key];
       if (val !== undefined && val !== ROLE_DEFAULTS[role][key]) cleaned[key] = val;
     }
-    updateTeacher(overrideUserId, { overrides: Object.keys(cleaned).length > 0 ? cleaned : undefined });
-    setOverrideUserId(null);
-    showToast(`${user.name} için yetkiler güncellendi ✓`);
+    try {
+      await updateTeacher(overrideUserId, { overrides: cleaned });
+      setOverrideUserId(null);
+      showToast(`${user.name} için yetkiler güncellendi ✓`);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Yetkiler güncellenemedi.");
+    }
   }
 
   const selectedTeacher = teachers.find((t) => t.id === selectedTeacherId);
@@ -307,11 +334,10 @@ export default function OgretmenlerPage() {
     const teacherEtuts = etutFor(selectedTeacher.id);
 
     const filteredHomeworks = hwClassFilter === "all" ? allHomeworks : allHomeworks.filter((hw) => hw.class === hwClassFilter);
-    const students = getStudents();
     const filteredWritten =
       writtenClassFilter === "all"
         ? allWritten
-        : allWritten.filter((w) => className(students.find((s) => s.id === w.studentId)?.classId ?? -1) === writtenClassFilter);
+        : allWritten.filter((w) => className(students.find((s) => s.id === w.studentId)?.classId ?? "") === writtenClassFilter);
 
     return (
       <>
@@ -487,7 +513,7 @@ export default function OgretmenlerPage() {
                   const scoreColor = w.score >= 70 ? "text-emerald-600" : w.score >= 50 ? "text-amber-600" : "text-red-600";
                   return (
                     <tr key={w.id} className="hover:bg-slate-50">
-                      <td className="p-2 font-medium text-slate-900">{student?.name ?? `Öğrenci #${w.studentId}`}</td>
+                      <td className="p-2 font-medium text-slate-900">{student?.name ?? "Öğrenci"}</td>
                       <td className="p-2 font-mono text-slate-600">{student ? className(student.classId) : "-"}</td>
                       <td className="p-2 text-slate-600">{w.examType}</td>
                       <td className="p-2 font-mono text-slate-600">{new Date(w.date).toLocaleDateString("tr-TR")}</td>
@@ -546,7 +572,7 @@ export default function OgretmenlerPage() {
         </div>
 
         {toast && (
-          <div className="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50">{toast}</div>
+          <div className="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50 max-w-sm">{toast}</div>
         )}
       </>
     );
@@ -580,7 +606,6 @@ export default function OgretmenlerPage() {
                 <th className="p-2.5">ROL</th>
                 <th className="p-2.5">BRANŞ</th>
                 <th className="p-2.5">E-POSTA</th>
-                {isFull && <th className="p-2.5">ŞİFRE</th>}
                 <th className="p-2.5 text-center">DERS</th>
                 <th className="p-2.5 text-center">SINIF</th>
                 {isFull && <th className="p-2.5 text-right">İŞLEM</th>}
@@ -589,7 +614,7 @@ export default function OgretmenlerPage() {
             <tbody className="divide-y divide-slate-100">
               {teachers.length === 0 && (
                 <tr>
-                  <td colSpan={isFull ? 8 : 6} className="p-4 text-center text-slate-500">Henüz kullanıcı eklenmedi.</td>
+                  <td colSpan={isFull ? 7 : 6} className="p-4 text-center text-slate-500">Henüz kullanıcı eklenmedi.</td>
                 </tr>
               )}
               {teachers.map((t) => {
@@ -620,29 +645,15 @@ export default function OgretmenlerPage() {
                     </td>
                     <td className="p-2.5 text-slate-600">{t.branch || "-"}</td>
                     <td className="p-2.5 text-slate-600">{t.email || "-"}</td>
-                    {isFull && (
-                      <td className="p-2.5 font-mono text-slate-600 whitespace-nowrap">
-                        {t.password ? (
-                          <span className="inline-flex items-center gap-1">
-                            <span>{visiblePasswordId === t.id ? t.password : "••••••"}</span>
-                            <button onClick={(e) => togglePassword(t, e)} className="text-slate-400 hover:text-slate-900 p-0.5" title={visiblePasswordId === t.id ? "Gizle" : "Şifreyi göster"}>
-                              {visiblePasswordId === t.id ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                            </button>
-                            <button onClick={(e) => copyPassword(t, e)} className="text-slate-400 hover:text-slate-900 p-0.5" title="Şifreyi kopyala">
-                              <Copy className="w-3 h-3" />
-                            </button>
-                          </span>
-                        ) : (
-                          <span className="text-slate-400">Hesap yok</span>
-                        )}
-                      </td>
-                    )}
                     <td className="p-2.5 font-mono text-slate-700 text-center">{lessonCount}</td>
                     <td className="p-2.5 font-mono text-slate-700 text-center">{classCount}</td>
                     {isFull && (
                       <td className="p-2.5 text-right whitespace-nowrap">
                         <button onClick={(e) => openEditTeacher(t, e)} className="text-slate-600 hover:text-slate-900 p-1" title="Düzenle">
                           <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button onClick={(e) => resetPassword(t, e)} className="text-slate-600 hover:text-slate-900 p-1" title="Şifreyi Sıfırla">
+                          <RefreshCw className="w-3.5 h-3.5" />
                         </button>
                         <button onClick={(e) => openOverrides(t, e)} className="text-slate-600 hover:text-slate-900 p-1" title="Yetkileri Düzenle">
                           <Shield className="w-3.5 h-3.5" />
@@ -701,9 +712,14 @@ export default function OgretmenlerPage() {
               <input type="email" value={teacherForm.email} onChange={(e) => setTeacherForm((f) => ({ ...f, email: e.target.value }))} required placeholder="ornek@dershane.com" className={inputCls} />
             </div>
             <div>
-              <label className={labelCls}>Şifre * <span className="text-slate-400 font-normal normal-case">(giriş için)</span></label>
+              <label className={labelCls}>
+                Şifre {editingUserId === null && "*"}{" "}
+                <span className="text-slate-400 font-normal normal-case">
+                  {editingUserId !== null ? "(boş bırakılırsa değişmez)" : "(giriş için)"}
+                </span>
+              </label>
               <div className="flex gap-1">
-                <input type="text" value={teacherForm.password} onChange={(e) => setTeacherForm((f) => ({ ...f, password: e.target.value }))} required className={`${inputCls} font-mono flex-1`} />
+                <input type="text" value={teacherForm.password} onChange={(e) => setTeacherForm((f) => ({ ...f, password: e.target.value }))} required={editingUserId === null} className={`${inputCls} font-mono flex-1`} />
                 <button
                   type="button"
                   onClick={() => setTeacherForm((f) => ({ ...f, password: generatePassword() }))}
@@ -848,7 +864,7 @@ export default function OgretmenlerPage() {
       </Modal>
 
       {toast && (
-        <div className="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50">{toast}</div>
+        <div className="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50 max-w-sm">{toast}</div>
       )}
     </>
   );

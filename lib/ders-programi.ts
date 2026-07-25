@@ -1,10 +1,10 @@
 export interface DersSlot {
   id: number;
-  classId: number;
+  classId: string;
   day: string;
   period: string; // lib/lesson-hours.ts LessonHour.id ile eşleşir
   name: string;
-  teacherId?: number;
+  teacherId?: string;
 }
 
 export const DERS_PROGRAMI_EVENT = "dershane-ders-programi-updated";
@@ -53,6 +53,6 @@ export function deleteDersSlot(id: number) {
   saveAll(getDersProgrami().filter((s) => s.id !== id));
 }
 
-export function getDersProgramiForClass(classId: number): DersSlot[] {
+export function getDersProgramiForClass(classId: string): DersSlot[] {
   return getDersProgrami().filter((s) => s.classId === classId);
 }

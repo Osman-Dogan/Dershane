@@ -15,7 +15,7 @@ import type { ClassInfo, Homework, Student } from "@/lib/types";
 const LESSONS = ["Matematik", "Fizik", "Kimya", "Biyoloji", "Türkçe", "Edebiyat", "Tarih", "Coğrafya", "İngilizce"];
 
 function studentsFor(hw: Homework, allStudents: Student[]): Student[] {
-  const ids = Object.keys(hw.progress).map((k) => parseInt(k, 10));
+  const ids = Object.keys(hw.progress);
   return allStudents.filter((s) => ids.includes(s.id));
 }
 
@@ -36,7 +36,7 @@ const emptyForm = { title: "", lesson: "", dueDate: new Date().toISOString().spl
 
 export default function OdevlerPage() {
   const acc = usePageAccess("odevler");
-  const myBranch = acc.userId !== null ? getTeacherById(acc.userId)?.branch ?? "" : "";
+  const [myBranch, setMyBranch] = useState("");
   const [classes, setClasses] = useState<ClassInfo[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [homeworks, setHomeworks] = useState<Homework[]>([]);
@@ -53,16 +53,17 @@ export default function OdevlerPage() {
 
   const [form, setForm] = useState(emptyForm);
   const [assignType, setAssignType] = useState<"class" | "student">("class");
-  const [selectedClassIds, setSelectedClassIds] = useState<number[]>([]);
-  const [selectedStudents, setSelectedStudents] = useState<number[]>([]);
+  const [selectedClassIds, setSelectedClassIds] = useState<string[]>([]);
+  const [selectedStudents, setSelectedStudents] = useState<string[]>([]);
   const [studentSearch, setStudentSearch] = useState("");
 
-  const [progressDraft, setProgressDraft] = useState<Record<number, boolean>>({});
+  const [progressDraft, setProgressDraft] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    function load() {
-      setClasses(getClasses());
-      setStudents(getStudents());
+    async function load() {
+      const [c, s] = await Promise.all([getClasses(), getStudents()]);
+      setClasses(c);
+      setStudents(s);
       setHomeworks(getHomeworks());
     }
     load();
@@ -81,6 +82,11 @@ export default function OdevlerPage() {
     const q = new URLSearchParams(window.location.search).get("q");
     if (q) setQuery(q);
   }, []);
+
+  useEffect(() => {
+    if (acc.userId === null) return;
+    getTeacherById(acc.userId).then((t) => setMyBranch(t?.branch ?? ""));
+  }, [acc.userId]);
 
   function showToast(msg: string) {
     setToast(msg);
@@ -148,7 +154,7 @@ export default function OdevlerPage() {
       targets = students.filter((s) => selectedStudents.includes(s.id));
     }
 
-    const progress: Record<number, boolean> = {};
+    const progress: Record<string, boolean> = {};
     targets.forEach((s) => (progress[s.id] = false));
 
     addHomework({
@@ -195,7 +201,7 @@ export default function OdevlerPage() {
 
   const studentsByClass = useMemo(() => {
     const q = studentSearch.toLocaleLowerCase("tr").trim();
-    const grouped = new Map<number, Student[]>();
+    const grouped = new Map<string, Student[]>();
     for (const s of assignableStudents) {
       if (q && !s.name.toLocaleLowerCase("tr").includes(q) && !className(s.classId).toLocaleLowerCase("tr").includes(q)) continue;
       const arr = grouped.get(s.classId) ?? [];

@@ -10,6 +10,7 @@ import { getClasses, className, formatDate, getStudents } from "@/lib/data";
 import { isOwnRecord } from "@/lib/permissions";
 import { getTeacherById } from "@/lib/teachers";
 import { usePageAccess } from "@/lib/use-access";
+import type { ClassInfo, Student } from "@/lib/types";
 import { downloadPdfReport } from "@/lib/pdf-report";
 import {
   addLesson,
@@ -31,11 +32,11 @@ const emptyForm = { studentId: "", lesson: "", examType: "", date: new Date().to
 
 export default function YazililarPage() {
   const acc = usePageAccess("yazililar");
-  const classes = getClasses();
-  const allStudents = getStudents();
+  const [classes, setClasses] = useState<ClassInfo[]>([]);
+  const [allStudents, setAllStudents] = useState<Student[]>([]);
   // "own": öğrenci seçici de kapsamdaki öğrencilerle sınırlı.
   const students = acc.isOwn ? allStudents.filter((s) => acc.scopedStudentIds.has(s.id)) : allStudents;
-  const myBranch = acc.userId !== null ? getTeacherById(acc.userId)?.branch ?? "" : "";
+  const [myBranch, setMyBranch] = useState("");
   const [writtenExams, setWrittenExams] = useState<WrittenExam[]>([]);
   const [lessons, setLessons] = useState<string[]>([]);
   const [filterLesson, setFilterLesson] = useState("all");
@@ -64,6 +65,18 @@ export default function YazililarPage() {
       window.removeEventListener(ACADEMIC_YEAR_EVENT, load);
     };
   }, []);
+
+  useEffect(() => {
+    Promise.all([getClasses(), getStudents()]).then(([c, s]) => {
+      setClasses(c);
+      setAllStudents(s);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (acc.userId === null) return;
+    getTeacherById(acc.userId).then((t) => setMyBranch(t?.branch ?? ""));
+  }, [acc.userId]);
 
   // useSearchParams yerine window.location kullanılıyor — bkz. app/page.tsx
   // notları: useSearchParams + Suspense bu projede sayfanın görünmez kalmasına yol açmıştı.
@@ -95,8 +108,8 @@ export default function YazililarPage() {
         const student = allStudents.find((s) => s.id === w.studentId);
         return {
           ...w,
-          studentName: student?.name ?? `Öğrenci #${w.studentId}`,
-          classId: student?.classId ?? 0,
+          studentName: student?.name ?? "Öğrenci",
+          classId: student?.classId ?? "",
           className: student ? className(student.classId) : "-",
         };
       })
@@ -123,7 +136,7 @@ export default function YazililarPage() {
 
   function submitAdd(e: React.FormEvent) {
     e.preventDefault();
-    const studentId = parseInt(form.studentId, 10);
+    const studentId = form.studentId;
     const score = parseInt(form.score, 10);
     if (!studentId || !form.lesson || !form.examType || !form.date || Number.isNaN(score)) {
       alert("Lütfen tüm zorunlu alanları doldurun.");
@@ -145,7 +158,7 @@ export default function YazililarPage() {
   function openEdit(w: WrittenExam) {
     setEditingId(w.id);
     setForm({
-      studentId: String(w.studentId),
+      studentId: w.studentId,
       lesson: w.lesson,
       examType: w.examType,
       date: w.date,
@@ -158,7 +171,7 @@ export default function YazililarPage() {
   function submitEdit(e: React.FormEvent) {
     e.preventDefault();
     if (editingId === null) return;
-    const studentId = parseInt(form.studentId, 10);
+    const studentId = form.studentId;
     const score = parseInt(form.score, 10);
     if (!studentId || !form.lesson || !form.examType || !form.date || Number.isNaN(score)) {
       alert("Lütfen tüm zorunlu alanları doldurun.");

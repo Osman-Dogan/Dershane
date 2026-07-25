@@ -16,7 +16,7 @@ import {
   type EtutAssignType,
   type EtutStatus,
 } from "@/lib/etut";
-import { getTeacherById, getTeachers, TEACHERS_EVENT } from "@/lib/teachers";
+import { getTeachers, TEACHERS_EVENT, type Teacher } from "@/lib/teachers";
 import { usePageAccess } from "@/lib/use-access";
 import type { ClassInfo, Student } from "@/lib/types";
 
@@ -52,7 +52,7 @@ export default function EtutlerPage() {
   const [etutler, setEtutler] = useState<Etut[]>([]);
   const [classes, setClasses] = useState<ClassInfo[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
-  const [teachers, setTeachers] = useState(getTeachers());
+  const [teachers, setTeachers] = useState<Teacher[]>([]);
 
   const [filterStatus, setFilterStatus] = useState<"all" | EtutStatus>("all");
   const [filterClass, setFilterClass] = useState("all");
@@ -62,17 +62,18 @@ export default function EtutlerPage() {
 
   const [addOpen, setAddOpen] = useState(false);
   const [assignType, setAssignType] = useState<EtutAssignType>("classes");
-  const [selectedClassIds, setSelectedClassIds] = useState<number[]>([]);
-  const [selectedStudentIds, setSelectedStudentIds] = useState<number[]>([]);
+  const [selectedClassIds, setSelectedClassIds] = useState<string[]>([]);
+  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [studentSearch, setStudentSearch] = useState("");
   const [form, setForm] = useState(emptyForm);
 
   useEffect(() => {
-    function load() {
+    async function load() {
       setEtutler(getEtutler());
-      setClasses(getClasses());
-      setStudents(getStudents());
-      setTeachers(getTeachers());
+      const [c, s, t] = await Promise.all([getClasses(), getStudents(), getTeachers()]);
+      setClasses(c);
+      setStudents(s);
+      setTeachers(t);
     }
     load();
     window.addEventListener(ETUT_EVENT, load);
@@ -103,7 +104,7 @@ export default function EtutlerPage() {
     const visible = acc.isOwn ? etutler.filter((e) => e.teacherId === acc.userId) : etutler;
     return visible
       .map((e) => {
-        const teacher = getTeacherById(e.teacherId);
+        const teacher = teachers.find((t) => t.id === e.teacherId);
         const target =
           e.assignType === "classes"
             ? e.classIds.map((id) => className(id)).join(", ") || "-"
@@ -125,7 +126,7 @@ export default function EtutlerPage() {
       data = data.filter((e) =>
         e.assignType === "classes"
           ? e.classIds.some((id) => className(id) === filterClass)
-          : e.studentIds.some((id) => className(students.find((s) => s.id === id)?.classId ?? -1) === filterClass)
+          : e.studentIds.some((id) => className(students.find((s) => s.id === id)?.classId ?? "") === filterClass)
       );
     }
     if (query.trim()) {
@@ -147,7 +148,7 @@ export default function EtutlerPage() {
 
   function openAdd() {
     // "own": öğretmen etütü kendi adına oluşturur — öğretmen alanı sabitlenir.
-    setForm({ ...emptyForm, teacherId: acc.isOwn && acc.userId !== null ? String(acc.userId) : "" });
+    setForm({ ...emptyForm, teacherId: acc.isOwn && acc.userId !== null ? acc.userId : "" });
     setAssignType("classes");
     setSelectedClassIds([]);
     setSelectedStudentIds([]);
@@ -173,7 +174,7 @@ export default function EtutlerPage() {
       date: form.date,
       start: form.start,
       end: form.end,
-      teacherId: parseInt(form.teacherId, 10),
+      teacherId: form.teacherId,
       lesson: form.lesson,
       topic: form.topic.trim(),
       assignType,
@@ -210,7 +211,7 @@ export default function EtutlerPage() {
 
   const studentsByClass = useMemo(() => {
     const q = studentSearch.toLocaleLowerCase("tr").trim();
-    const grouped = new Map<number, Student[]>();
+    const grouped = new Map<string, Student[]>();
     for (const s of assignableStudents) {
       if (q && !s.name.toLocaleLowerCase("tr").includes(q) && !className(s.classId).toLocaleLowerCase("tr").includes(q)) continue;
       const arr = grouped.get(s.classId) ?? [];

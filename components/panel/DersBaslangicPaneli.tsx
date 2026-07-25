@@ -25,7 +25,7 @@ export default function DersBaslangicPaneli() {
   const [pendingDersler, setPendingDersler] = useState<AktifDers[]>([]);
   const [popupDers, setPopupDers] = useState<AktifDers | null>(null);
   const [classStudents, setClassStudents] = useState<Student[]>([]);
-  const [absentIds, setAbsentIds] = useState<Set<number>>(new Set());
+  const [absentIds, setAbsentIds] = useState<Set<string>>(new Set());
   const [topic, setTopic] = useState("");
   const [toast, setToast] = useState("");
 
@@ -75,7 +75,7 @@ export default function DersBaslangicPaneli() {
 
   function openPopupFor(ders: AktifDers) {
     setPopupDers(ders);
-    setClassStudents(getStudents().filter((s) => s.classId === ders.slot.classId));
+    getStudents().then((all) => setClassStudents(all.filter((s) => s.classId === ders.slot.classId)));
     setAbsentIds(new Set());
     setTopic("");
   }
@@ -101,7 +101,7 @@ export default function DersBaslangicPaneli() {
     setPopupDers(null);
   }
 
-  function toggleAbsent(studentId: number) {
+  function toggleAbsent(studentId: string) {
     setAbsentIds((prev) => {
       const next = new Set(prev);
       if (next.has(studentId)) next.delete(studentId);

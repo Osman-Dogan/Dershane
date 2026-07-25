@@ -1,12 +1,12 @@
 export interface ClassInfo {
-  id: number;
+  id: string;
   name: string;
 }
 
 export interface Student {
-  id: number;
+  id: string;
   name: string;
-  classId: number;
+  classId: string;
   schoolNo: string;
   tc: string;
   tel: string;
@@ -19,11 +19,11 @@ export interface Student {
 export type ExamType = "TYT" | "AYT";
 
 export interface Exam {
-  id: number;
+  id: string;
   name: string;
   date: string; // ISO: 2026-07-12
   type: ExamType;
-  classIds: number[];
+  classIds: string[];
   participants?: string; // "32 / 34"
   avgNet?: number;
 }
@@ -36,8 +36,8 @@ export interface ExamScores {
 }
 
 export interface ExamResult extends ExamScores {
-  examId: number;
-  studentId: number;
+  examId: string;
+  studentId: string;
 }
 
 export interface Homework {
@@ -47,10 +47,10 @@ export interface Homework {
   class: string;
   dueDate: string;
   type: "class" | "student";
-  studentIds: number[];
-  progress: Record<number, boolean>;
+  studentIds: string[];
+  progress: Record<string, boolean>;
   desc?: string;
-  createdBy?: number; // oluşturan kullanıcının (lib/teachers.ts) id'si — RBAC "kendi kaydı" filtresi için
+  createdBy?: string; // oluşturan kullanıcının (profiles.id) id'si — RBAC "kendi kaydı" filtresi için
 }
 
 export interface UploadRow extends ExamScores {
@@ -59,7 +59,7 @@ export interface UploadRow extends ExamScores {
 }
 
 export interface MatchedRow extends ExamScores {
-  studentId: number;
+  studentId: string;
   schoolNo: string;
   name: string;
   matchType: "no" | "isim" | "benzer";
@@ -78,11 +78,11 @@ export interface UploadResult {
 
 export interface WrittenExam {
   id: number;
-  studentId: number;
+  studentId: string;
   lesson: string;
   examType: string; // "1. Yazılı", "Sözlü", "Proje", ...
   date: string; // ISO: 2026-07-12
   score: number; // 0-100
   desc?: string;
-  createdBy?: number; // oluşturan kullanıcının (lib/teachers.ts) id'si — RBAC "kendi kaydı" filtresi için
+  createdBy?: string; // oluşturan kullanıcının (profiles.id) id'si — RBAC "kendi kaydı" filtresi için
 }

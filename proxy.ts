@@ -1,22 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const COOKIE_NAME = "dershane_session";
-
-interface LegacyCookieSession {
-  role?: string;
-}
-
-function readLegacySession(request: NextRequest): LegacyCookieSession | null {
-  const raw = request.cookies.get(COOKIE_NAME)?.value;
-  if (!raw) return null;
-  try {
-    return JSON.parse(decodeURIComponent(raw)) as LegacyCookieSession;
-  } catch {
-    return null;
-  }
-}
-
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -49,12 +33,6 @@ export async function proxy(request: NextRequest) {
   if (user) {
     const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
     role = profile?.role === "super_admin" ? "admin" : profile?.role ?? null;
-  } else {
-    // Legacy çerez (öğretmen/rehber/yönetici, Aşama 3'e kadar) istemci tarafından
-    // hazırlandığı için sahtelenebilir — bu yüzden "admin" rolü buradan ASLA
-    // kabul edilmez, sadece doğrulanmış Supabase profili üzerinden gelebilir.
-    const legacy = readLegacySession(request);
-    role = legacy?.role && legacy.role !== "admin" ? legacy.role : null;
   }
 
   if (pathname === "/login") {

@@ -2,11 +2,11 @@ import { getActiveYear } from "./academic-year";
 
 export interface GorusmeNotu {
   id: number;
-  studentId: number;
+  studentId: string;
   date: string; // ISO: 2026-07-12
   type: string; // "Veli Görüşmesi" | "Bireysel Görüşme" | "Telefon Görüşmesi" | "Diğer"
   text: string;
-  createdBy?: number; // oluşturan kullanıcının (lib/teachers.ts) id'si
+  createdBy?: string; // oluşturan kullanıcının (profiles.id) id'si
   createdByName: string; // görüntüleme için — kayıt silinse bile isim korunur
   deletedAt?: string; // soft delete: dolu ise silinmiş sayılır, kayıt kaldırılmaz
 }
@@ -35,7 +35,7 @@ function saveAll(list: GorusmeNotu[]) {
   window.dispatchEvent(new Event(GORUSME_EVENT));
 }
 
-export function getNotlarForStudent(studentId: number): GorusmeNotu[] {
+export function getNotlarForStudent(studentId: string): GorusmeNotu[] {
   return getGorusmeNotlari()
     .filter((n) => n.studentId === studentId && !n.deletedAt)
     .sort((a, b) => b.date.localeCompare(a.date));

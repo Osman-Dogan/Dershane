@@ -51,7 +51,7 @@ export default function AdminPage() {
   const [session, setSessionState] = useState<Session | null>(null);
   const [toast, setToast] = useState("");
 
-  const totalStudents = getStudents().length;
+  const [totalStudents, setTotalStudents] = useState(0);
   const [subscribers, setSubscribersState] = useState<Subscriber[]>(getSubscribers());
   const [plans, setPlansState] = useState<Plan[]>(getPlans());
   const [messages, setMessages] = useState<ContactMessage[]>(getContactMessages());
@@ -68,6 +68,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     initSupabaseSession().then(() => setSessionState(getSession()));
+    getStudents().then((s) => setTotalStudents(s.length));
     setSubscribersState(getSubscribers());
     setPlansState(getPlans());
     setMessages(getContactMessages());

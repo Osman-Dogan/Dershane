@@ -6,52 +6,17 @@ export interface Session {
   name: string;
   // Okul rolleri + SaaS sahibi ("admin", /admin paneline gider).
   role: SchoolRole | "admin";
-  // lib/teachers.ts kullanıcı kaydının id'si. Sadece legacy (öğretmen/rehber,
-  // Aşama 3'e kadar) girişlerde dolu — Supabase Auth (yönetici/super_admin)
-  // girişlerinde her zaman undefined (bu roller zaten tam yetkili).
-  userId?: number;
+  // profiles.id (= auth.uid()). super_admin için de doludur.
+  userId: string;
+  // super_admin için null (hiçbir okula bağlı değil).
+  schoolId: string | null;
 }
 
-const VALID_ROLES = new Set(["ogretmen", "rehber", "yonetici", "admin"]);
-
-// ============================================================
-// Legacy cookie oturumu — öğretmen/rehber girişleri, Aşama 3'te
-// (sınıf/öğrenci/ders programı verisiyle birlikte) Supabase Auth'a taşınacak.
-// ============================================================
-
-const COOKIE_NAME = "dershane_session";
-const MAX_AGE = 60 * 60 * 24 * 7; // 7 gün
-
-export function setSession(session: Session) {
-  document.cookie = `${COOKIE_NAME}=${encodeURIComponent(JSON.stringify(session))}; path=/; max-age=${MAX_AGE}; samesite=lax`;
-}
-
-function getLegacyCookieSession(): Session | null {
-  if (typeof document === "undefined") return null;
-  const match = document.cookie.match(new RegExp(`(?:^|; )${COOKIE_NAME}=([^;]*)`));
-  if (!match) return null;
-  try {
-    const session = JSON.parse(decodeURIComponent(match[1])) as Session;
-    if (!VALID_ROLES.has(session.role)) return null;
-    return session;
-  } catch {
-    return null;
-  }
-}
-
-function clearLegacyCookie() {
-  document.cookie = `${COOKIE_NAME}=; path=/; max-age=0`;
-}
-
-// ============================================================
-// Supabase Auth oturumu — yönetici + super_admin.
-// getSession() geriye dönük uyumluluk için senkron kalmalı (24+ çağrı
+// getSession() geriye dönük uyumluluk için senkron kalmalı (20+ çağrı
 // noktası), bu yüzden async Supabase kontrolü bir modül-seviyesi önbelleğe
 // alınır; AuthGuard bu önbelleği ilk yüklemede doldurur.
-// ============================================================
-
-let supabaseSessionCache: Session | null = null;
-let supabaseSessionResolved = false;
+let sessionCache: Session | null = null;
+let sessionResolved = false;
 
 async function fetchProfileSession(): Promise<Session | null> {
   const supabase = createClient();
@@ -62,7 +27,7 @@ async function fetchProfileSession(): Promise<Session | null> {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("name, role")
+    .select("name, role, school_id")
     .eq("id", user.id)
     .is("deleted_at", null)
     .single();
@@ -72,14 +37,16 @@ async function fetchProfileSession(): Promise<Session | null> {
     email: user.email ?? "",
     name: profile.name,
     role: profile.role === "super_admin" ? "admin" : (profile.role as SchoolRole),
+    userId: user.id,
+    schoolId: profile.school_id,
   };
 }
 
 // Uygulama açılışında bir kez çağrılır (AuthGuard), Supabase Auth durumunu
 // çözüp senkron getSession() için önbelleğe alır.
 export async function initSupabaseSession(): Promise<void> {
-  supabaseSessionCache = await fetchProfileSession();
-  supabaseSessionResolved = true;
+  sessionCache = await fetchProfileSession();
+  sessionResolved = true;
 }
 
 // Supabase Auth durumu değiştiğinde (login/logout/token yenileme) çağrılan
@@ -89,8 +56,8 @@ export function subscribeSupabaseAuthChanges(onChange: () => void): () => void {
   const {
     data: { subscription },
   } = supabase.auth.onAuthStateChange(async () => {
-    supabaseSessionCache = await fetchProfileSession();
-    supabaseSessionResolved = true;
+    sessionCache = await fetchProfileSession();
+    sessionResolved = true;
     onChange();
   });
   return () => subscription.unsubscribe();
@@ -99,22 +66,15 @@ export function subscribeSupabaseAuthChanges(onChange: () => void): () => void {
 export async function logout(): Promise<void> {
   const supabase = createClient();
   await supabase.auth.signOut();
-  supabaseSessionCache = null;
-  clearLegacyCookie();
+  sessionCache = null;
 }
-
-// ============================================================
-// Birleşik oturum okuma — mevcut tüm çağrı noktaları bunu kullanır.
-// ============================================================
 
 export function getSession(): Session | null {
-  if (supabaseSessionResolved && supabaseSessionCache) return supabaseSessionCache;
-  return getLegacyCookieSession();
+  return sessionResolved ? sessionCache : null;
 }
 
-// Geriye dönük uyumluluk: eskiden sadece legacy cookie'yi temizlerdi.
-// Supabase oturumu için logout() kullanılmalı; bu fonksiyon senkron kalmak
-// zorunda olan eski çağrı yerlerinde (AuthGuard'ın "oturum yok" dalı gibi) kullanılmaya devam eder.
+// Geriye dönük uyumluluk: AuthGuard'ın "oturum yok" dalı gibi senkron
+// kalmak zorunda olan eski çağrı yerlerinde kullanılmaya devam eder.
 export function clearSession() {
-  clearLegacyCookie();
+  sessionCache = null;
 }
