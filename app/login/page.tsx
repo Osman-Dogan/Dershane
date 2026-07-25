@@ -2,17 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, GraduationCap, Lock, Mail } from "lucide-react";
-import { findAccount } from "@/lib/auth";
+import { GraduationCap, Lock, Mail } from "lucide-react";
 import { setSession } from "@/lib/session";
-import { findSubscriberAccount, type SubStatus } from "@/lib/subscribers";
+import { createClient } from "@/lib/supabase/client";
 import { findTeacherAccount } from "@/lib/teachers";
-import Modal from "@/components/ui/Modal";
-
-const blockedMessages: Record<Exclude<SubStatus, "active">, string> = {
-  expired: "Aboneliğinizin süresi doldu. Hesabınıza giriş yapamazsınız — lütfen yöneticinizle iletişime geçin.",
-  pending: "Aboneliğinizin yenilenmesi bekleniyor. Yenileme tamamlanana kadar hesabınıza giriş yapamazsınız.",
-};
 
 export default function LoginPage() {
   const router = useRouter();
@@ -20,26 +13,34 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [blocked, setBlocked] = useState<Exclude<SubStatus, "active"> | null>(null);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    setSubmitting(true);
 
-    const demoAccount = findAccount(email, password);
-    if (demoAccount) {
-      setSubmitting(true);
-      setSession({ email: demoAccount.email, name: demoAccount.name, role: demoAccount.role });
-      router.replace("/admin");
-      router.refresh();
-      return;
+    // Yönetici + super_admin girişleri artık Supabase Auth üzerinden.
+    const supabase = createClient();
+    const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
+
+    if (!authError && data.user) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", data.user.id)
+        .is("deleted_at", null)
+        .single();
+      if (profile) {
+        router.replace(profile.role === "super_admin" ? "/admin" : "/panel");
+        router.refresh();
+        return;
+      }
     }
 
-    // Okul kullanıcıları (öğretmen/rehber/yönetici) — abone kontrolünden
-    // önce, çünkü abone seed'i aynı e-postayı içerebiliyor.
+    // Öğretmen/rehber girişleri (legacy, Aşama 3'te sınıf/öğrenci verisiyle
+    // birlikte Supabase Auth'a taşınacak).
     const teacherAccount = findTeacherAccount(email, password);
     if (teacherAccount) {
-      setSubmitting(true);
       setSession({
         email: teacherAccount.email ?? email,
         name: teacherAccount.name,
@@ -51,22 +52,8 @@ export default function LoginPage() {
       return;
     }
 
-    const subscriber = findSubscriberAccount(email, password);
-    if (!subscriber) {
-      setError("E-posta veya şifre hatalı.");
-      return;
-    }
-
-    if (subscriber.status !== "active") {
-      setBlocked(subscriber.status);
-      return;
-    }
-
-    // Abone = okul sahibi → tam yetkili yönetici (userId yok).
-    setSubmitting(true);
-    setSession({ email: subscriber.email, name: subscriber.name, role: "yonetici" });
-    router.replace("/panel");
-    router.refresh();
+    setSubmitting(false);
+    setError("E-posta veya şifre hatalı.");
   }
 
   const inputCls =
@@ -121,25 +108,10 @@ export default function LoginPage() {
         </form>
 
         <div className="border-t border-slate-100 pt-3 text-[11px] text-slate-500 space-y-1 font-mono">
-          <p className="text-slate-400 font-sans mb-1">Demo hesaplar:</p>
-          <p>Yönetici: ogretmen@dershane.com / ogretmen123</p>
-          <p>Admin: admin@dershane.com / admin123</p>
+          <p className="text-slate-400 font-sans mb-1">Demo hesap:</p>
+          <p>Öğretmen: ogretmen@dershane.com / ogretmen123</p>
         </div>
       </div>
-
-      <Modal open={blocked !== null} onClose={() => setBlocked(null)} title="Hesap Erişimi Engellendi" icon={AlertTriangle} maxWidth="max-w-sm">
-        <div className="space-y-4 text-xs">
-          <p className="text-slate-700">{blocked && blockedMessages[blocked]}</p>
-          <div className="flex justify-end">
-            <button
-              onClick={() => setBlocked(null)}
-              className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium"
-            >
-              Anladım
-            </button>
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 }

@@ -13,3 +13,9 @@ next-env.d.ts
 lines_dump.txt
 ornek-sonuclar.csv
 *.lnk
+
+# Sensitive credential file (do not commit)
+Database Password.txt
+
+# Supabase CLI local cache
+supabase/.temp/

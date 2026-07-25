@@ -15,7 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
-import { clearSession, getSession, type Session } from "@/lib/session";
+import { getSession, initSupabaseSession, logout, type Session } from "@/lib/session";
 import { getPlans, savePlans, type Plan } from "@/lib/plans";
 import { getSubscribers, saveSubscribers, type SubStatus, type Subscriber } from "@/lib/subscribers";
 import { getStudents } from "@/lib/data";
@@ -67,7 +67,7 @@ export default function AdminPage() {
   const [planForm, setPlanForm] = useState(emptyPlanForm);
 
   useEffect(() => {
-    setSessionState(getSession());
+    initSupabaseSession().then(() => setSessionState(getSession()));
     setSubscribersState(getSubscribers());
     setPlansState(getPlans());
     setMessages(getContactMessages());
@@ -98,8 +98,8 @@ export default function AdminPage() {
     setTimeout(() => setToast(""), 2500);
   }
 
-  function handleLogout() {
-    clearSession();
+  async function handleLogout() {
+    await logout();
     router.push("/login");
   }
 

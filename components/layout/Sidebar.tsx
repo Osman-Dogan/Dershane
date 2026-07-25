@@ -30,7 +30,7 @@ import {
   setActiveYear,
 } from "@/lib/academic-year";
 import { getSettings, SETTINGS_EVENT, type Settings as AppSettings } from "@/lib/settings";
-import { clearSession, getSession, type Session } from "@/lib/session";
+import { getSession, logout, type Session } from "@/lib/session";
 import { getAccess, ROLE_LABELS, type FeatureKey } from "@/lib/permissions";
 import { TEACHERS_EVENT } from "@/lib/teachers";
 import { DERS_PROGRAMI_EVENT } from "@/lib/ders-programi";
@@ -168,8 +168,8 @@ export default function Sidebar() {
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
-  function handleLogout() {
-    clearSession();
+  async function handleLogout() {
+    await logout();
     router.push("/login");
   }
 
