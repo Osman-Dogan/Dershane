@@ -12,7 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { className, getAllExams, getClasses, getStudents } from "@/lib/data";
-import { getEtutler } from "@/lib/etut";
+import { getEtutler, type Etut } from "@/lib/etut";
 import { getHomeworks } from "@/lib/homeworks";
 import { getWrittenExams } from "@/lib/written-exams";
 import { getTeachers, type Teacher } from "@/lib/teachers";
@@ -25,7 +25,7 @@ import {
   type AccessLevel,
   type FeatureKey,
 } from "@/lib/permissions";
-import type { ClassInfo, Exam, Student } from "@/lib/types";
+import type { ClassInfo, Exam, Homework, Student, WrittenExam } from "@/lib/types";
 
 interface ResultItem {
   id: string;
@@ -46,6 +46,9 @@ interface SearchData {
   classes: ClassInfo[];
   exams: Exam[];
   teachers: Teacher[];
+  writtenExams: WrittenExam[];
+  homeworks: Homework[];
+  etutler: Etut[];
 }
 
 const FEATURES: FeatureKey[] = [
@@ -88,7 +91,7 @@ export default function QuickSearch() {
     async function load() {
       const session = getSession();
       const userId = session?.userId ?? null;
-      const [levelsArr, scopedClassIdsArr, scopedStudentIds, students, classes, exams, teachers] = await Promise.all([
+      const [levelsArr, scopedClassIdsArr, scopedStudentIds, students, classes, exams, teachers, writtenExams, homeworks, etutler] = await Promise.all([
         Promise.all(FEATURES.map((f) => getAccess(f))),
         getScopedClassIds(),
         getScopedStudentIds(),
@@ -96,6 +99,9 @@ export default function QuickSearch() {
         getClasses(),
         getAllExams(),
         getTeachers(),
+        getWrittenExams(),
+        getHomeworks(),
+        getEtutler(),
       ]);
       const levels = Object.fromEntries(FEATURES.map((f, i) => [f, levelsArr[i]])) as Record<FeatureKey, AccessLevel>;
       const myBranch = teachers.find((t) => t.id === userId)?.branch ?? "";
@@ -109,6 +115,9 @@ export default function QuickSearch() {
         classes,
         exams,
         teachers,
+        writtenExams,
+        homeworks,
+        etutler,
       });
     }
     load();
@@ -125,7 +134,7 @@ export default function QuickSearch() {
 
     // Sonuçlar, kullanıcının yetkisi ve kapsamıyla sınırlanır (URL ile erişimi
     // engellenen veri aramada da görünmemeli).
-    const { userId, levels, scopedClassIds, scopedStudentIds, myBranch, students: allStudents, classes, exams, teachers } = data;
+    const { userId, levels, scopedClassIds, scopedStudentIds, myBranch, students: allStudents, classes, exams, teachers, writtenExams, homeworks, etutler } = data;
     const lvl = (f: FeatureKey) => levels[f];
 
     const items: ResultItem[] = [];
@@ -187,7 +196,7 @@ export default function QuickSearch() {
 
     const yazililarLevel = lvl("yazililar");
     if (yazililarLevel !== "none") {
-      for (const w of getWrittenExams()) {
+      for (const w of writtenExams) {
         if (
           yazililarLevel === "own" &&
           !(userId !== null && isOwnRecord(userId, w.createdBy, w.lesson === myBranch && scopedStudentIds.has(w.studentId)))
@@ -210,7 +219,7 @@ export default function QuickSearch() {
 
     const odevlerLevel = lvl("odevler");
     if (odevlerLevel !== "none") {
-      for (const hw of getHomeworks()) {
+      for (const hw of homeworks) {
         if (
           odevlerLevel === "own" &&
           !(userId !== null && isOwnRecord(userId, hw.createdBy, hw.lesson === myBranch))
@@ -231,7 +240,7 @@ export default function QuickSearch() {
 
     const etutlerLevel = lvl("etutler");
     if (etutlerLevel !== "none") {
-      for (const et of getEtutler()) {
+      for (const et of etutler) {
         if (etutlerLevel === "own" && et.teacherId !== userId) continue;
         const label = `${et.lesson} ${et.topic}`;
         if (label.toLocaleLowerCase("tr").includes(q)) {

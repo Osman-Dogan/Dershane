@@ -41,7 +41,7 @@ export interface ExamResult extends ExamScores {
 }
 
 export interface Homework {
-  id: number;
+  id: string;
   title: string;
   lesson: string;
   class: string;
@@ -77,7 +77,7 @@ export interface UploadResult {
 }
 
 export interface WrittenExam {
-  id: number;
+  id: string;
   studentId: string;
   lesson: string;
   examType: string; // "1. Yazılı", "Sözlü", "Proje", ...

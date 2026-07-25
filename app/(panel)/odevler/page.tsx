@@ -48,7 +48,7 @@ export default function OdevlerPage() {
   const perPage = 5;
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [detailId, setDetailId] = useState<number | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [toast, setToast] = useState("");
 
   const [form, setForm] = useState(emptyForm);
@@ -61,10 +61,10 @@ export default function OdevlerPage() {
 
   useEffect(() => {
     async function load() {
-      const [c, s] = await Promise.all([getClasses(), getStudents()]);
+      const [c, s, h] = await Promise.all([getClasses(), getStudents(), getHomeworks()]);
       setClasses(c);
       setStudents(s);
-      setHomeworks(getHomeworks());
+      setHomeworks(h);
     }
     load();
     window.addEventListener(HOMEWORK_EVENT, load);
@@ -128,7 +128,7 @@ export default function OdevlerPage() {
     setForm((f) => ({ ...f, dueDate: d.toISOString().split("T")[0] }));
   }
 
-  function handleCreate(e: React.FormEvent) {
+  async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!form.title.trim() || !form.lesson || !form.dueDate) {
       alert("Lütfen tüm zorunlu alanları doldurun.");
@@ -157,39 +157,43 @@ export default function OdevlerPage() {
     const progress: Record<string, boolean> = {};
     targets.forEach((s) => (progress[s.id] = false));
 
-    addHomework({
-      title: form.title.trim(),
-      lesson: form.lesson,
-      class: cls,
-      dueDate: form.dueDate,
-      type: assignType,
-      studentIds: assignType === "student" ? selectedStudents : [],
-      progress,
-      desc: form.desc.trim(),
-      createdBy: acc.userId ?? undefined,
-    });
-    setCreateOpen(false);
-    setPage(1);
-    showToast("Yeni ödev oluşturuldu ✓");
+    try {
+      await addHomework({
+        title: form.title.trim(),
+        lesson: form.lesson,
+        class: cls,
+        dueDate: form.dueDate,
+        type: assignType,
+        studentIds: assignType === "student" ? selectedStudents : [],
+        progress,
+        desc: form.desc.trim(),
+        createdBy: acc.userId ?? undefined,
+      });
+      setCreateOpen(false);
+      setPage(1);
+      showToast("Yeni ödev oluşturuldu ✓");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Ödev kaydedilemedi.");
+    }
   }
 
-  function openDetail(id: number) {
+  function openDetail(id: string) {
     const hw = homeworks.find((h) => h.id === id);
     if (!hw) return;
     setProgressDraft({ ...hw.progress });
     setDetailId(id);
   }
 
-  function saveProgress() {
+  async function saveProgress() {
     if (detailId === null) return;
-    updateHomeworkProgress(detailId, progressDraft);
+    await updateHomeworkProgress(detailId, progressDraft);
     setDetailId(null);
     showToast("Öğrenci ilerlemeleri kaydedildi ✓");
   }
 
-  function removeHomework(id: number) {
+  async function removeHomework(id: string) {
     if (!confirm("Bu ödevi silmek istediğinize emin misiniz?")) return;
-    deleteHomework(id);
+    await deleteHomework(id);
     showToast("Ödev silindi.");
   }
 

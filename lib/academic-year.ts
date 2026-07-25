@@ -1,3 +1,5 @@
+import { createClient } from "./supabase/client";
+
 const ACTIVE_YEAR_KEY = "dershane-active-year";
 const YEARS_LIST_KEY = "dershane-academic-years";
 export const ACADEMIC_YEAR_EVENT = "dershane-academic-year-changed";
@@ -47,4 +49,17 @@ export function suggestNextYear(): string {
   const last = years[years.length - 1] ?? DEFAULT_YEAR;
   const end = parseInt(last.split("-")[1], 10);
   return `${end}-${end + 1}`;
+}
+
+// Aktif eğitim yılı etiketinin (ör. "2025-2026") academic_years.id karşılığını
+// döner — exams/homeworks/written_exams/etuts gibi tabloların FK'sı için.
+export async function resolveActiveAcademicYearId(schoolId: string): Promise<string | null> {
+  const supabase = createClient();
+  const { data } = await supabase
+    .from("academic_years")
+    .select("id")
+    .eq("school_id", schoolId)
+    .eq("label", getActiveYear())
+    .single();
+  return data?.id ?? null;
 }

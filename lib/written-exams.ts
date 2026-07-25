@@ -1,8 +1,9 @@
-import { getActiveYear } from "./academic-year";
+import { createClient } from "./supabase/client";
+import { getSession } from "./session";
+import { resolveActiveAcademicYearId } from "./academic-year";
 import type { WrittenExam } from "./types";
 
 export const WRITTEN_EXAMS_EVENT = "dershane-written-exams-updated";
-const LESSONS_KEY = "dershane-written-lessons";
 
 const DEFAULT_LESSONS = [
   "Matematik",
@@ -16,77 +17,140 @@ const DEFAULT_LESSONS = [
   "İngilizce",
 ];
 
-// Yazılı kayıtları her eğitim yılı için ayrı localStorage "kutusunda" tutulur,
-// yüklenen denemelerle aynı desen (bkz. lib/data.ts, lib/academic-year.ts).
-function storageKey(year: string): string {
-  return `dershane-written-exams-${year}`;
+export async function getLessons(): Promise<string[]> {
+  const session = getSession();
+  if (!session?.schoolId) return DEFAULT_LESSONS;
+  const supabase = createClient();
+  const { data, error } = await supabase.from("lessons").select("name").eq("school_id", session.schoolId).order("name");
+  if (error) return DEFAULT_LESSONS;
+  if (data && data.length > 0) return data.map((l) => l.name as string);
+  // İlk kullanım: varsayılan ders listesi bu okul için kalıcı hale getirilir.
+  await supabase.from("lessons").insert(DEFAULT_LESSONS.map((name) => ({ school_id: session.schoolId, name })));
+  return DEFAULT_LESSONS;
 }
 
-export function getLessons(): string[] {
-  if (typeof window === "undefined") return DEFAULT_LESSONS;
-  try {
-    const raw = window.localStorage.getItem(LESSONS_KEY);
-    return raw ? (JSON.parse(raw) as string[]) : DEFAULT_LESSONS;
-  } catch {
-    return DEFAULT_LESSONS;
-  }
-}
-
-function saveLessons(lessons: string[]) {
-  window.localStorage.setItem(LESSONS_KEY, JSON.stringify(lessons));
+export async function addLesson(name: string): Promise<void> {
+  const session = getSession();
+  if (!session?.schoolId) return;
+  const supabase = createClient();
+  await supabase.from("lessons").insert({ school_id: session.schoolId, name });
   window.dispatchEvent(new Event(WRITTEN_EXAMS_EVENT));
 }
 
-export function addLesson(name: string): string[] {
-  const lessons = getLessons();
-  if (!lessons.includes(name)) {
-    lessons.push(name);
-    saveLessons(lessons);
-  }
-  return lessons;
-}
-
-export function removeLesson(name: string): string[] {
-  const lessons = getLessons().filter((l) => l !== name);
-  saveLessons(lessons);
-  return lessons;
-}
-
-export function getWrittenExams(): WrittenExam[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(storageKey(getActiveYear()));
-    return raw ? (JSON.parse(raw) as WrittenExam[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveAll(list: WrittenExam[]) {
-  window.localStorage.setItem(storageKey(getActiveYear()), JSON.stringify(list));
+export async function removeLesson(name: string): Promise<void> {
+  const session = getSession();
+  if (!session?.schoolId) return;
+  const supabase = createClient();
+  await supabase.from("lessons").delete().eq("school_id", session.schoolId).eq("name", name);
   window.dispatchEvent(new Event(WRITTEN_EXAMS_EVENT));
 }
 
-export function addWrittenExam(input: Omit<WrittenExam, "id">): WrittenExam {
-  const list = getWrittenExams();
-  const id = list.length > 0 ? Math.max(...list.map((w) => w.id)) + 1 : 1;
-  const record: WrittenExam = { id, ...input };
-  saveAll([...list, record]);
-  return record;
+interface WrittenExamRow {
+  id: string;
+  student_id: string;
+  lesson: string;
+  exam_type: string;
+  date: string;
+  score: number;
+  description: string | null;
+  created_by: string | null;
 }
 
-export function updateWrittenExam(id: number, input: Omit<WrittenExam, "id">) {
-  saveAll(getWrittenExams().map((w) => (w.id === id ? { id, ...input } : w)));
+function rowToWrittenExam(r: WrittenExamRow): WrittenExam {
+  return {
+    id: r.id,
+    studentId: r.student_id,
+    lesson: r.lesson,
+    examType: r.exam_type,
+    date: r.date,
+    score: r.score,
+    desc: r.description ?? undefined,
+    createdBy: r.created_by ?? undefined,
+  };
 }
 
-export function deleteWrittenExam(id: number) {
-  saveAll(getWrittenExams().filter((w) => w.id !== id));
+const WRITTEN_EXAM_COLUMNS = "id, student_id, lesson, exam_type, date, score, description, created_by";
+
+export async function getWrittenExams(): Promise<WrittenExam[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("written_exams")
+    .select(WRITTEN_EXAM_COLUMNS)
+    .is("deleted_at", null)
+    .order("date", { ascending: false });
+  if (error || !data) return [];
+  return (data as unknown as WrittenExamRow[]).map(rowToWrittenExam);
 }
 
-export function getWrittenExamsForStudent(studentId: string): WrittenExam[] {
-  return getWrittenExams().filter((w) => w.studentId === studentId);
+export async function addWrittenExam(input: Omit<WrittenExam, "id">): Promise<WrittenExam> {
+  const session = getSession();
+  if (!session?.schoolId) throw new Error("Okul bilgisi bulunamadı.");
+  const supabase = createClient();
+  const academicYearId = await resolveActiveAcademicYearId(session.schoolId);
+  const { data, error } = await supabase
+    .from("written_exams")
+    .insert({
+      school_id: session.schoolId,
+      academic_year_id: academicYearId,
+      student_id: input.studentId,
+      lesson: input.lesson,
+      exam_type: input.examType,
+      date: input.date,
+      score: input.score,
+      description: input.desc ?? null,
+      created_by: input.createdBy ?? null,
+    })
+    .select(WRITTEN_EXAM_COLUMNS)
+    .single();
+  if (error || !data) throw new Error(error?.message ?? "Yazılı kaydedilemedi.");
+  window.dispatchEvent(new Event(WRITTEN_EXAMS_EVENT));
+  return rowToWrittenExam(data as unknown as WrittenExamRow);
 }
 
-export function isLessonInUse(name: string): boolean {
-  return getWrittenExams().some((w) => w.lesson === name);
+export async function updateWrittenExam(id: string, input: Omit<WrittenExam, "id">): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("written_exams")
+    .update({
+      student_id: input.studentId,
+      lesson: input.lesson,
+      exam_type: input.examType,
+      date: input.date,
+      score: input.score,
+      description: input.desc ?? null,
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  window.dispatchEvent(new Event(WRITTEN_EXAMS_EVENT));
+}
+
+// Yazılı kaydı silme: kayıt gerçekten kaldırılmaz — deleted_at damgalanır.
+export async function deleteWrittenExam(id: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.from("written_exams").update({ deleted_at: new Date().toISOString() }).eq("id", id);
+  if (error) throw new Error(error.message);
+  window.dispatchEvent(new Event(WRITTEN_EXAMS_EVENT));
+}
+
+export async function getWrittenExamsForStudent(studentId: string): Promise<WrittenExam[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("written_exams")
+    .select(WRITTEN_EXAM_COLUMNS)
+    .eq("student_id", studentId)
+    .is("deleted_at", null)
+    .order("date", { ascending: false });
+  if (error || !data) return [];
+  return (data as unknown as WrittenExamRow[]).map(rowToWrittenExam);
+}
+
+export async function isLessonInUse(name: string): Promise<boolean> {
+  const supabase = createClient();
+  const { count, error } = await supabase
+    .from("written_exams")
+    .select("id", { count: "exact", head: true })
+    .eq("lesson", name)
+    .is("deleted_at", null);
+  if (error) return false;
+  return (count ?? 0) > 0;
 }

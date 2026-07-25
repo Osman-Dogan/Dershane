@@ -134,23 +134,25 @@ export default function OgrenciPage() {
 
   useEffect(() => {
     async function load() {
-      const [studentsList, allExams, allClasses, allTeachers, studentResults] = await Promise.all([
+      const [studentsList, allExams, allClasses, allTeachers, studentResults, studentWritten, studentHomeworks] = await Promise.all([
         getStudents(),
         getAllExams(),
         getClasses(),
         getTeachers(),
         getResultsForStudent(studentId),
+        getWrittenExamsForStudent(studentId),
+        getHomeworksForStudent(studentId),
       ]);
       const s = studentsList.find((st) => st.id === studentId);
       setResults(studentResults);
       setExams(allExams);
       setClasses(allClasses);
       setTeachers(allTeachers);
-      setWrittenExams(getWrittenExamsForStudent(studentId));
+      setWrittenExams(studentWritten);
       setStudent(s);
       setKarneRecords(getKarnesForStudent(studentId));
-      setEtutler(s ? getEtutlerForStudent(studentId, s.classId) : []);
-      setHomeworks(getHomeworksForStudent(studentId));
+      setEtutler(s ? await getEtutlerForStudent(studentId, s.classId) : []);
+      setHomeworks(studentHomeworks);
       setNotes(getNotlarForStudent(studentId));
       setDevamsizliklar(getDevamsizlikForStudent(studentId));
     }
@@ -180,8 +182,8 @@ export default function OgrenciPage() {
     setTimeout(() => setToast(""), 2500);
   }
 
-  function toggleHomework(hw: Homework, checked: boolean) {
-    updateHomeworkProgress(hw.id, { ...hw.progress, [studentId]: checked });
+  async function toggleHomework(hw: Homework, checked: boolean) {
+    await updateHomeworkProgress(hw.id, { ...hw.progress, [studentId]: checked });
   }
 
   function submitNote(e: React.FormEvent) {

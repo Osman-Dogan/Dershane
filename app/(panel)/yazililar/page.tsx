@@ -48,14 +48,15 @@ export default function YazililarPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [lessonModalOpen, setLessonModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [newLessonName, setNewLessonName] = useState("");
 
   useEffect(() => {
-    function load() {
-      setWrittenExams(getWrittenExams());
-      setLessons(getLessons());
+    async function load() {
+      const [w, l] = await Promise.all([getWrittenExams(), getLessons()]);
+      setWrittenExams(w);
+      setLessons(l);
     }
     load();
     window.addEventListener(WRITTEN_EXAMS_EVENT, load);
@@ -134,7 +135,7 @@ export default function YazililarPage() {
     setAddOpen(true);
   }
 
-  function submitAdd(e: React.FormEvent) {
+  async function submitAdd(e: React.FormEvent) {
     e.preventDefault();
     const studentId = form.studentId;
     const score = parseInt(form.score, 10);
@@ -142,17 +143,21 @@ export default function YazililarPage() {
       alert("Lütfen tüm zorunlu alanları doldurun.");
       return;
     }
-    addWrittenExam({
-      studentId,
-      lesson: form.lesson,
-      examType: form.examType,
-      date: form.date,
-      score,
-      desc: form.desc.trim() || undefined,
-      createdBy: acc.userId ?? undefined,
-    });
-    setAddOpen(false);
-    showToast("Yazılı kaydı eklendi ✓");
+    try {
+      await addWrittenExam({
+        studentId,
+        lesson: form.lesson,
+        examType: form.examType,
+        date: form.date,
+        score,
+        desc: form.desc.trim() || undefined,
+        createdBy: acc.userId ?? undefined,
+      });
+      setAddOpen(false);
+      showToast("Yazılı kaydı eklendi ✓");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Yazılı kaydedilemedi.");
+    }
   }
 
   function openEdit(w: WrittenExam) {
@@ -168,7 +173,7 @@ export default function YazililarPage() {
     setEditOpen(true);
   }
 
-  function submitEdit(e: React.FormEvent) {
+  async function submitEdit(e: React.FormEvent) {
     e.preventDefault();
     if (editingId === null) return;
     const studentId = form.studentId;
@@ -177,36 +182,40 @@ export default function YazililarPage() {
       alert("Lütfen tüm zorunlu alanları doldurun.");
       return;
     }
-    updateWrittenExam(editingId, { studentId, lesson: form.lesson, examType: form.examType, date: form.date, score, desc: form.desc.trim() || undefined });
-    setEditOpen(false);
-    showToast("Yazılı kaydı güncellendi ✓");
+    try {
+      await updateWrittenExam(editingId, { studentId, lesson: form.lesson, examType: form.examType, date: form.date, score, desc: form.desc.trim() || undefined });
+      setEditOpen(false);
+      showToast("Yazılı kaydı güncellendi ✓");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Yazılı kaydı güncellenemedi.");
+    }
   }
 
-  function remove(w: WrittenExam) {
+  async function remove(w: WrittenExam) {
     if (!confirm(`${students.find((s) => s.id === w.studentId)?.name ?? "Bu"} öğrencisinin ${w.lesson} yazılı kaydını silmek istediğinize emin misiniz?`)) return;
-    deleteWrittenExam(w.id);
+    await deleteWrittenExam(w.id);
     showToast("Yazılı kaydı silindi.");
   }
 
-  function handleAddLesson() {
+  async function handleAddLesson() {
     const name = newLessonName.trim();
     if (!name) return;
     if (lessons.includes(name)) {
       alert("Bu ders zaten mevcut.");
       return;
     }
-    addLesson(name);
+    await addLesson(name);
     setNewLessonName("");
     showToast(`"${name}" dersi eklendi ✓`);
   }
 
-  function handleRemoveLesson(name: string) {
-    if (isLessonInUse(name)) {
+  async function handleRemoveLesson(name: string) {
+    if (await isLessonInUse(name)) {
       alert(`"${name}" dersi kullanımda olduğu için silinemez. Önce bu dersteki yazılı kayıtlarını silin.`);
       return;
     }
     if (!confirm(`"${name}" dersini silmek istediğinize emin misiniz?`)) return;
-    removeLesson(name);
+    await removeLesson(name);
     showToast(`"${name}" dersi silindi.`);
   }
 

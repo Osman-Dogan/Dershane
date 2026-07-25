@@ -69,8 +69,8 @@ export default function EtutlerPage() {
 
   useEffect(() => {
     async function load() {
-      setEtutler(getEtutler());
-      const [c, s, t] = await Promise.all([getClasses(), getStudents(), getTeachers()]);
+      const [e, c, s, t] = await Promise.all([getEtutler(), getClasses(), getStudents(), getTeachers()]);
+      setEtutler(e);
       setClasses(c);
       setStudents(s);
       setTeachers(t);
@@ -156,7 +156,7 @@ export default function EtutlerPage() {
     setAddOpen(true);
   }
 
-  function submitAdd(e: React.FormEvent) {
+  async function submitAdd(e: React.FormEvent) {
     e.preventDefault();
     if (!form.date || !form.start || !form.end || !form.teacherId || !form.lesson || !form.topic.trim()) {
       alert("Lütfen tüm zorunlu alanları doldurun.");
@@ -170,38 +170,42 @@ export default function EtutlerPage() {
       alert("Lütfen en az bir öğrenci seçin.");
       return;
     }
-    addEtut({
-      date: form.date,
-      start: form.start,
-      end: form.end,
-      teacherId: form.teacherId,
-      lesson: form.lesson,
-      topic: form.topic.trim(),
-      assignType,
-      classIds: assignType === "classes" ? selectedClassIds : [],
-      studentIds: assignType === "students" ? selectedStudentIds : [],
-      status: form.status,
-      note: form.note.trim(),
-    });
-    setAddOpen(false);
-    setPage(1);
-    showToast("Etüt kaydı eklendi ✓");
+    try {
+      await addEtut({
+        date: form.date,
+        start: form.start,
+        end: form.end,
+        teacherId: form.teacherId,
+        lesson: form.lesson,
+        topic: form.topic.trim(),
+        assignType,
+        classIds: assignType === "classes" ? selectedClassIds : [],
+        studentIds: assignType === "students" ? selectedStudentIds : [],
+        status: form.status,
+        note: form.note.trim(),
+      });
+      setAddOpen(false);
+      setPage(1);
+      showToast("Etüt kaydı eklendi ✓");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Etüt kaydedilemedi.");
+    }
   }
 
-  function changeStatus(id: number, current: EtutStatus) {
+  async function changeStatus(id: string, current: EtutStatus) {
     const next = prompt(
       "Durumu güncelle (planlandi, yapildi, iptal, ertelendi):",
       current
     ) as EtutStatus | null;
     if (next && (["planlandi", "yapildi", "iptal", "ertelendi"] as EtutStatus[]).includes(next)) {
-      updateEtutStatus(id, next);
+      await updateEtutStatus(id, next);
       showToast("Etüt durumu güncellendi ✓");
     }
   }
 
-  function remove(id: number) {
+  async function remove(id: string) {
     if (!confirm("Bu etüt kaydını silmek istediğinize emin misiniz?")) return;
-    deleteEtut(id);
+    await deleteEtut(id);
     showToast("Etüt kaydı silindi.");
   }
 
