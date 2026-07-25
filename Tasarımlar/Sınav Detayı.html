@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dershane — Deneme Detay</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { brand: { DEFAULT: '#0f172a' } },
+                    borderRadius: { DEFAULT: '0px', 'none': '0px' }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { box-shadow: none !important; border-radius: 0px !important; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f8fafc; }
+        .sortable { cursor: pointer; user-select: none; }
+        .sortable:hover { color: #0f172a; }
+        .sortable .arrow { display: inline-block; margin-left: 4px; font-size: 10px; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-slate-50 text-slate-900">
+
+    <!-- ===== SOL SIDEBAR ===== -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between select-none shrink-0">
+        <div class="space-y-4">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-black text-slate-900 tracking-wider">Dershane</span>
+                        <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Rehberlik & Takip Sistemi</p>
+                </div>
+            </div>
+
+            <div class="px-3">
+                <button onclick="alert('Arama çubuğu açıldı (Ctrl+K)')" class="w-full flex items-center justify-between px-2.5 py-1.5 bg-slate-50 border border-slate-300 text-xs text-slate-600 hover:bg-slate-100 transition-colors">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        <span>Hızlı Arama...</span>
+                    </span>
+                    <span class="bg-white border border-slate-200 text-[10px] px-1 text-slate-500">Ctrl K</span>
+                </button>
+            </div>
+
+            <nav class="px-2 space-y-0.5 text-xs font-medium">
+                <a href="#" onclick="alert('Genel Bakış açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Genel Bakış</span>
+                </a>
+                <a href="#" onclick="alert('Denemeler listesine dönülüyor')" class="flex items-center gap-2.5 px-3 py-2 bg-slate-900 text-white font-bold">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    <span>Denemeler</span>
+                </a>
+                <a href="#" onclick="alert('Ödev Yönetimi açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="check-square" class="w-4 h-4"></i>
+                    <span>Ödev Yönetimi</span>
+                </a>
+                <a href="#" onclick="alert('Ayarlar & Plan açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Ayarlar & Plan</span>
+                </a>
+            </nav>
+        </div>
+
+        <div class="p-3 border-t border-slate-200 space-y-3 bg-slate-50/50">
+            <div class="p-2.5 bg-white border border-slate-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono text-slate-500 uppercase">Abonelik Planı</span>
+                    <span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1 font-mono font-bold">Pro</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-mono text-[11px] mb-1">
+                        <span class="text-slate-700 font-bold">42 / 100</span>
+                        <span class="text-slate-500">Öğrenci Kayıtlı</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
+                        <div class="bg-slate-900 h-full" style="width: 42%;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-1">
+                <div class="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-xs">ÖA</div>
+                <div class="flex-1 overflow-hidden">
+                    <div class="text-xs font-bold text-slate-900 truncate">Öğr. Ahmet</div>
+                    <div class="text-[10px] text-slate-500 truncate">Rehberlik</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== ANA İÇERİK ===== -->
+    <main class="flex-1 overflow-y-auto p-6 space-y-6">
+
+        <!-- Üst Bilgi -->
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+            <div class="flex items-center gap-3">
+                <a href="#" onclick="alert('Denemeler listesine dönülüyor')" class="p-1.5 border border-slate-300 hover:bg-slate-100 text-slate-600 transition-colors">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                </a>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900">345 TYT Deneme 3</h1>
+                    <p class="text-xs text-slate-500 mt-0.5">12.07.2026</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-6 text-xs text-slate-600 font-mono">
+                <div><span class="text-slate-400">Sınıf Ort.:</span> <span class="font-bold text-slate-900">58.4</span></div>
+                <div><span class="text-slate-400">En Yüksek:</span> <span class="font-bold text-slate-900">89.2</span></div>
+                <div><span class="text-slate-400">Katılım:</span> <span class="font-bold text-slate-900">32 / 34</span></div>
+            </div>
+        </div>
+
+        <!-- ===== TABLO ===== -->
+        <div class="bg-white border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs" id="studentTable">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase">
+                            <th class="p-3 sortable" data-sort="sira">SIRA <span class="arrow">↕</span></th>
+                            <th class="p-3">ÖĞRENCİ ADI</th>
+                            <th class="p-3 sortable" data-sort="toplam">TOPLAM NET <span class="arrow">↕</span></th>
+                            <th class="p-3 sortable" data-sort="turkce">TÜRKÇE <span class="arrow">↕</span></th>
+                            <th class="p-3 sortable" data-sort="matematik">MATEMATİK <span class="arrow">↕</span></th>
+                            <th class="p-3 sortable" data-sort="sosyal">SOSYAL <span class="arrow">↕</span></th>
+                            <th class="p-3 sortable" data-sort="fen">FEN <span class="arrow">↕</span></th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100" id="tableBody">
+                        <!-- JS ile doldurulacak -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ===== GRAFİKLER ===== -->
+        <div class="grid grid-cols-12 gap-6">
+            <div class="col-span-8 bg-white border border-slate-200 p-4">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2 mb-3">Net Aralığı Dağılımı</h3>
+                <div class="h-56">
+                    <canvas id="histogramChart"></canvas>
+                </div>
+            </div>
+            <div class="col-span-4 bg-white border border-slate-200 p-4">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2 mb-3">Ders Ortalamaları</h3>
+                <div class="h-56">
+                    <canvas id="subjectChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        // ===== ÖRNEK VERİLER =====
+        const studentData = [
+            { ad: "Ahmet Yılmaz", turkce: 32.5, matematik: 28.0, sosyal: 15.0, fen: 13.7 },
+            { ad: "Ayşe Kaya", turkce: 30.0, matematik: 26.5, sosyal: 14.5, fen: 13.0 },
+            { ad: "Mehmet Demir", turkce: 28.0, matematik: 22.0, sosyal: 12.5, fen: 10.5 },
+            { ad: "Zeynep Kara", turkce: 34.0, matematik: 30.0, sosyal: 16.0, fen: 15.2 },
+            { ad: "Ali Can", turkce: 25.5, matematik: 18.0, sosyal: 10.0, fen: 8.5 },
+            { ad: "Elif Yıldız", turkce: 31.0, matematik: 24.5, sosyal: 14.0, fen: 12.0 },
+            { ad: "Caner Demir", turkce: 20.0, matematik: 15.5, sosyal: 9.0, fen: 7.5 },
+            { ad: "Selin Aydın", turkce: 36.0, matematik: 32.0, sosyal: 17.0, fen: 16.0 },
+            { ad: "Emre Şahin", turkce: 29.5, matematik: 23.0, sosyal: 13.5, fen: 11.0 },
+            { ad: "Merve Özkan", turkce: 27.0, matematik: 20.5, sosyal: 11.5, fen: 9.5 },
+            { ad: "Burak Aktaş", turkce: 33.0, matematik: 27.0, sosyal: 15.5, fen: 14.0 },
+            { ad: "Ceren Bulut", turkce: 22.5, matematik: 16.0, sosyal: 9.5, fen: 8.0 }
+        ];
+
+        studentData.forEach(s => {
+            s.toplam = Math.round((s.turkce + s.matematik + s.sosyal + s.fen) * 10) / 10;
+        });
+
+        const sorted = [...studentData].sort((a, b) => b.toplam - a.toplam);
+        sorted.forEach((s, i) => s.sira = i + 1);
+
+        // ===== TABLO RENDER (SADECE TABLO) =====
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            data.forEach(s => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition-colors';
+                tr.innerHTML = `
+                    <td class="p-3 font-mono text-slate-500">${s.sira}</td>
+                    <td class="p-3 font-medium text-slate-900"><a href="#" onclick="alert('${s.ad} profil sayfasına gidiliyor')" class="hover:underline">${s.ad}</a></td>
+                    <td class="p-3 font-mono font-bold text-slate-900">${s.toplam}</td>
+                    <td class="p-3 font-mono text-slate-700">${s.turkce}</td>
+                    <td class="p-3 font-mono text-slate-700">${s.matematik}</td>
+                    <td class="p-3 font-mono text-slate-700">${s.sosyal}</td>
+                    <td class="p-3 font-mono text-slate-700">${s.fen}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ===== GRAFİKLER (SADECE İLK YÜKLEMEDE) =====
+        let histogramChartInstance = null;
+        let subjectChartInstance = null;
+
+        function initializeCharts(data) {
+            // Net aralığı dağılımı
+            const ranges = [0, 0, 0, 0, 0];
+            data.forEach(s => {
+                const net = s.toplam;
+                if (net < 20) ranges[0]++;
+                else if (net < 40) ranges[1]++;
+                else if (net < 60) ranges[2]++;
+                else if (net < 80) ranges[3]++;
+                else ranges[4]++;
+            });
+
+            const ctx1 = document.getElementById('histogramChart').getContext('2d');
+            if (histogramChartInstance) histogramChartInstance.destroy();
+            histogramChartInstance = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: ['0-20', '20-40', '40-60', '60-80', '80-100'],
+                    datasets: [{
+                        label: 'Öğrenci Sayısı',
+                        data: ranges,
+                        backgroundColor: '#0f172a',
+                        borderColor: '#0f172a',
+                        borderWidth: 1,
+                        borderRadius: 0,
+                        barPercentage: 0.8,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } }, grid: { color: '#e2e8f0', drawBorder: false } },
+                        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+                    }
+                }
+            });
+
+            // Ders ortalamaları
+            const turkceAvg = Math.round((data.reduce((sum, s) => sum + s.turkce, 0) / data.length) * 10) / 10;
+            const matAvg = Math.round((data.reduce((sum, s) => sum + s.matematik, 0) / data.length) * 10) / 10;
+            const sosyalAvg = Math.round((data.reduce((sum, s) => sum + s.sosyal, 0) / data.length) * 10) / 10;
+            const fenAvg = Math.round((data.reduce((sum, s) => sum + s.fen, 0) / data.length) * 10) / 10;
+
+            const ctx2 = document.getElementById('subjectChart').getContext('2d');
+            if (subjectChartInstance) subjectChartInstance.destroy();
+            subjectChartInstance = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: ['Türkçe', 'Matematik', 'Sosyal', 'Fen'],
+                    datasets: [{
+                        label: 'Sınıf Ortalaması (Net)',
+                        data: [turkceAvg, matAvg, sosyalAvg, fenAvg],
+                        backgroundColor: ['#0f172a', '#334155', '#64748b', '#94a3b8'],
+                        borderColor: '#0f172a',
+                        borderWidth: 1,
+                        borderRadius: 0,
+                        barPercentage: 0.6,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { font: { size: 10 } }, grid: { color: '#e2e8f0', drawBorder: false } },
+                        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        // ===== SIRALAMA =====
+        let currentSort = { key: 'sira', ascending: true };
+
+        function sortTable(key) {
+            const data = [...sorted];
+            if (currentSort.key === key) {
+                currentSort.ascending = !currentSort.ascending;
+            } else {
+                currentSort.key = key;
+                currentSort.ascending = true;
+            }
+            const sortKey = key;
+            data.sort((a, b) => {
+                let valA = a[sortKey];
+                let valB = b[sortKey];
+                if (typeof valA === 'number') {
+                    return currentSort.ascending ? valA - valB : valB - valA;
+                } else {
+                    return currentSort.ascending ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                }
+            });
+            data.forEach((s, i) => s.sira = i + 1);
+            renderTable(data); // Sadece tabloyu güncelle, grafikler değişmez
+
+            // Ok işaretlerini güncelle
+            document.querySelectorAll('.sortable').forEach(th => {
+                const arrow = th.querySelector('.arrow');
+                if (arrow) {
+                    const thKey = th.dataset.sort;
+                    if (thKey === key) {
+                        arrow.textContent = currentSort.ascending ? '↑' : '↓';
+                    } else {
+                        arrow.textContent = '↕';
+                    }
+                }
+            });
+        }
+
+        // ===== OLAY BAĞLAMA =====
+        document.querySelectorAll('.sortable').forEach(th => {
+            th.addEventListener('click', function() {
+                sortTable(this.dataset.sort);
+            });
+        });
+
+        // ===== İLK YÜKLEME =====
+        renderTable(sorted);
+        initializeCharts(sorted);
+    </script>
+
+</body>
+</html>

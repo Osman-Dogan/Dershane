@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "title": "Trigonometri Fasikülü Test 1-4",
+    "lesson": "Matematik",
+    "class": "12-A",
+    "dueDate": "2026-07-25",
+    "type": "class",
+    "studentIds": [],
+    "progress": { "1": true, "2": false, "3": true, "4": false }
+  },
+  {
+    "id": 2,
+    "title": "Magnetizma Fasikülü",
+    "lesson": "Fizik",
+    "class": "12-B",
+    "dueDate": "2026-07-22",
+    "type": "class",
+    "studentIds": [],
+    "progress": { "5": true, "6": false }
+  },
+  {
+    "id": 3,
+    "title": "Paragraf Çalışması 10 Test",
+    "lesson": "Türkçe",
+    "class": "11-A",
+    "dueDate": "2026-07-28",
+    "type": "student",
+    "studentIds": [7, 8],
+    "progress": { "7": true, "8": false }
+  }
+]

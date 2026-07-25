@@ -1,0 +1,16 @@
+[
+  { "examId": 1, "studentId": 1, "turkce": 32.5, "matematik": 28.0, "sosyal": 15.0, "fen": 13.7 },
+  { "examId": 1, "studentId": 2, "turkce": 30.0, "matematik": 26.5, "sosyal": 14.5, "fen": 13.0 },
+  { "examId": 1, "studentId": 3, "turkce": 28.0, "matematik": 22.0, "sosyal": 12.5, "fen": 10.5 },
+  { "examId": 1, "studentId": 4, "turkce": 34.0, "matematik": 30.0, "sosyal": 16.0, "fen": 15.2 },
+  { "examId": 1, "studentId": 5, "turkce": 25.5, "matematik": 18.0, "sosyal": 10.0, "fen": 8.5 },
+  { "examId": 1, "studentId": 6, "turkce": 31.0, "matematik": 24.5, "sosyal": 14.0, "fen": 12.0 },
+  { "examId": 1, "studentId": 7, "turkce": 20.0, "matematik": 15.5, "sosyal": 9.0, "fen": 7.5 },
+  { "examId": 1, "studentId": 8, "turkce": 36.0, "matematik": 32.0, "sosyal": 17.0, "fen": 16.0 },
+  { "examId": 1, "studentId": 9, "turkce": 29.5, "matematik": 23.0, "sosyal": 13.5, "fen": 11.0 },
+  { "examId": 1, "studentId": 10, "turkce": 27.0, "matematik": 20.5, "sosyal": 11.5, "fen": 9.5 },
+  { "examId": 1, "studentId": 11, "turkce": 33.0, "matematik": 27.0, "sosyal": 15.5, "fen": 14.0 },
+  { "examId": 1, "studentId": 12, "turkce": 22.5, "matematik": 16.0, "sosyal": 9.5, "fen": 8.0 },
+  { "examId": 2, "studentId": 1, "turkce": 0, "matematik": 28.5, "sosyal": 0, "fen": 19.75 },
+  { "examId": 3, "studentId": 5, "turkce": 29.5, "matematik": 22.0, "sosyal": 9.75, "fen": 6.5 }
+]

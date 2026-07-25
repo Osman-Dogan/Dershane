@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dershane — Etüt Yönetimi</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { brand: { DEFAULT: '#0f172a' } },
+                    borderRadius: { DEFAULT: '0px', 'none': '0px' }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { box-shadow: none !important; border-radius: 0px !important; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f8fafc; }
+        .modal-overlay { background: rgba(15, 23, 42, 0.5); }
+        .form-input { width: 100%; padding: 0.5rem; border: 1px solid #e2e8f0; background-color: white; font-size: 0.75rem; transition: border-color 0.15s; }
+        .form-input:focus { outline: none; border-color: #0f172a; }
+        .form-label { display: block; font-size: 0.7rem; font-weight: 600; color: #475569; margin-bottom: 0.25rem; text-transform: uppercase; letter-spacing: 0.025em; }
+        .status-badge { font-size: 0.6rem; font-weight: 600; padding: 0.15rem 0.6rem; border: 1px solid; text-transform: uppercase; }
+        .status-badge.planlandi { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
+        .status-badge.yapildi { background: #f0fdf4; color: #16a34a; border-color: #bbf7d0; }
+        .status-badge.iptal { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+        .status-badge.ertelendi { background: #fffbeb; color: #d97706; border-color: #fde68a; }
+        .hover-row:hover { background: #f8fafc; }
+        .atama-tipi-btn { border: 1px solid #e2e8f0; background: white; padding: 0.3rem 0.8rem; font-size: 0.7rem; font-weight: 500; color: #475569; transition: all 0.15s; }
+        .atama-tipi-btn.active { background: #0f172a; color: white; border-color: #0f172a; }
+        .atama-tipi-btn:not(.active):hover { background: #f8fafc; }
+        .checkbox-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.3rem; max-height: 180px; overflow-y: auto; padding: 0.3rem; border: 1px solid #e2e8f0; }
+        .checkbox-grid label { font-size: 0.7rem; display: flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.3rem; cursor: pointer; }
+        .checkbox-grid label:hover { background: #f8fafc; }
+        .checkbox-grid::-webkit-scrollbar { width: 4px; }
+        .checkbox-grid::-webkit-scrollbar-track { background: #f1f1f1; }
+        .checkbox-grid::-webkit-scrollbar-thumb { background: #cbd5e1; }
+        .group-header { font-weight: 600; color: #0f172a; padding: 0.2rem 0.3rem; background: #f1f5f9; margin-top: 0.2rem; border-bottom: 1px solid #e2e8f0; }
+        .student-search-input { width: 100%; padding: 0.3rem 0.5rem; border: 1px solid #e2e8f0; font-size: 0.7rem; margin-bottom: 0.3rem; }
+        .student-search-input:focus { outline: none; border-color: #0f172a; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-slate-50 text-slate-900">
+
+    <!-- ===== SOL SIDEBAR ===== -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between select-none shrink-0">
+        <div class="space-y-4">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-black text-slate-900 tracking-wider">Dershane</span>
+                        <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Rehberlik & Takip Sistemi</p>
+                </div>
+            </div>
+
+            <div class="px-3">
+                <button onclick="alert('Arama çubuğu açıldı (Ctrl+K)')" class="w-full flex items-center justify-between px-2.5 py-1.5 bg-slate-50 border border-slate-300 text-xs text-slate-600 hover:bg-slate-100 transition-colors">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        <span>Hızlı Arama...</span>
+                    </span>
+                    <span class="bg-white border border-slate-200 text-[10px] px-1 text-slate-500">Ctrl K</span>
+                </button>
+            </div>
+
+            <nav class="px-2 space-y-0.5 text-xs font-medium">
+                <a href="#" onclick="alert('Genel Bakış açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Genel Bakış</span>
+                </a>
+                <a href="#" onclick="alert('Denemeler açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    <span>Denemeler</span>
+                </a>
+                <a href="#" onclick="alert('Ödev Yönetimi açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="check-square" class="w-4 h-4"></i>
+                    <span>Ödev Yönetimi</span>
+                </a>
+                <a href="#" class="flex items-center gap-2.5 px-3 py-2 bg-slate-900 text-white font-bold">
+                    <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+                    <span>Etütler</span>
+                </a>
+                <a href="#" onclick="alert('Sınıflar açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Sınıflar</span>
+                </a>
+                <a href="#" onclick="alert('Ayarlar & Plan açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Ayarlar & Plan</span>
+                </a>
+            </nav>
+        </div>
+
+        <div class="p-3 border-t border-slate-200 space-y-3 bg-slate-50/50">
+            <div class="p-2.5 bg-white border border-slate-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono text-slate-500 uppercase">Abonelik Planı</span>
+                    <span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1 font-mono font-bold">Pro</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-mono text-[11px] mb-1">
+                        <span class="text-slate-700 font-bold">42 / 100</span>
+                        <span class="text-slate-500">Öğrenci Kayıtlı</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
+                        <div class="bg-slate-900 h-full" style="width: 42%;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-1">
+                <div class="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-xs">ÖA</div>
+                <div class="flex-1 overflow-hidden">
+                    <div class="text-xs font-bold text-slate-900 truncate">Öğr. Ahmet</div>
+                    <div class="text-[10px] text-slate-500 truncate">Rehberlik</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== ANA İÇERİK ===== -->
+    <main class="flex-1 overflow-y-auto p-6 space-y-6">
+
+        <!-- Başlık ve Buton -->
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+            <div>
+                <h1 class="text-lg font-bold text-slate-900 uppercase tracking-wider">Etüt Yönetimi</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Öğrencilere etüt (özel ders) planlayın, takip edin ve yönetin.</p>
+            </div>
+            <button onclick="openAddEtutModal()" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Etüt Ekle</span>
+            </button>
+        </div>
+
+        <!-- Filtreler -->
+        <div class="flex flex-wrap items-center gap-4 text-xs">
+            <div class="flex items-center gap-1 border border-slate-300 bg-white p-1 font-mono">
+                <button onclick="filterEtut('all')" class="px-3 py-1 bg-slate-900 text-white font-bold" data-filter="all">Tümü</button>
+                <button onclick="filterEtut('planlandi')" class="px-3 py-1 hover:bg-slate-100 text-slate-600" data-filter="planlandi">Planlandı</button>
+                <button onclick="filterEtut('yapildi')" class="px-3 py-1 hover:bg-slate-100 text-slate-600" data-filter="yapildi">Yapıldı</button>
+                <button onclick="filterEtut('iptal')" class="px-3 py-1 hover:bg-slate-100 text-slate-600" data-filter="iptal">İptal</button>
+                <button onclick="filterEtut('ertelendi')" class="px-3 py-1 hover:bg-slate-100 text-slate-600" data-filter="ertelendi">Ertelendi</button>
+            </div>
+
+            <div>
+                <select onchange="filterClass(this.value)" class="bg-white border border-slate-300 px-3 py-1 text-xs font-mono focus:outline-none focus:border-slate-900">
+                    <option value="all">Tüm Sınıflar</option>
+                    <option value="9-A">9-A</option>
+                    <option value="9-B">9-B</option>
+                    <option value="10-A">10-A</option>
+                    <option value="10-B">10-B</option>
+                    <option value="11-A">11-A</option>
+                    <option value="11-B">11-B</option>
+                    <option value="12-A">12-A</option>
+                    <option value="12-B">12-B</option>
+                </select>
+            </div>
+
+            <div class="relative ml-auto">
+                <input type="text" id="searchInput" onkeyup="searchEtut()" placeholder="Öğrenci veya öğretmen ara..." class="bg-slate-50 border border-slate-300 text-xs px-3 py-1.5 pr-8 focus:outline-none focus:border-slate-900 w-56" />
+                <i data-lucide="search" class="w-3.5 h-3.5 absolute right-2 top-2 text-slate-400"></i>
+            </div>
+        </div>
+
+        <!-- Etüt Listesi Tablosu -->
+        <div class="bg-white border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs" id="etutTable">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase">
+                            <th class="p-3">TARİH</th>
+                            <th class="p-3">SAAT</th>
+                            <th class="p-3">HEDEF KİTLE</th>
+                            <th class="p-3">ÖĞRETMEN</th>
+                            <th class="p-3">DERS</th>
+                            <th class="p-3">KONU</th>
+                            <th class="p-3">DURUM</th>
+                            <th class="p-3 text-right">İŞLEM</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100" id="tableBody">
+                        <!-- JS ile doldurulacak -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Sayfalama -->
+        <div class="flex items-center justify-between text-xs text-slate-500 border-t border-slate-200 pt-3">
+            <div>Toplam <strong class="text-slate-900" id="totalCount">0</strong> etüt</div>
+            <div class="flex items-center gap-1 font-mono">
+                <button onclick="prevPage()" class="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">«</button>
+                <span class="px-2 py-1 bg-slate-900 text-white font-bold" id="currentPage">1</span>
+                <button onclick="nextPage()" class="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">»</button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ===== ETÜT EKLE MODAL (SADECE SINIF VE ÖĞRENCİ) ===== -->
+    <div id="addEtutModal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4">
+        <div class="bg-white border-2 border-slate-900 w-full max-w-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="calendar-clock" class="w-5 h-5 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Etüt Ekle</h3>
+                </div>
+                <button onclick="closeAddEtutModal()" class="text-slate-400 hover:text-slate-900 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="etutForm" onsubmit="addEtut(event)" class="space-y-3 text-xs">
+
+                <!-- Tarih ve Saat -->
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="form-label">Tarih *</label>
+                        <input type="date" id="etutDate" required class="form-input" />
+                    </div>
+                    <div>
+                        <label class="form-label">Başlangıç *</label>
+                        <input type="time" id="etutStart" required class="form-input" />
+                    </div>
+                    <div>
+                        <label class="form-label">Bitiş *</label>
+                        <input type="time" id="etutEnd" required class="form-input" />
+                    </div>
+                </div>
+
+                <!-- Öğretmen ve Ders -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="form-label">Öğretmen *</label>
+                        <select id="etutTeacher" required class="form-input">
+                            <option value="">Seçin</option>
+                            <option value="Mustafa Hoca">Mustafa Hoca (Matematik)</option>
+                            <option value="Ayşe Hoca">Ayşe Hoca (Fizik)</option>
+                            <option value="Ali Hoca">Ali Hoca (Kimya)</option>
+                            <option value="Zeynep Hoca">Zeynep Hoca (Türkçe)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Ders *</label>
+                        <select id="etutLesson" required class="form-input">
+                            <option value="">Seçin</option>
+                            <option value="Matematik">Matematik</option>
+                            <option value="Fizik">Fizik</option>
+                            <option value="Kimya">Kimya</option>
+                            <option value="Biyoloji">Biyoloji</option>
+                            <option value="Türkçe">Türkçe</option>
+                            <option value="Edebiyat">Edebiyat</option>
+                            <option value="Tarih">Tarih</option>
+                            <option value="Coğrafya">Coğrafya</option>
+                            <option value="İngilizce">İngilizce</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Konu -->
+                <div>
+                    <label class="form-label">Konu *</label>
+                    <input type="text" id="etutTopic" required placeholder="Örn: Olasılık, Trigonometri..." class="form-input" />
+                </div>
+
+                <!-- ===== ATAMA TİPİ (SADECE 2 SEÇENEK) ===== -->
+                <div>
+                    <label class="form-label">Atama Tipi</label>
+                    <div class="flex flex-wrap gap-1">
+                        <button type="button" onclick="setAssignmentType('classes')" id="atClasses" class="atama-tipi-btn active">Sınıflar</button>
+                        <button type="button" onclick="setAssignmentType('students')" id="atStudents" class="atama-tipi-btn">Öğrenciler</button>
+                    </div>
+                </div>
+
+                <!-- Sınıflar (checkbox grid) -->
+                <div id="assignClasses">
+                    <label class="form-label">Sınıfları Seçin *</label>
+                    <div class="checkbox-grid" id="classCheckboxGrid">
+                        <label><input type="checkbox" class="class-checkbox" value="9-A" /> 9-A</label>
+                        <label><input type="checkbox" class="class-checkbox" value="9-B" /> 9-B</label>
+                        <label><input type="checkbox" class="class-checkbox" value="10-A" /> 10-A</label>
+                        <label><input type="checkbox" class="class-checkbox" value="10-B" /> 10-B</label>
+                        <label><input type="checkbox" class="class-checkbox" value="11-A" /> 11-A</label>
+                        <label><input type="checkbox" class="class-checkbox" value="11-B" /> 11-B</label>
+                        <label><input type="checkbox" class="class-checkbox" value="12-A" /> 12-A</label>
+                        <label><input type="checkbox" class="class-checkbox" value="12-B" /> 12-B</label>
+                    </div>
+                </div>
+
+                <!-- Öğrenciler (sınıflara kategorize edilmiş, arama kutusu ile) -->
+                <div id="assignStudents" class="hidden">
+                    <label class="form-label">Öğrencileri Seçin *</label>
+                    <input type="text" id="studentSearch" placeholder="Öğrenci ara..." class="student-search-input" onkeyup="filterStudents()" />
+                    <div class="checkbox-grid" id="studentCheckboxGrid">
+                        <!-- JS ile doldurulacak -->
+                    </div>
+                </div>
+
+                <!-- Durum ve Not -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="form-label">Durum</label>
+                        <select id="etutStatus" class="form-input">
+                            <option value="planlandi">Planlandı</option>
+                            <option value="yapildi">Yapıldı</option>
+                            <option value="iptal">İptal</option>
+                            <option value="ertelendi">Ertelendi</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Notlar</label>
+                        <input type="text" id="etutNote" placeholder="Ek notlar..." class="form-input" />
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeAddEtutModal()" class="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
+                    <button type="submit" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // ===== ÖĞRENCİ VERİLERİ =====
+        const allStudents = [
+            { id: 1, name: 'Ahmet Yılmaz', class: '12-A' },
+            { id: 2, name: 'Ayşe Kaya', class: '12-A' },
+            { id: 3, name: 'Mehmet Demir', class: '12-A' },
+            { id: 4, name: 'Zeynep Kara', class: '12-B' },
+            { id: 5, name: 'Ali Can', class: '12-B' },
+            { id: 6, name: 'Elif Yıldız', class: '11-A' },
+            { id: 7, name: 'Caner Demir', class: '11-A' },
+            { id: 8, name: 'Selin Aydın', class: '11-B' },
+            { id: 9, name: 'Emre Şahin', class: '10-A' },
+            { id: 10, name: 'Merve Özkan', class: '10-B' },
+        ];
+
+        // ===== ATAMA TİPİ =====
+        let assignmentType = 'classes';
+
+        function setAssignmentType(type) {
+            assignmentType = type;
+            document.querySelectorAll('.atama-tipi-btn').forEach(btn => btn.classList.remove('active'));
+            if (type === 'classes') {
+                document.getElementById('atClasses').classList.add('active');
+                document.getElementById('assignClasses').classList.remove('hidden');
+                document.getElementById('assignStudents').classList.add('hidden');
+            } else {
+                document.getElementById('atStudents').classList.add('active');
+                document.getElementById('assignClasses').classList.add('hidden');
+                document.getElementById('assignStudents').classList.remove('hidden');
+                renderStudentCheckboxes();
+            }
+        }
+
+        // ===== ÖĞRENCİ CHECKBOX'LARINI OLUŞTUR =====
+        function renderStudentCheckboxes(filter = '') {
+            const container = document.getElementById('studentCheckboxGrid');
+            container.innerHTML = '';
+            const grouped = {};
+            allStudents.forEach(s => {
+                if (!grouped[s.class]) grouped[s.class] = [];
+                grouped[s.class].push(s);
+            });
+            // Sınıfları sıralı göster
+            const sortedClasses = Object.keys(grouped).sort();
+            sortedClasses.forEach(cls => {
+                const header = document.createElement('div');
+                header.className = 'group-header';
+                header.textContent = cls;
+                container.appendChild(header);
+                grouped[cls].forEach(s => {
+                    const label = document.createElement('label');
+                    const match = s.name.toLowerCase().includes(filter.toLowerCase()) || 
+                                  s.class.toLowerCase().includes(filter.toLowerCase());
+                    if (filter && !match) {
+                        label.style.display = 'none';
+                    }
+                    label.innerHTML = `<input type="checkbox" class="student-checkbox" value="${s.id}" /> ${s.name}`;
+                    container.appendChild(label);
+                });
+            });
+        }
+
+        // ===== ÖĞRENCİ FİLTRELEME =====
+        function filterStudents() {
+            const query = document.getElementById('studentSearch').value.trim();
+            renderStudentCheckboxes(query);
+        }
+
+        // ===== ÖRNEK ETÜT VERİLERİ =====
+        let etutData = [
+            { id: 1, date: '2026-07-20', start: '14:00', end: '15:30', target: '12-A, 11-B', teacher: 'Mustafa Hoca', lesson: 'Matematik', topic: 'Olasılık', status: 'planlandi', note: '' },
+            { id: 2, date: '2026-07-19', start: '10:00', end: '11:30', target: '12-A', teacher: 'Ayşe Hoca', lesson: 'Fizik', topic: 'Elektrik Devreleri', status: 'yapildi', note: 'Konu anlaşıldı.' },
+            { id: 3, date: '2026-07-18', start: '16:00', end: '17:30', target: 'Ahmet Yılmaz (12-A)', teacher: 'Ali Hoca', lesson: 'Kimya', topic: 'Kimyasal Tepkimeler', status: 'iptal', note: 'Öğrenci hastalandı.' },
+            { id: 4, date: '2026-07-22', start: '13:00', end: '14:30', target: 'Zeynep Kara (12-B), Caner Demir (11-A)', teacher: 'Zeynep Hoca', lesson: 'Türkçe', topic: 'Paragraf Soruları', status: 'ertelendi', note: '' },
+        ];
+
+        let currentPage = 1;
+        const perPage = 5;
+        let currentFilter = 'all';
+        let currentClass = 'all';
+        let searchQuery = '';
+
+        // ===== FİLTRELEME =====
+        function getFilteredData() {
+            let data = [...etutData];
+            if (currentFilter !== 'all') {
+                data = data.filter(e => e.status === currentFilter);
+            }
+            if (currentClass !== 'all') {
+                data = data.filter(e => e.target.includes(currentClass));
+            }
+            if (searchQuery.trim() !== '') {
+                const q = searchQuery.toLowerCase().trim();
+                data = data.filter(e =>
+                    e.target.toLowerCase().includes(q) ||
+                    e.teacher.toLowerCase().includes(q) ||
+                    e.lesson.toLowerCase().includes(q) ||
+                    e.topic.toLowerCase().includes(q)
+                );
+            }
+            return data;
+        }
+
+        function filterEtut(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('[data-filter]').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = "px-3 py-1 bg-slate-900 text-white font-bold";
+                } else {
+                    btn.className = "px-3 py-1 hover:bg-slate-100 text-slate-600";
+                }
+            });
+            currentPage = 1;
+            renderTable();
+        }
+
+        function filterClass(cls) {
+            currentClass = cls;
+            currentPage = 1;
+            renderTable();
+        }
+
+        function searchEtut() {
+            searchQuery = document.getElementById('searchInput').value;
+            currentPage = 1;
+            renderTable();
+        }
+
+        // ===== RENDER TABLO =====
+        function renderTable() {
+            const filtered = getFilteredData();
+            const total = filtered.length;
+            document.getElementById('totalCount').textContent = total;
+
+            const totalPages = Math.ceil(total / perPage) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+            document.getElementById('currentPage').textContent = currentPage;
+
+            const start = (currentPage - 1) * perPage;
+            const end = Math.min(start + perPage, total);
+            const pageData = filtered.slice(start, end);
+
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            if (pageData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-slate-500">Hiç etüt kaydı bulunamadı.</td></tr>`;
+                return;
+            }
+
+            pageData.forEach(e => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover-row transition-colors';
+                const formattedDate = new Date(e.date).toLocaleDateString('tr-TR');
+                const statusMap = {
+                    'planlandi': { text: 'Planlandı', class: 'planlandi' },
+                    'yapildi': { text: 'Yapıldı', class: 'yapildi' },
+                    'iptal': { text: 'İptal', class: 'iptal' },
+                    'ertelendi': { text: 'Ertelendi', class: 'ertelendi' }
+                };
+                const status = statusMap[e.status] || statusMap['planlandi'];
+                tr.innerHTML = `
+                    <td class="p-3 text-slate-600 font-mono">${formattedDate}</td>
+                    <td class="p-3 text-slate-600 font-mono">${e.start} - ${e.end}</td>
+                    <td class="p-3 font-medium text-slate-900">${e.target}</td>
+                    <td class="p-3 text-slate-700">${e.teacher}</td>
+                    <td class="p-3 text-slate-600">${e.lesson}</td>
+                    <td class="p-3 text-slate-700">${e.topic}</td>
+                    <td class="p-3"><span class="status-badge ${status.class}">${status.text}</span></td>
+                    <td class="p-3 text-right">
+                        <button onclick="editEtut(${e.id})" class="text-slate-600 hover:text-slate-900 mr-2 text-[11px] font-medium">Düzenle</button>
+                        <button onclick="deleteEtut(${e.id})" class="text-red-600 hover:text-red-800 text-[11px] font-medium">Sil</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            lucide.createIcons();
+        }
+
+        // ===== SAYFALAMA =====
+        function prevPage() {
+            if (currentPage > 1) { currentPage--; renderTable(); }
+        }
+        function nextPage() {
+            const filtered = getFilteredData();
+            const totalPages = Math.ceil(filtered.length / perPage);
+            if (currentPage < totalPages) { currentPage++; renderTable(); }
+        }
+
+        // ===== ETÜT EKLE =====
+        function openAddEtutModal() {
+            document.getElementById('addEtutModal').classList.remove('hidden');
+            document.getElementById('etutForm').reset();
+            document.getElementById('etutDate').value = new Date().toISOString().split('T')[0];
+            setAssignmentType('classes');
+            renderStudentCheckboxes();
+        }
+
+        function closeAddEtutModal() {
+            document.getElementById('addEtutModal').classList.add('hidden');
+        }
+
+        function addEtut(e) {
+            e.preventDefault();
+
+            const date = document.getElementById('etutDate').value;
+            const start = document.getElementById('etutStart').value;
+            const end = document.getElementById('etutEnd').value;
+            const teacher = document.getElementById('etutTeacher').value;
+            const lesson = document.getElementById('etutLesson').value;
+            const topic = document.getElementById('etutTopic').value.trim();
+            const status = document.getElementById('etutStatus').value;
+            const note = document.getElementById('etutNote').value.trim();
+
+            if (!date || !start || !end || !teacher || !lesson || !topic) {
+                alert('Lütfen tüm zorunlu alanları doldurun.');
+                return;
+            }
+
+            let target = '';
+
+            if (assignmentType === 'classes') {
+                const checkedClasses = document.querySelectorAll('.class-checkbox:checked');
+                if (checkedClasses.length === 0) {
+                    alert('Lütfen en az bir sınıf seçin.');
+                    return;
+                }
+                target = Array.from(checkedClasses).map(cb => cb.value).join(', ');
+            } else {
+                const checkedStudents = document.querySelectorAll('.student-checkbox:checked');
+                if (checkedStudents.length === 0) {
+                    alert('Lütfen en az bir öğrenci seçin.');
+                    return;
+                }
+                const studentMap = {};
+                allStudents.forEach(s => studentMap[s.id] = s);
+                target = Array.from(checkedStudents).map(cb => {
+                    const s = studentMap[parseInt(cb.value)];
+                    return s ? `${s.name} (${s.class})` : cb.value;
+                }).join(', ');
+            }
+
+            const newId = etutData.length > 0 ? Math.max(...etutData.map(e => e.id)) + 1 : 1;
+            etutData.push({
+                id: newId,
+                date,
+                start,
+                end,
+                target,
+                teacher,
+                lesson,
+                topic,
+                status,
+                note
+            });
+
+            closeAddEtutModal();
+            renderTable();
+            showToast('Etüt kaydı eklendi ✓');
+        }
+
+        // ===== ETÜT DÜZENLE =====
+        function editEtut(id) {
+            const e = etutData.find(item => item.id === id);
+            if (!e) return;
+            const newStatus = prompt('Durumu güncelle (planlandi, yapildi, iptal, ertelendi):', e.status);
+            if (newStatus && ['planlandi', 'yapildi', 'iptal', 'ertelendi'].includes(newStatus)) {
+                e.status = newStatus;
+                renderTable();
+                showToast('Etüt durumu güncellendi ✓');
+            }
+        }
+
+        // ===== ETÜT SİL =====
+        function deleteEtut(id) {
+            if (confirm('Bu etüt kaydını silmek istediğinize emin misiniz?')) {
+                etutData = etutData.filter(e => e.id !== id);
+                renderTable();
+                showToast('Etüt kaydı silindi.');
+            }
+        }
+
+        // ===== TOAST =====
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2500);
+        }
+
+        // ===== İLK RENDER =====
+        renderTable();
+
+        // Modal arka plan kapatma
+        document.getElementById('addEtutModal').addEventListener('click', function(e) {
+            if (e.target === this) closeAddEtutModal();
+        });
+    </script>
+
+</body>
+</html>

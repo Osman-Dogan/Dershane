@@ -1,0 +1,16 @@
+[
+  { "id": 1, "name": "Ahmet Yılmaz", "classId": 7, "schoolNo": "1042", "tc": "12345678901", "tel": "0505 211 88 99", "veli": "Mehmet Yılmaz (Baba)", "veliTel": "0532 410 42 11", "email": "ahmet.yilmaz@gmail.com", "address": "Çankaya / Ankara" },
+  { "id": 2, "name": "Ayşe Kaya", "classId": 7, "schoolNo": "1043", "tc": "23456789012", "tel": "0505 211 88 99", "veli": "Ayşe Kaya (Anne)", "veliTel": "0505 211 88 99", "email": "ayse@gmail.com", "address": "Keçiören / Ankara" },
+  { "id": 3, "name": "Mehmet Demir", "classId": 7, "schoolNo": "1044", "tc": "34567890123", "tel": "0544 980 12 34", "veli": "Murat Demir (Baba)", "veliTel": "0544 980 12 34", "email": "mehmet@gmail.com", "address": "Etimesgut / Ankara" },
+  { "id": 4, "name": "Zeynep Kara", "classId": 7, "schoolNo": "1045", "tc": "45678901234", "tel": "0533 567 89 01", "veli": "Ali Kara (Baba)", "veliTel": "0533 567 89 01", "email": "zeynep@gmail.com", "address": "Sincan / Ankara" },
+  { "id": 5, "name": "Ali Can", "classId": 8, "schoolNo": "1046", "tc": "56789012345", "tel": "0506 789 01 23", "veli": "Fatma Can (Anne)", "veliTel": "0506 789 01 23", "email": "ali@gmail.com", "address": "Çankaya / Ankara" },
+  { "id": 6, "name": "Elif Yıldız", "classId": 8, "schoolNo": "1047", "tc": "67890123456", "tel": "0534 123 45 67", "veli": "Mehmet Yıldız (Baba)", "veliTel": "0534 123 45 67", "email": "elif@gmail.com", "address": "Yenimahalle / Ankara" },
+  { "id": 7, "name": "Caner Demir", "classId": 5, "schoolNo": "1048", "tc": "78901234567", "tel": "0507 234 56 78", "veli": "Ayşe Demir (Anne)", "veliTel": "0507 234 56 78", "email": "caner@gmail.com", "address": "Gölbaşı / Ankara" },
+  { "id": 8, "name": "Selin Aydın", "classId": 5, "schoolNo": "1049", "tc": "89012345678", "tel": "0535 345 67 89", "veli": "Ahmet Aydın (Baba)", "veliTel": "0535 345 67 89", "email": "selin@gmail.com", "address": "Çankaya / Ankara" },
+  { "id": 9, "name": "Emre Şahin", "classId": 6, "schoolNo": "1050", "tc": "90123456789", "tel": "0508 456 78 90", "veli": "Zeynep Şahin (Anne)", "veliTel": "0508 456 78 90", "email": "emre@gmail.com", "address": "Mamak / Ankara" },
+  { "id": 10, "name": "Merve Özkan", "classId": 3, "schoolNo": "1051", "tc": "01234567890", "tel": "0536 567 89 01", "veli": "Hasan Özkan (Baba)", "veliTel": "0536 567 89 01", "email": "merve@gmail.com", "address": "Çankaya / Ankara" },
+  { "id": 11, "name": "Burak Aktaş", "classId": 4, "schoolNo": "1052", "tc": "11223344556", "tel": "0537 678 90 12", "veli": "Sema Aktaş (Anne)", "veliTel": "0537 678 90 12", "email": "burak@gmail.com", "address": "Keçiören / Ankara" },
+  { "id": 12, "name": "Ceren Bulut", "classId": 1, "schoolNo": "1053", "tc": "22334455667", "tel": "0538 789 01 23", "veli": "Mustafa Bulut (Baba)", "veliTel": "0538 789 01 23", "email": "ceren@gmail.com", "address": "Etimesgut / Ankara" },
+  { "id": 13, "name": "Deniz Yılmaz", "classId": 1, "schoolNo": "1054", "tc": "33445566778", "tel": "0539 890 12 34", "veli": "Fatma Yılmaz (Anne)", "veliTel": "0539 890 12 34", "email": "deniz@gmail.com", "address": "Sincan / Ankara" },
+  { "id": 14, "name": "Ece Kaya", "classId": 2, "schoolNo": "1055", "tc": "44556677889", "tel": "0540 901 23 45", "veli": "Ali Kaya (Baba)", "veliTel": "0540 901 23 45", "email": "ece@gmail.com", "address": "Çankaya / Ankara" }
+]

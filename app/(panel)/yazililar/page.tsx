@@ -1,0 +1,511 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { BookOpen, Download, Plus, Search, X } from "lucide-react";
+import Modal from "@/components/ui/Modal";
+import AccessDenied from "@/components/ui/AccessDenied";
+import { ACADEMIC_YEAR_EVENT } from "@/lib/academic-year";
+import { getClasses, className, formatDate, getStudents } from "@/lib/data";
+import { isOwnRecord } from "@/lib/permissions";
+import { getTeacherById } from "@/lib/teachers";
+import { usePageAccess } from "@/lib/use-access";
+import { downloadPdfReport } from "@/lib/pdf-report";
+import {
+  addLesson,
+  addWrittenExam,
+  deleteWrittenExam,
+  getLessons,
+  getWrittenExams,
+  isLessonInUse,
+  removeLesson,
+  updateWrittenExam,
+  WRITTEN_EXAMS_EVENT,
+} from "@/lib/written-exams";
+import type { WrittenExam } from "@/lib/types";
+
+const EXAM_TYPES = ["1. Yazılı", "2. Yazılı", "3. Yazılı", "Sözlü", "Proje", "Performans"];
+const perPage = 8;
+
+const emptyForm = { studentId: "", lesson: "", examType: "", date: new Date().toISOString().split("T")[0], score: "", desc: "" };
+
+export default function YazililarPage() {
+  const acc = usePageAccess("yazililar");
+  const classes = getClasses();
+  const allStudents = getStudents();
+  // "own": öğrenci seçici de kapsamdaki öğrencilerle sınırlı.
+  const students = acc.isOwn ? allStudents.filter((s) => acc.scopedStudentIds.has(s.id)) : allStudents;
+  const myBranch = acc.userId !== null ? getTeacherById(acc.userId)?.branch ?? "" : "";
+  const [writtenExams, setWrittenExams] = useState<WrittenExam[]>([]);
+  const [lessons, setLessons] = useState<string[]>([]);
+  const [filterLesson, setFilterLesson] = useState("all");
+  const [filterClass, setFilterClass] = useState("all");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [toast, setToast] = useState("");
+
+  const [addOpen, setAddOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [lessonModalOpen, setLessonModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [form, setForm] = useState(emptyForm);
+  const [newLessonName, setNewLessonName] = useState("");
+
+  useEffect(() => {
+    function load() {
+      setWrittenExams(getWrittenExams());
+      setLessons(getLessons());
+    }
+    load();
+    window.addEventListener(WRITTEN_EXAMS_EVENT, load);
+    window.addEventListener(ACADEMIC_YEAR_EVENT, load);
+    return () => {
+      window.removeEventListener(WRITTEN_EXAMS_EVENT, load);
+      window.removeEventListener(ACADEMIC_YEAR_EVENT, load);
+    };
+  }, []);
+
+  // useSearchParams yerine window.location kullanılıyor — bkz. app/page.tsx
+  // notları: useSearchParams + Suspense bu projede sayfanın görünmez kalmasına yol açmıştı.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) setQuery(q);
+  }, []);
+
+  function showToast(msg: string) {
+    setToast(msg);
+    setTimeout(() => setToast(""), 2500);
+  }
+
+  const rows = useMemo(() => {
+    // "own": sadece kendi girdiği kayıtlar (eski kayıtlar için branş +
+    // öğrenci kapsam eşleşmesi sezgisi kullanılır — bkz. lib/permissions.ts).
+    const visible = acc.isOwn
+      ? writtenExams.filter((w) =>
+          acc.userId !== null &&
+          isOwnRecord(
+            acc.userId,
+            w.createdBy,
+            w.lesson === myBranch && acc.scopedStudentIds.has(w.studentId)
+          )
+        )
+      : writtenExams;
+    return visible
+      .map((w) => {
+        const student = allStudents.find((s) => s.id === w.studentId);
+        return {
+          ...w,
+          studentName: student?.name ?? `Öğrenci #${w.studentId}`,
+          classId: student?.classId ?? 0,
+          className: student ? className(student.classId) : "-",
+        };
+      })
+      .sort((a, b) => b.date.localeCompare(a.date));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [writtenExams, acc.isOwn, acc.userId, myBranch]);
+
+  const filtered = useMemo(() => {
+    let data = rows;
+    if (filterLesson !== "all") data = data.filter((w) => w.lesson === filterLesson);
+    if (filterClass !== "all") data = data.filter((w) => w.className === filterClass);
+    const q = query.toLocaleLowerCase("tr").trim();
+    if (q) data = data.filter((w) => w.studentName.toLocaleLowerCase("tr").includes(q) || w.lesson.toLocaleLowerCase("tr").includes(q));
+    return data;
+  }, [rows, filterLesson, filterClass, query]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+  const pageData = filtered.slice((page - 1) * perPage, (page - 1) * perPage + perPage);
+
+  function openAdd() {
+    setForm(emptyForm);
+    setAddOpen(true);
+  }
+
+  function submitAdd(e: React.FormEvent) {
+    e.preventDefault();
+    const studentId = parseInt(form.studentId, 10);
+    const score = parseInt(form.score, 10);
+    if (!studentId || !form.lesson || !form.examType || !form.date || Number.isNaN(score)) {
+      alert("Lütfen tüm zorunlu alanları doldurun.");
+      return;
+    }
+    addWrittenExam({
+      studentId,
+      lesson: form.lesson,
+      examType: form.examType,
+      date: form.date,
+      score,
+      desc: form.desc.trim() || undefined,
+      createdBy: acc.userId ?? undefined,
+    });
+    setAddOpen(false);
+    showToast("Yazılı kaydı eklendi ✓");
+  }
+
+  function openEdit(w: WrittenExam) {
+    setEditingId(w.id);
+    setForm({
+      studentId: String(w.studentId),
+      lesson: w.lesson,
+      examType: w.examType,
+      date: w.date,
+      score: String(w.score),
+      desc: w.desc ?? "",
+    });
+    setEditOpen(true);
+  }
+
+  function submitEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (editingId === null) return;
+    const studentId = parseInt(form.studentId, 10);
+    const score = parseInt(form.score, 10);
+    if (!studentId || !form.lesson || !form.examType || !form.date || Number.isNaN(score)) {
+      alert("Lütfen tüm zorunlu alanları doldurun.");
+      return;
+    }
+    updateWrittenExam(editingId, { studentId, lesson: form.lesson, examType: form.examType, date: form.date, score, desc: form.desc.trim() || undefined });
+    setEditOpen(false);
+    showToast("Yazılı kaydı güncellendi ✓");
+  }
+
+  function remove(w: WrittenExam) {
+    if (!confirm(`${students.find((s) => s.id === w.studentId)?.name ?? "Bu"} öğrencisinin ${w.lesson} yazılı kaydını silmek istediğinize emin misiniz?`)) return;
+    deleteWrittenExam(w.id);
+    showToast("Yazılı kaydı silindi.");
+  }
+
+  function handleAddLesson() {
+    const name = newLessonName.trim();
+    if (!name) return;
+    if (lessons.includes(name)) {
+      alert("Bu ders zaten mevcut.");
+      return;
+    }
+    addLesson(name);
+    setNewLessonName("");
+    showToast(`"${name}" dersi eklendi ✓`);
+  }
+
+  function handleRemoveLesson(name: string) {
+    if (isLessonInUse(name)) {
+      alert(`"${name}" dersi kullanımda olduğu için silinemez. Önce bu dersteki yazılı kayıtlarını silin.`);
+      return;
+    }
+    if (!confirm(`"${name}" dersini silmek istediğinize emin misiniz?`)) return;
+    removeLesson(name);
+    showToast(`"${name}" dersi silindi.`);
+  }
+
+  function downloadReport() {
+    downloadPdfReport({
+      title: "Yazılı Notları Raporu",
+      subtitle: "Dershane Rehberlik & Takip Sistemi",
+      meta: [
+        { label: "Kayıt Sayısı", value: String(filtered.length) },
+        { label: "Ders Filtresi", value: filterLesson === "all" ? "Tümü" : filterLesson },
+        { label: "Sınıf Filtresi", value: filterClass === "all" ? "Tümü" : filterClass },
+      ],
+      sections: [
+        {
+          columns: ["Öğrenci", "Sınıf", "Ders", "Yazılı Türü", "Tarih", "Not"],
+          rows: filtered.map((w) => [w.studentName, w.className, w.lesson, w.examType, formatDate(w.date), String(w.score)]),
+        },
+      ],
+      filename: "yazili-notlari-raporu.pdf",
+    });
+  }
+
+  const inputCls = "w-full p-2 border border-slate-200 bg-white text-xs focus:outline-none focus:border-slate-900";
+  const labelCls = "block text-[11px] font-semibold text-slate-600 mb-1 uppercase tracking-wide";
+
+  if (!acc.ready) return null;
+  if (acc.level === "none") return <AccessDenied />;
+
+  return (
+    <>
+      <div className="flex items-center justify-between border-b border-slate-200 pb-4 flex-wrap gap-2">
+        <div>
+          <h1 className="text-lg font-bold text-slate-900 uppercase tracking-wider">Yazılı Yönetimi</h1>
+          <p className="text-xs text-slate-500 mt-0.5">Öğrenci yazılı notlarını ekleyin, listeleyin ve yönetin.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={downloadReport}
+            className="flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700 text-xs"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Rapor İndir</span>
+          </button>
+          {acc.level === "full" && (
+            <button
+              onClick={() => setLessonModalOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700 text-xs"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Ders Yönetimi</span>
+            </button>
+          )}
+          {acc.editable && (
+            <button onClick={openAdd} className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs">
+              <Plus className="w-3.5 h-3.5" />
+              <span>Yazılı Ekle</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-4 text-xs">
+        <div className="flex items-center gap-1 border border-slate-300 bg-white p-1 font-mono flex-wrap">
+          <button
+            onClick={() => {
+              setFilterLesson("all");
+              setPage(1);
+            }}
+            className={filterLesson === "all" ? "px-3 py-1 bg-slate-900 text-white font-bold" : "px-3 py-1 hover:bg-slate-100 text-slate-600"}
+          >
+            Tümü
+          </button>
+          {lessons.map((lesson) => (
+            <button
+              key={lesson}
+              onClick={() => {
+                setFilterLesson(lesson);
+                setPage(1);
+              }}
+              className={filterLesson === lesson ? "px-3 py-1 bg-slate-900 text-white font-bold" : "px-3 py-1 hover:bg-slate-100 text-slate-600"}
+            >
+              {lesson}
+            </button>
+          ))}
+        </div>
+
+        <select
+          value={filterClass}
+          onChange={(e) => {
+            setFilterClass(e.target.value);
+            setPage(1);
+          }}
+          className="bg-white border border-slate-300 px-3 py-1 text-xs font-mono focus:outline-none focus:border-slate-900"
+        >
+          <option value="all">Tüm Sınıflar</option>
+          {classes.map((c) => (
+            <option key={c.id} value={c.name}>{c.name}</option>
+          ))}
+        </select>
+
+        <div className="relative w-full sm:w-auto sm:ml-auto">
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Öğrenci adı veya ders ara..."
+            className="w-full sm:w-56 bg-slate-50 border border-slate-300 text-xs px-3 py-2 sm:py-1.5 pr-8 focus:outline-none focus:border-slate-900"
+          />
+          <Search className="w-3.5 h-3.5 absolute right-2 top-2.5 sm:top-2 text-slate-400" />
+        </div>
+      </div>
+
+      <div className="bg-white border border-slate-200 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase">
+                <th className="p-3">ÖĞRENCİ</th>
+                <th className="p-3">SINIF</th>
+                <th className="p-3">DERS</th>
+                <th className="p-3">YAZILI TÜRÜ</th>
+                <th className="p-3">TARİH</th>
+                <th className="p-3">NOT</th>
+                <th className="p-3 text-right">İŞLEM</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {pageData.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="p-4 text-center text-slate-500">Hiç yazılı kaydı bulunamadı.</td>
+                </tr>
+              )}
+              {pageData.map((w) => {
+                const scoreColor = w.score >= 70 ? "text-emerald-600" : w.score >= 50 ? "text-amber-600" : "text-red-600";
+                return (
+                  <tr key={w.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="p-3 font-medium text-slate-900">
+                      <Link href={`/ogrenci/${w.studentId}`} className="hover:underline">{w.studentName}</Link>
+                    </td>
+                    <td className="p-3 text-slate-600 font-mono">{w.className}</td>
+                    <td className="p-3 text-slate-700">{w.lesson}</td>
+                    <td className="p-3 text-slate-600">{w.examType}</td>
+                    <td className="p-3 text-slate-600 font-mono">{formatDate(w.date)}</td>
+                    <td className={`p-3 font-mono font-bold ${scoreColor}`}>{w.score}</td>
+                    <td className="p-3 text-right">
+                      {acc.editable ? (
+                        <>
+                          <button onClick={() => openEdit(w)} className="text-slate-600 hover:text-slate-900 mr-2 text-[11px] font-medium">Düzenle</button>
+                          <button onClick={() => remove(w)} className="text-red-600 hover:text-red-800 text-[11px] font-medium">Sil</button>
+                        </>
+                      ) : (
+                        <span className="text-[10px] text-slate-300">—</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-200 pt-3">
+        <div>Toplam <strong className="text-slate-900">{filtered.length}</strong> yazılı kaydı</div>
+        <div className="flex items-center gap-1 font-mono">
+          <button onClick={() => setPage((p) => Math.max(1, p - 1))} className="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">«</button>
+          <span className="px-2 py-1 bg-slate-900 text-white font-bold">{page}</span>
+          <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">»</button>
+        </div>
+      </div>
+
+      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Yazılı Ekle" icon={Plus} maxWidth="max-w-lg">
+        <form onSubmit={submitAdd} className="space-y-3 text-xs">
+          <div>
+            <label className={labelCls}>Öğrenci *</label>
+            <select value={form.studentId} onChange={(e) => setForm((f) => ({ ...f, studentId: e.target.value }))} required className={inputCls}>
+              <option value="">Öğrenci Seçin</option>
+              {students.map((s) => (
+                <option key={s.id} value={s.id}>{s.name} ({className(s.classId)})</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>Ders *</label>
+            <select value={form.lesson} onChange={(e) => setForm((f) => ({ ...f, lesson: e.target.value }))} required className={inputCls}>
+              <option value="">Ders Seçin</option>
+              {lessons.map((l) => (
+                <option key={l} value={l}>{l}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>Yazılı Türü *</label>
+            <select value={form.examType} onChange={(e) => setForm((f) => ({ ...f, examType: e.target.value }))} required className={inputCls}>
+              <option value="">Tür Seçin</option>
+              {EXAM_TYPES.map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>Tarih *</label>
+            <input type="date" value={form.date} onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))} required className={inputCls} />
+          </div>
+          <div>
+            <label className={labelCls}>Not (0-100) *</label>
+            <input type="number" min={0} max={100} value={form.score} onChange={(e) => setForm((f) => ({ ...f, score: e.target.value }))} required placeholder="Örn: 85" className={inputCls} />
+          </div>
+          <div>
+            <label className={labelCls}>Açıklama (Opsiyonel)</label>
+            <textarea rows={2} value={form.desc} onChange={(e) => setForm((f) => ({ ...f, desc: e.target.value }))} placeholder="Ek notlar..." className={`${inputCls} resize-none`} />
+          </div>
+          <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
+            <button type="button" onClick={() => setAddOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
+            <button type="submit" className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Kaydet</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Yazılı Düzenle" icon={Plus} maxWidth="max-w-lg">
+        <form onSubmit={submitEdit} className="space-y-3 text-xs">
+          <div>
+            <label className={labelCls}>Öğrenci</label>
+            <select value={form.studentId} onChange={(e) => setForm((f) => ({ ...f, studentId: e.target.value }))} className={inputCls}>
+              {students.map((s) => (
+                <option key={s.id} value={s.id}>{s.name} ({className(s.classId)})</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>Ders</label>
+            <select value={form.lesson} onChange={(e) => setForm((f) => ({ ...f, lesson: e.target.value }))} className={inputCls}>
+              {lessons.map((l) => (
+                <option key={l} value={l}>{l}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>Yazılı Türü</label>
+            <select value={form.examType} onChange={(e) => setForm((f) => ({ ...f, examType: e.target.value }))} className={inputCls}>
+              {EXAM_TYPES.map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>Tarih</label>
+            <input type="date" value={form.date} onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))} className={inputCls} />
+          </div>
+          <div>
+            <label className={labelCls}>Not (0-100)</label>
+            <input type="number" min={0} max={100} value={form.score} onChange={(e) => setForm((f) => ({ ...f, score: e.target.value }))} className={inputCls} />
+          </div>
+          <div>
+            <label className={labelCls}>Açıklama</label>
+            <textarea rows={2} value={form.desc} onChange={(e) => setForm((f) => ({ ...f, desc: e.target.value }))} className={`${inputCls} resize-none`} />
+          </div>
+          <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
+            <button type="button" onClick={() => setEditOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
+            <button type="submit" className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Güncelle</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={lessonModalOpen} onClose={() => setLessonModalOpen(false)} title="Ders Yönetimi" icon={BookOpen} maxWidth="max-w-md">
+        <div className="space-y-4 text-xs">
+          <div>
+            <label className={labelCls}>Yeni Ders Ekle</label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newLessonName}
+                onChange={(e) => setNewLessonName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddLesson();
+                  }
+                }}
+                placeholder="Ders adı girin..."
+                className={`${inputCls} flex-1`}
+              />
+              <button onClick={handleAddLesson} className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium whitespace-nowrap">Ekle</button>
+            </div>
+          </div>
+          <div>
+            <label className={labelCls}>Mevcut Dersler</label>
+            <div className="flex flex-wrap gap-1.5 p-2 border border-slate-200 min-h-[60px]">
+              {lessons.length === 0 && <span className="text-xs text-slate-400">Henüz ders eklenmemiş.</span>}
+              {lessons.map((l) => (
+                <span key={l} className="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                  {l}
+                  <button onClick={() => handleRemoveLesson(l)} className="text-red-500 hover:text-red-700 font-bold">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+            <p className="text-[10px] text-slate-400 mt-1">Bir dersi silmek için yanındaki × işaretine tıklayın.</p>
+          </div>
+          <div className="pt-2 flex justify-end border-t border-slate-100">
+            <button onClick={() => setLessonModalOpen(false)} className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium">Kapat</button>
+          </div>
+        </div>
+      </Modal>
+
+      {toast && (
+        <div className="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50">{toast}</div>
+      )}
+    </>
+  );
+}

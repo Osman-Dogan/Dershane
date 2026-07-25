@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dershane — Ders Programı</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { brand: { DEFAULT: '#0f172a' } },
+                    borderRadius: { DEFAULT: '0px', 'none': '0px' }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { box-shadow: none !important; border-radius: 0px !important; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f8fafc; }
+        .form-input { width: 100%; padding: 0.5rem; border: 1px solid #e2e8f0; background-color: white; font-size: 0.75rem; transition: border-color 0.15s; }
+        .form-input:focus { outline: none; border-color: #0f172a; }
+        .form-label { display: block; font-size: 0.7rem; font-weight: 600; color: #475569; margin-bottom: 0.25rem; text-transform: uppercase; letter-spacing: 0.025em; }
+        .modal-overlay { background: rgba(15, 23, 42, 0.5); }
+        .hover-row:hover { background: #f8fafc; }
+        .schedule-table th { background: #f8fafc; font-weight: 600; font-family: monospace; text-transform: uppercase; font-size: 0.65rem; color: #64748b; border-bottom: 1px solid #e2e8f0; padding: 0.5rem; text-align: center; }
+        .schedule-table td { padding: 0.5rem; border-bottom: 1px solid #f1f5f9; font-size: 0.75rem; color: #334155; text-align: center; vertical-align: middle; }
+        .schedule-table tr:hover td { background: #f8fafc; }
+        .schedule-table .empty-cell { color: #cbd5e1; font-size: 0.65rem; }
+        .class-filter-btn { border: 1px solid #e2e8f0; background: white; padding: 0.3rem 1rem; font-size: 0.75rem; font-weight: 500; color: #475569; transition: all 0.15s; }
+        .class-filter-btn.active { background: #0f172a; color: white; border-color: #0f172a; }
+        .class-filter-btn:not(.active):hover { background: #f8fafc; }
+        .selected-class-label { font-weight: 700; color: #0f172a; background: #f1f5f9; padding: 0.2rem 0.8rem; border: 1px solid #e2e8f0; font-size: 0.8rem; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-slate-50 text-slate-900">
+
+    <!-- ===== SOL SIDEBAR ===== -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between select-none shrink-0">
+        <div class="space-y-4">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-black text-slate-900 tracking-wider">Dershane</span>
+                        <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Rehberlik & Takip Sistemi</p>
+                </div>
+            </div>
+
+            <div class="px-3">
+                <button onclick="alert('Arama çubuğu açıldı (Ctrl+K)')" class="w-full flex items-center justify-between px-2.5 py-1.5 bg-slate-50 border border-slate-300 text-xs text-slate-600 hover:bg-slate-100 transition-colors">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        <span>Hızlı Arama...</span>
+                    </span>
+                    <span class="bg-white border border-slate-200 text-[10px] px-1 text-slate-500">Ctrl K</span>
+                </button>
+            </div>
+
+            <nav class="px-2 space-y-0.5 text-xs font-medium">
+                <a href="#" onclick="alert('Genel Bakış açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Genel Bakış</span>
+                </a>
+                <a href="#" onclick="alert('Denemeler açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    <span>Denemeler</span>
+                </a>
+                <a href="#" onclick="alert('Ödev Yönetimi açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="check-square" class="w-4 h-4"></i>
+                    <span>Ödev Yönetimi</span>
+                </a>
+                <a href="#" onclick="alert('Etütler açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+                    <span>Etütler</span>
+                </a>
+                <a href="#" class="flex items-center gap-2.5 px-3 py-2 bg-slate-900 text-white font-bold">
+                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                    <span>Ders Programı</span>
+                </a>
+                <a href="#" onclick="alert('Sınıflar açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Sınıflar</span>
+                </a>
+                <a href="#" onclick="alert('Ayarlar & Plan açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Ayarlar & Plan</span>
+                </a>
+            </nav>
+        </div>
+
+        <div class="p-3 border-t border-slate-200 space-y-3 bg-slate-50/50">
+            <div class="p-2.5 bg-white border border-slate-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono text-slate-500 uppercase">Abonelik Planı</span>
+                    <span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1 font-mono font-bold">Pro</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-mono text-[11px] mb-1">
+                        <span class="text-slate-700 font-bold">42 / 100</span>
+                        <span class="text-slate-500">Öğrenci Kayıtlı</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
+                        <div class="bg-slate-900 h-full" style="width: 42%;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-1">
+                <div class="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-xs">ÖA</div>
+                <div class="flex-1 overflow-hidden">
+                    <div class="text-xs font-bold text-slate-900 truncate">Öğr. Ahmet</div>
+                    <div class="text-[10px] text-slate-500 truncate">Rehberlik</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== ANA İÇERİK ===== -->
+    <main class="flex-1 overflow-y-auto p-6 space-y-6">
+
+        <!-- Başlık + Seçili Sınıf -->
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+            <div class="flex items-center gap-3">
+                <h1 class="text-lg font-bold text-slate-900 uppercase tracking-wider">Ders Programı</h1>
+                <span class="selected-class-label" id="selectedClassLabel">9-A</span>
+            </div>
+            <button onclick="openAddLessonModal()" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Ders Ekle</span>
+            </button>
+        </div>
+
+        <!-- Sınıf Filtresi (Tüm Sınıflar yok) -->
+        <div class="flex flex-wrap items-center gap-2" id="classFilterContainer">
+            <button onclick="filterClass('9-A')" class="class-filter-btn active" data-class="9-A">9-A</button>
+            <button onclick="filterClass('9-B')" class="class-filter-btn" data-class="9-B">9-B</button>
+            <button onclick="filterClass('10-A')" class="class-filter-btn" data-class="10-A">10-A</button>
+            <button onclick="filterClass('10-B')" class="class-filter-btn" data-class="10-B">10-B</button>
+            <button onclick="filterClass('11-A')" class="class-filter-btn" data-class="11-A">11-A</button>
+            <button onclick="filterClass('11-B')" class="class-filter-btn" data-class="11-B">11-B</button>
+            <button onclick="filterClass('12-A')" class="class-filter-btn" data-class="12-A">12-A</button>
+            <button onclick="filterClass('12-B')" class="class-filter-btn" data-class="12-B">12-B</button>
+        </div>
+
+        <!-- Program Tablosu -->
+        <div class="bg-white border border-slate-200 overflow-x-auto">
+            <table class="schedule-table w-full">
+                <thead>
+                    <tr>
+                        <th class="min-w-[80px]">Ders Saati</th>
+                        <th>Pazartesi</th>
+                        <th>Salı</th>
+                        <th>Çarşamba</th>
+                        <th>Perşembe</th>
+                        <th>Cuma</th>
+                        <th>Cumartesi</th>
+                    </tr>
+                </thead>
+                <tbody id="scheduleBody">
+                    <!-- JS ile doldurulacak -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Alt Bilgi -->
+        <div class="text-[10px] text-slate-400 border-t border-slate-200 pt-3 flex justify-between">
+            <span id="lessonCount">Toplam 0 ders</span>
+            <span>Ders eklemek için "Ders Ekle" butonunu kullanın.</span>
+        </div>
+
+    </main>
+
+    <!-- ===== DERS EKLE MODAL (Sınıf seçimi yok) ===== -->
+    <div id="addLessonModal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4">
+        <div class="bg-white border-2 border-slate-900 w-full max-w-md p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="calendar-plus" class="w-5 h-5 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Ders Ekle</h3>
+                    <span class="text-xs text-slate-500 font-medium bg-slate-100 px-2 py-0.5" id="modalClassLabel">9-A</span>
+                </div>
+                <button onclick="closeAddLessonModal()" class="text-slate-400 hover:text-slate-900 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="lessonForm" onsubmit="addLesson(event)" class="space-y-3 text-xs">
+                <div>
+                    <label class="form-label">Gün *</label>
+                    <select id="lessonDay" required class="form-input">
+                        <option value="">Gün Seçin</option>
+                        <option value="Pazartesi">Pazartesi</option>
+                        <option value="Salı">Salı</option>
+                        <option value="Çarşamba">Çarşamba</option>
+                        <option value="Perşembe">Perşembe</option>
+                        <option value="Cuma">Cuma</option>
+                        <option value="Cumartesi">Cumartesi</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Ders Saati *</label>
+                    <select id="lessonPeriod" required class="form-input">
+                        <option value="">Ders Saati Seçin</option>
+                        <option value="1">1. Ders (08:30 - 09:20)</option>
+                        <option value="2">2. Ders (09:30 - 10:20)</option>
+                        <option value="3">3. Ders (10:30 - 11:20)</option>
+                        <option value="4">4. Ders (11:30 - 12:20)</option>
+                        <option value="5">5. Ders (13:30 - 14:20)</option>
+                        <option value="6">6. Ders (14:30 - 15:20)</option>
+                        <option value="7">7. Ders (15:30 - 16:20)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Ders *</label>
+                    <input type="text" id="lessonName" required placeholder="Örn: Matematik" class="form-input" />
+                </div>
+                <div>
+                    <label class="form-label">Öğretmen</label>
+                    <input type="text" id="lessonTeacher" placeholder="Örn: Mustafa Hoca" class="form-input" />
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeAddLessonModal()" class="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
+                    <button type="submit" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Ekle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== DERS DÜZENLE MODAL (Sınıf seçimi yok) ===== -->
+    <div id="editLessonModal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4">
+        <div class="bg-white border-2 border-slate-900 w-full max-w-md p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="edit" class="w-5 h-5 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Ders Düzenle</h3>
+                </div>
+                <button onclick="closeEditLessonModal()" class="text-slate-400 hover:text-slate-900 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="editLessonForm" onsubmit="updateLesson(event)" class="space-y-3 text-xs">
+                <input type="hidden" id="editLessonId" />
+                <div>
+                    <label class="form-label">Gün *</label>
+                    <select id="editLessonDay" required class="form-input">
+                        <option value="Pazartesi">Pazartesi</option>
+                        <option value="Salı">Salı</option>
+                        <option value="Çarşamba">Çarşamba</option>
+                        <option value="Perşembe">Perşembe</option>
+                        <option value="Cuma">Cuma</option>
+                        <option value="Cumartesi">Cumartesi</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Ders Saati *</label>
+                    <select id="editLessonPeriod" required class="form-input">
+                        <option value="1">1. Ders (08:30 - 09:20)</option>
+                        <option value="2">2. Ders (09:30 - 10:20)</option>
+                        <option value="3">3. Ders (10:30 - 11:20)</option>
+                        <option value="4">4. Ders (11:30 - 12:20)</option>
+                        <option value="5">5. Ders (13:30 - 14:20)</option>
+                        <option value="6">6. Ders (14:30 - 15:20)</option>
+                        <option value="7">7. Ders (15:30 - 16:20)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Ders *</label>
+                    <input type="text" id="editLessonName" required placeholder="Örn: Matematik" class="form-input" />
+                </div>
+                <div>
+                    <label class="form-label">Öğretmen</label>
+                    <input type="text" id="editLessonTeacher" placeholder="Örn: Mustafa Hoca" class="form-input" />
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeEditLessonModal()" class="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
+                    <button type="submit" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Güncelle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // ===== SABİT DERS SAATLERİ =====
+        const periods = [
+            { id: '1', label: '1. Ders', start: '08:30', end: '09:20' },
+            { id: '2', label: '2. Ders', start: '09:30', end: '10:20' },
+            { id: '3', label: '3. Ders', start: '10:30', end: '11:20' },
+            { id: '4', label: '4. Ders', start: '11:30', end: '12:20' },
+            { id: '5', label: '5. Ders', start: '13:30', end: '14:20' },
+            { id: '6', label: '6. Ders', start: '14:30', end: '15:20' },
+            { id: '7', label: '7. Ders', start: '15:30', end: '16:20' }
+        ];
+
+        const days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+
+        // ===== DERS PROGRAMI VERİLERİ =====
+        let lessons = [
+            { id: 1, class: '9-A', day: 'Pazartesi', period: '1', name: 'Matematik', teacher: 'Mustafa Hoca' },
+            { id: 2, class: '9-A', day: 'Pazartesi', period: '2', name: 'Fizik', teacher: 'Ayşe Hoca' },
+            { id: 3, class: '9-A', day: 'Salı', period: '1', name: 'Türkçe', teacher: 'Zeynep Hoca' },
+            { id: 4, class: '12-B', day: 'Pazartesi', period: '1', name: 'Matematik', teacher: 'Mustafa Hoca' },
+            { id: 5, class: '12-B', day: 'Salı', period: '3', name: 'Kimya', teacher: 'Ali Hoca' },
+            { id: 6, class: '11-A', day: 'Çarşamba', period: '2', name: 'Biyoloji', teacher: 'Fatma Hoca' },
+            { id: 7, class: '10-A', day: 'Perşembe', period: '4', name: 'Tarih', teacher: 'Mehmet Hoca' },
+            { id: 8, class: '9-A', day: 'Cuma', period: '5', name: 'İngilizce', teacher: 'Elif Hoca' },
+        ];
+
+        let nextId = 9;
+        let currentFilter = '9-A'; // Varsayılan sınıf
+
+        // ===== RENDER TABLO =====
+        function renderSchedule() {
+            const tbody = document.getElementById('scheduleBody');
+            tbody.innerHTML = '';
+            document.getElementById('selectedClassLabel').textContent = currentFilter;
+            document.getElementById('modalClassLabel').textContent = currentFilter;
+
+            const filtered = lessons.filter(l => l.class === currentFilter);
+
+            periods.forEach(period => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td class="font-mono text-slate-500 text-[11px]">${period.label}<br><span class="text-[9px] text-slate-400">${period.start}-${period.end}</span></td>`;
+                days.forEach(day => {
+                    const lesson = filtered.find(l => l.day === day && l.period === period.id);
+                    if (lesson) {
+                        tr.innerHTML += `
+                            <td class="relative group">
+                                <div class="font-medium text-slate-900">${lesson.name}</div>
+                                <div class="text-[10px] text-slate-500">${lesson.teacher || ''}</div>
+                                <div class="absolute top-1 right-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button onclick="openEditLessonModal(${lesson.id})" class="text-slate-400 hover:text-slate-900 p-0.5" title="Düzenle">
+                                        <i data-lucide="edit" class="w-3 h-3"></i>
+                                    </button>
+                                    <button onclick="deleteLesson(${lesson.id})" class="text-red-400 hover:text-red-700 p-0.5" title="Sil">
+                                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        `;
+                    } else {
+                        tr.innerHTML += `<td class="empty-cell">—</td>`;
+                    }
+                });
+                tbody.appendChild(tr);
+            });
+
+            lucide.createIcons();
+            document.getElementById('lessonCount').textContent = `Toplam ${filtered.length} ders (${currentFilter})`;
+        }
+
+        // ===== FİLTRELEME =====
+        function filterClass(cls) {
+            currentFilter = cls;
+            document.querySelectorAll('.class-filter-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.class === cls);
+            });
+            renderSchedule();
+        }
+
+        // ===== DERS EKLE =====
+        function openAddLessonModal() {
+            document.getElementById('addLessonModal').classList.remove('hidden');
+            document.getElementById('lessonForm').reset();
+            document.getElementById('modalClassLabel').textContent = currentFilter;
+        }
+
+        function closeAddLessonModal() {
+            document.getElementById('addLessonModal').classList.add('hidden');
+        }
+
+        function addLesson(e) {
+            e.preventDefault();
+            const day = document.getElementById('lessonDay').value;
+            const period = document.getElementById('lessonPeriod').value;
+            const name = document.getElementById('lessonName').value.trim();
+            const teacher = document.getElementById('lessonTeacher').value.trim();
+
+            if (!day || !period || !name) {
+                alert('Lütfen tüm zorunlu alanları doldurun.');
+                return;
+            }
+
+            // Çakışma kontrolü (aynı sınıf, aynı gün, aynı ders saati)
+            const conflict = lessons.some(l => l.class === currentFilter && l.day === day && l.period === period);
+            if (conflict) {
+                alert(`Bu saatte ${currentFilter} sınıfında zaten bir ders var.`);
+                return;
+            }
+
+            lessons.push({ id: nextId++, class: currentFilter, day, period, name, teacher });
+            closeAddLessonModal();
+            renderSchedule();
+            showToast(`"${name}" dersi eklendi ✓`);
+        }
+
+        // ===== DERS DÜZENLE =====
+        let editingLessonId = null;
+
+        function openEditLessonModal(id) {
+            const lesson = lessons.find(l => l.id === id);
+            if (!lesson) return;
+            editingLessonId = id;
+            document.getElementById('editLessonId').value = id;
+            document.getElementById('editLessonDay').value = lesson.day;
+            document.getElementById('editLessonPeriod').value = lesson.period;
+            document.getElementById('editLessonName').value = lesson.name;
+            document.getElementById('editLessonTeacher').value = lesson.teacher || '';
+            document.getElementById('editLessonModal').classList.remove('hidden');
+        }
+
+        function closeEditLessonModal() {
+            document.getElementById('editLessonModal').classList.add('hidden');
+            editingLessonId = null;
+        }
+
+        function updateLesson(e) {
+            e.preventDefault();
+            const id = parseInt(document.getElementById('editLessonId').value);
+            const day = document.getElementById('editLessonDay').value;
+            const period = document.getElementById('editLessonPeriod').value;
+            const name = document.getElementById('editLessonName').value.trim();
+            const teacher = document.getElementById('editLessonTeacher').value.trim();
+
+            if (!day || !period || !name) {
+                alert('Lütfen tüm zorunlu alanları doldurun.');
+                return;
+            }
+
+            // Çakışma kontrolü (kendi hariç)
+            const conflict = lessons.some(l => l.id !== id && l.class === currentFilter && l.day === day && l.period === period);
+            if (conflict) {
+                alert(`Bu saatte ${currentFilter} sınıfında zaten bir ders var.`);
+                return;
+            }
+
+            const index = lessons.findIndex(l => l.id === id);
+            if (index !== -1) {
+                lessons[index] = { ...lessons[index], day, period, name, teacher };
+            }
+            closeEditLessonModal();
+            renderSchedule();
+            showToast(`"${name}" dersi güncellendi ✓`);
+        }
+
+        // ===== DERS SİL =====
+        function deleteLesson(id) {
+            if (!confirm('Bu dersi silmek istediğinize emin misiniz?')) return;
+            const lesson = lessons.find(l => l.id === id);
+            lessons = lessons.filter(l => l.id !== id);
+            renderSchedule();
+            showToast(`"${lesson?.name}" dersi silindi.`);
+        }
+
+        // ===== TOAST =====
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2500);
+        }
+
+        // ===== MODAL ARKA PLAN KAPATMA =====
+        document.getElementById('addLessonModal').addEventListener('click', function(e) {
+            if (e.target === this) closeAddLessonModal();
+        });
+        document.getElementById('editLessonModal').addEventListener('click', function(e) {
+            if (e.target === this) closeEditLessonModal();
+        });
+
+        // ===== İLK RENDER =====
+        renderSchedule();
+    </script>
+
+</body>
+</html>

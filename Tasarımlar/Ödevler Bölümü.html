@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dershane — Ödev Yönetimi</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { brand: { DEFAULT: '#0f172a' } },
+                    borderRadius: { DEFAULT: '0px', 'none': '0px' }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { box-shadow: none !important; border-radius: 0px !important; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f8fafc; }
+        .status-active { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+        .status-done { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+        .status-late { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        .modal-overlay { background: rgba(15, 23, 42, 0.4); }
+        .scroll-area { max-height: 300px; overflow-y: auto; }
+        .scroll-area::-webkit-scrollbar { width: 4px; }
+        .scroll-area::-webkit-scrollbar-track { background: #f1f1f1; }
+        .scroll-area::-webkit-scrollbar-thumb { background: #cbd5e1; }
+        .form-input { width: 100%; padding: 0.5rem; border: 1px solid #e2e8f0; background-color: white; font-size: 0.75rem; transition: border-color 0.15s; }
+        .form-input:focus { outline: none; border-color: #0f172a; }
+        .form-label { display: block; font-size: 0.7rem; font-weight: 600; color: #475569; margin-bottom: 0.25rem; text-transform: uppercase; letter-spacing: 0.025em; }
+        .atama-tipi-btn { border: 1px solid #e2e8f0; background: white; padding: 0.3rem 0.8rem; font-size: 0.7rem; font-weight: 500; color: #475569; transition: all 0.15s; }
+        .atama-tipi-btn.active { background: #0f172a; color: white; border-color: #0f172a; }
+        .atama-tipi-btn:not(.active):hover { background: #f8fafc; }
+        .checkbox-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.3rem; max-height: 180px; overflow-y: auto; padding: 0.3rem; border: 1px solid #e2e8f0; }
+        .checkbox-grid label { font-size: 0.7rem; display: flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.3rem; cursor: pointer; }
+        .checkbox-grid label:hover { background: #f8fafc; }
+        .checkbox-grid::-webkit-scrollbar { width: 4px; }
+        .checkbox-grid::-webkit-scrollbar-track { background: #f1f1f1; }
+        .checkbox-grid::-webkit-scrollbar-thumb { background: #cbd5e1; }
+        .group-header { font-weight: 600; color: #0f172a; padding: 0.2rem 0.3rem; background: #f1f5f9; margin-top: 0.2rem; border-bottom: 1px solid #e2e8f0; }
+        .student-search-input { width: 100%; padding: 0.3rem 0.5rem; border: 1px solid #e2e8f0; font-size: 0.7rem; margin-bottom: 0.3rem; }
+        .student-search-input:focus { outline: none; border-color: #0f172a; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-slate-50 text-slate-900">
+
+    <!-- ===== SOL SIDEBAR ===== -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between select-none shrink-0">
+        <div class="space-y-4">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-black text-slate-900 tracking-wider">Dershane</span>
+                        <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Rehberlik & Takip Sistemi</p>
+                </div>
+            </div>
+
+            <div class="px-3">
+                <button onclick="alert('Arama çubuğu açıldı (Ctrl+K)')" class="w-full flex items-center justify-between px-2.5 py-1.5 bg-slate-50 border border-slate-300 text-xs text-slate-600 hover:bg-slate-100 transition-colors">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        <span>Hızlı Arama...</span>
+                    </span>
+                    <span class="bg-white border border-slate-200 text-[10px] px-1 text-slate-500">Ctrl K</span>
+                </button>
+            </div>
+
+            <nav class="px-2 space-y-0.5 text-xs font-medium">
+                <a href="#" onclick="alert('Genel Bakış açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Genel Bakış</span>
+                </a>
+                <a href="#" onclick="alert('Denemeler açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    <span>Denemeler</span>
+                </a>
+                <a href="#" class="flex items-center gap-2.5 px-3 py-2 bg-slate-900 text-white font-bold">
+                    <i data-lucide="check-square" class="w-4 h-4"></i>
+                    <span>Ödev Yönetimi</span>
+                </a>
+                <a href="#" onclick="alert('Ayarlar & Plan açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Ayarlar & Plan</span>
+                </a>
+            </nav>
+        </div>
+
+        <div class="p-3 border-t border-slate-200 space-y-3 bg-slate-50/50">
+            <div class="p-2.5 bg-white border border-slate-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono text-slate-500 uppercase">Abonelik Planı</span>
+                    <span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1 font-mono font-bold">Pro</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-mono text-[11px] mb-1">
+                        <span class="text-slate-700 font-bold">42 / 100</span>
+                        <span class="text-slate-500">Öğrenci Kayıtlı</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
+                        <div class="bg-slate-900 h-full" style="width: 42%;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-1">
+                <div class="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-xs">ÖA</div>
+                <div class="flex-1 overflow-hidden">
+                    <div class="text-xs font-bold text-slate-900 truncate">Öğr. Ahmet</div>
+                    <div class="text-[10px] text-slate-500 truncate">Rehberlik</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== ANA İÇERİK: ÖDEV YÖNETİMİ ===== -->
+    <main class="flex-1 overflow-y-auto p-6 space-y-6">
+
+        <!-- Başlık ve Buton -->
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+            <h1 class="text-lg font-bold text-slate-900 uppercase tracking-wider">Ödev Yönetimi</h1>
+            <button onclick="openCreateModal()" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Yeni Ödev Oluştur</span>
+            </button>
+        </div>
+
+        <!-- Filtreler ve Arama -->
+        <div class="flex flex-wrap items-center gap-4 text-xs">
+            <div class="flex items-center gap-1 border border-slate-300 bg-white p-1 font-mono">
+                <button onclick="filterStatus('all')" class="px-3 py-1 bg-slate-900 text-white font-bold" data-filter="all">Tümü</button>
+                <button onclick="filterStatus('active')" class="px-3 py-1 hover:bg-slate-100 text-slate-600" data-filter="active">Aktif</button>
+                <button onclick="filterStatus('done')" class="px-3 py-1 hover:bg-slate-100 text-slate-600" data-filter="done">Tamamlandı</button>
+                <button onclick="filterStatus('late')" class="px-3 py-1 hover:bg-slate-100 text-slate-600" data-filter="late">Geciken</button>
+            </div>
+
+            <div>
+                <select onchange="filterClass(this.value)" class="bg-white border border-slate-300 px-3 py-1 text-xs font-mono focus:outline-none focus:border-slate-900">
+                    <option value="all">Tüm Sınıflar</option>
+                    <option value="9-A">9-A</option>
+                    <option value="9-B">9-B</option>
+                    <option value="10-A">10-A</option>
+                    <option value="10-B">10-B</option>
+                    <option value="11-A">11-A</option>
+                    <option value="11-B">11-B</option>
+                    <option value="12-A">12-A</option>
+                    <option value="12-B">12-B</option>
+                </select>
+            </div>
+
+            <div class="relative ml-auto">
+                <input type="text" id="searchInput" onkeyup="searchHomework()" placeholder="Ödev başlığı ara..." class="bg-slate-50 border border-slate-300 text-xs px-3 py-1.5 pr-8 focus:outline-none focus:border-slate-900 w-56" />
+                <i data-lucide="search" class="w-3.5 h-3.5 absolute right-2 top-2 text-slate-400"></i>
+            </div>
+        </div>
+
+        <!-- Ödev Listesi Tablosu -->
+        <div class="bg-white border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs" id="homeworkTable">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase">
+                            <th class="p-3">ÖDEV BAŞLIĞI</th>
+                            <th class="p-3">DERS</th>
+                            <th class="p-3">SINIF / ÖĞRENCİ</th>
+                            <th class="p-3">TESLİM TARİHİ</th>
+                            <th class="p-3">DURUM</th>
+                            <th class="p-3 text-right">İŞLEMLER</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100" id="tableBody">
+                        <!-- JS ile doldurulacak -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Sayfalama -->
+        <div class="flex items-center justify-between text-xs text-slate-500 border-t border-slate-200 pt-3">
+            <div>Toplam <strong class="text-slate-900" id="totalCount">0</strong> ödev</div>
+            <div class="flex items-center gap-1 font-mono">
+                <button onclick="prevPage()" class="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">«</button>
+                <span class="px-2 py-1 bg-slate-900 text-white font-bold" id="currentPage">1</span>
+                <button onclick="nextPage()" class="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">»</button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ===== YENİ ÖDEV OLUŞTUR MODAL (Sınıflar / Öğrenciler) ===== -->
+    <div id="createModal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4">
+        <div class="bg-white border-2 border-slate-900 w-full max-w-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="check-square" class="w-5 h-5 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Yeni Ödev Oluştur</h3>
+                </div>
+                <button onclick="closeCreateModal()" class="text-slate-400 hover:text-slate-900 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="homeworkForm" onsubmit="addHomework(event)" class="space-y-3 text-xs">
+                <!-- Ödev Başlığı -->
+                <div>
+                    <label class="form-label">Ödev Başlığı *</label>
+                    <input type="text" id="hwTitle" required placeholder="Örn: Trigonometri Fasikülü Test 1-4" class="form-input" />
+                </div>
+
+                <!-- Ders -->
+                <div>
+                    <label class="form-label">Ders *</label>
+                    <select id="hwLesson" required class="form-input">
+                        <option value="">Ders Seçin</option>
+                        <option value="Matematik">Matematik</option>
+                        <option value="Fizik">Fizik</option>
+                        <option value="Kimya">Kimya</option>
+                        <option value="Biyoloji">Biyoloji</option>
+                        <option value="Türkçe">Türkçe</option>
+                        <option value="Edebiyat">Edebiyat</option>
+                        <option value="Tarih">Tarih</option>
+                        <option value="Coğrafya">Coğrafya</option>
+                        <option value="İngilizce">İngilizce</option>
+                    </select>
+                </div>
+
+                <!-- ATAMA TİPİ (Sınıflar / Öğrenciler) -->
+                <div>
+                    <label class="form-label">Atama Tipi</label>
+                    <div class="flex flex-wrap gap-1">
+                        <button type="button" onclick="setAssignmentType('classes')" id="atClasses" class="atama-tipi-btn active">Sınıflar</button>
+                        <button type="button" onclick="setAssignmentType('students')" id="atStudents" class="atama-tipi-btn">Öğrenciler</button>
+                    </div>
+                </div>
+
+                <!-- Sınıflar (checkbox grid) -->
+                <div id="assignClasses">
+                    <label class="form-label">Sınıfları Seçin *</label>
+                    <div class="checkbox-grid" id="classCheckboxGrid">
+                        <label><input type="checkbox" class="class-checkbox" value="9-A" /> 9-A</label>
+                        <label><input type="checkbox" class="class-checkbox" value="9-B" /> 9-B</label>
+                        <label><input type="checkbox" class="class-checkbox" value="10-A" /> 10-A</label>
+                        <label><input type="checkbox" class="class-checkbox" value="10-B" /> 10-B</label>
+                        <label><input type="checkbox" class="class-checkbox" value="11-A" /> 11-A</label>
+                        <label><input type="checkbox" class="class-checkbox" value="11-B" /> 11-B</label>
+                        <label><input type="checkbox" class="class-checkbox" value="12-A" /> 12-A</label>
+                        <label><input type="checkbox" class="class-checkbox" value="12-B" /> 12-B</label>
+                    </div>
+                </div>
+
+                <!-- Öğrenciler (sınıflara kategorize edilmiş, arama kutusu ile) -->
+                <div id="assignStudents" class="hidden">
+                    <label class="form-label">Öğrencileri Seçin *</label>
+                    <input type="text" id="studentSearch" placeholder="Öğrenci ara..." class="student-search-input" onkeyup="filterStudents()" />
+                    <div class="checkbox-grid" id="studentCheckboxGrid">
+                        <!-- JS ile doldurulacak -->
+                    </div>
+                </div>
+
+                <!-- Teslim Tarihi -->
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="form-label">Son Teslim Tarihi *</label>
+                        <div class="flex gap-1">
+                            <button type="button" onclick="setDueDate(3)" class="text-[10px] bg-slate-100 border border-slate-300 px-2 py-0.5 hover:bg-slate-200">+3 Gün</button>
+                            <button type="button" onclick="setDueDate(7)" class="text-[10px] bg-slate-100 border border-slate-300 px-2 py-0.5 hover:bg-slate-200">+7 Gün</button>
+                            <button type="button" onclick="setDueDate(14)" class="text-[10px] bg-slate-100 border border-slate-300 px-2 py-0.5 hover:bg-slate-200">+14 Gün</button>
+                        </div>
+                    </div>
+                    <input type="date" id="hwDate" required class="form-input" />
+                </div>
+
+                <!-- Açıklama -->
+                <div>
+                    <label class="form-label">Açıklama (Opsiyonel)</label>
+                    <textarea id="hwDesc" rows="2" placeholder="Ödev hakkında ek notlar..." class="form-input resize-none"></textarea>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeCreateModal()" class="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
+                    <button type="submit" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Ödevi Oluştur</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== ÖDEV DETAY / ÖĞRENCİ LİSTESİ MODAL ===== -->
+    <div id="detailModal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4">
+        <div class="bg-white border-2 border-slate-900 w-full max-w-md p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="users" class="w-5 h-5 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider" id="detailTitle">Ödev Detayı</h3>
+                </div>
+                <button onclick="closeDetailModal()" class="text-slate-400 hover:text-slate-900 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="text-xs space-y-2">
+                <div class="flex justify-between bg-slate-50 p-2 border border-slate-200">
+                    <span class="text-slate-500">Ödev:</span>
+                    <span class="font-bold text-slate-900" id="detailHomeworkTitle">-</span>
+                </div>
+                <div class="flex justify-between bg-slate-50 p-2 border border-slate-200">
+                    <span class="text-slate-500">Ders:</span>
+                    <span class="font-medium text-slate-700" id="detailLesson">-</span>
+                </div>
+                <div class="flex justify-between bg-slate-50 p-2 border border-slate-200">
+                    <span class="text-slate-500">Teslim Tarihi:</span>
+                    <span class="font-mono text-slate-700" id="detailDueDate">-</span>
+                </div>
+            </div>
+
+            <div>
+                <div class="flex items-center justify-between border-b border-slate-100 pb-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-900">Öğrenciler</span>
+                    <span class="text-[10px] text-slate-500" id="studentCount">0 öğrenci</span>
+                </div>
+                <div class="scroll-area mt-2 space-y-1 text-xs" id="studentListContainer">
+                    <!-- JS ile doldurulacak -->
+                </div>
+            </div>
+
+            <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                <button onclick="closeDetailModal()" class="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">Kapat</button>
+                <button onclick="saveStudentProgress()" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Kaydet</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // ===== ÖĞRENCİ VERİLERİ =====
+        const allStudents = [
+            { id: 1, name: 'Ahmet Yılmaz', class: '12-A' },
+            { id: 2, name: 'Ayşe Kaya', class: '12-A' },
+            { id: 3, name: 'Mehmet Demir', class: '12-A' },
+            { id: 4, name: 'Zeynep Kara', class: '12-A' },
+            { id: 5, name: 'Ali Can', class: '12-B' },
+            { id: 6, name: 'Elif Yıldız', class: '12-B' },
+            { id: 7, name: 'Caner Demir', class: '11-A' },
+            { id: 8, name: 'Selin Aydın', class: '11-A' },
+            { id: 9, name: 'Emre Şahin', class: '11-B' },
+            { id: 10, name: 'Merve Özkan', class: '10-A' },
+            { id: 11, name: 'Burak Aktaş', class: '10-B' },
+            { id: 12, name: 'Ceren Bulut', class: '9-A' },
+        ];
+
+        // ===== ÖDEV VERİLERİ =====
+        let homeworkData = [
+            {
+                id: 1,
+                title: 'Trigonometri Fasikülü Test 1-4',
+                lesson: 'Matematik',
+                class: '12-A',
+                dueDate: '2026-07-25',
+                type: 'class',
+                studentIds: [],
+                progress: { 1: true, 2: false, 3: true, 4: false }
+            },
+            {
+                id: 2,
+                title: 'Magnetizma Fasikülü',
+                lesson: 'Fizik',
+                class: '12-B',
+                dueDate: '2026-07-22',
+                type: 'class',
+                studentIds: [],
+                progress: { 5: true, 6: false }
+            },
+            {
+                id: 3,
+                title: 'Paragraf Çalışması 10 Test',
+                lesson: 'Türkçe',
+                class: '11-A',
+                dueDate: '2026-07-28',
+                type: 'student',
+                studentIds: [7, 8],
+                progress: { 7: true, 8: false }
+            }
+        ];
+
+        let currentPage = 1;
+        const perPage = 5;
+        let currentFilter = 'all';
+        let currentClass = 'all';
+        let searchQuery = '';
+
+        // ===== ATAMA TİPİ =====
+        let assignmentType = 'classes';
+
+        function setAssignmentType(type) {
+            assignmentType = type;
+            document.querySelectorAll('.atama-tipi-btn').forEach(btn => btn.classList.remove('active'));
+            if (type === 'classes') {
+                document.getElementById('atClasses').classList.add('active');
+                document.getElementById('assignClasses').classList.remove('hidden');
+                document.getElementById('assignStudents').classList.add('hidden');
+            } else {
+                document.getElementById('atStudents').classList.add('active');
+                document.getElementById('assignClasses').classList.add('hidden');
+                document.getElementById('assignStudents').classList.remove('hidden');
+                renderStudentCheckboxes();
+            }
+        }
+
+        // ===== ÖĞRENCİ CHECKBOX'LARINI OLUŞTUR (sınıflara kategorize) =====
+        function renderStudentCheckboxes(filter = '') {
+            const container = document.getElementById('studentCheckboxGrid');
+            container.innerHTML = '';
+            const grouped = {};
+            allStudents.forEach(s => {
+                if (!grouped[s.class]) grouped[s.class] = [];
+                grouped[s.class].push(s);
+            });
+            const sortedClasses = Object.keys(grouped).sort();
+            sortedClasses.forEach(cls => {
+                const header = document.createElement('div');
+                header.className = 'group-header';
+                header.textContent = cls;
+                container.appendChild(header);
+                grouped[cls].forEach(s => {
+                    const label = document.createElement('label');
+                    const match = s.name.toLowerCase().includes(filter.toLowerCase()) ||
+                                  s.class.toLowerCase().includes(filter.toLowerCase());
+                    if (filter && !match) {
+                        label.style.display = 'none';
+                    }
+                    label.innerHTML = `<input type="checkbox" class="student-checkbox" value="${s.id}" /> ${s.name}`;
+                    container.appendChild(label);
+                });
+            });
+        }
+
+        // ===== ÖĞRENCİ FİLTRELEME (arama) =====
+        function filterStudents() {
+            const query = document.getElementById('studentSearch').value.trim();
+            renderStudentCheckboxes(query);
+        }
+
+        // ===== FİLTRELEME =====
+        function getFilteredData() {
+            let data = [...homeworkData];
+
+            if (currentFilter !== 'all') {
+                data = data.filter(h => {
+                    const total = getStudentsForHomework(h).length;
+                    const done = Object.values(h.progress).filter(Boolean).length;
+                    if (currentFilter === 'done') return total > 0 && done === total;
+                    if (currentFilter === 'active') return total > 0 && done < total && done !== total;
+                    if (currentFilter === 'late') {
+                        const today = new Date();
+                        const due = new Date(h.dueDate);
+                        return due < today && done < total;
+                    }
+                    return true;
+                });
+            }
+
+            if (currentClass !== 'all') {
+                data = data.filter(h => h.class === currentClass);
+            }
+
+            if (searchQuery.trim() !== '') {
+                const q = searchQuery.toLowerCase().trim();
+                data = data.filter(h => h.title.toLowerCase().includes(q));
+            }
+
+            return data;
+        }
+
+        function filterStatus(status) {
+            currentFilter = status;
+            document.querySelectorAll('[data-filter]').forEach(btn => {
+                if (btn.dataset.filter === status) {
+                    btn.className = "px-3 py-1 bg-slate-900 text-white font-bold";
+                } else {
+                    btn.className = "px-3 py-1 hover:bg-slate-100 text-slate-600";
+                }
+            });
+            currentPage = 1;
+            renderTable();
+        }
+
+        function filterClass(cls) {
+            currentClass = cls;
+            currentPage = 1;
+            renderTable();
+        }
+
+        function searchHomework() {
+            searchQuery = document.getElementById('searchInput').value;
+            currentPage = 1;
+            renderTable();
+        }
+
+        // ===== ÖĞRENCİ LİSTESİNİ AL =====
+        function getStudentsForHomework(hw) {
+            if (hw.type === 'student') {
+                return allStudents.filter(s => hw.studentIds.includes(s.id));
+            } else {
+                return allStudents.filter(s => s.class === hw.class);
+            }
+        }
+
+        // ===== DURUM METNİ =====
+        function getStatusText(hw) {
+            const students = getStudentsForHomework(hw);
+            if (students.length === 0) return { text: 'Öğrenci Yok', class: 'status-active' };
+            const done = students.filter(s => hw.progress[s.id]).length;
+            const total = students.length;
+            if (done === total) return { text: 'Tamamlandı', class: 'status-done' };
+            const today = new Date();
+            const due = new Date(hw.dueDate);
+            if (due < today) return { text: 'Gecikti', class: 'status-late' };
+            return { text: `${done}/${total} Tamamlandı`, class: 'status-active' };
+        }
+
+        // ===== TABLO RENDER =====
+        function renderTable() {
+            const filtered = getFilteredData();
+            const total = filtered.length;
+            document.getElementById('totalCount').textContent = total;
+
+            const totalPages = Math.ceil(total / perPage);
+            if (totalPages === 0) {
+                document.getElementById('currentPage').textContent = '1';
+            } else {
+                document.getElementById('currentPage').textContent = currentPage;
+            }
+
+            const start = (currentPage - 1) * perPage;
+            const end = Math.min(start + perPage, total);
+            const pageData = filtered.slice(start, end);
+
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            if (pageData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-500">Hiç ödev bulunamadı.</td></tr>`;
+                return;
+            }
+
+            pageData.forEach(hw => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition-colors';
+
+                const status = getStatusText(hw);
+                const date = new Date(hw.dueDate);
+                const formattedDate = date.toLocaleDateString('tr-TR');
+
+                const classDisplay = hw.type === 'student' ? `${hw.class} (Özel)` : hw.class;
+
+                tr.innerHTML = `
+                    <td class="p-3 font-semibold text-slate-900"><a href="#" onclick="openDetailModal(${hw.id})" class="hover:underline">${hw.title}</a></td>
+                    <td class="p-3 text-slate-700">${hw.lesson}</td>
+                    <td class="p-3 font-mono text-slate-600">${classDisplay}</td>
+                    <td class="p-3 font-mono text-slate-600">${formattedDate}</td>
+                    <td class="p-3"><span class="px-2 py-0.5 text-[10px] font-mono font-bold ${status.class}">${status.text}</span></td>
+                    <td class="p-3 text-right">
+                        <button onclick="openDetailModal(${hw.id})" class="text-slate-600 hover:text-slate-900 p-1" title="Öğrenci listesini aç">
+                            <i data-lucide="users" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="deleteHomework(${hw.id})" class="text-red-600 hover:text-red-800 p-1 ml-1" title="Ödevi sil">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            lucide.createIcons();
+        }
+
+        // ===== SAYFALAMA =====
+        function prevPage() {
+            const filtered = getFilteredData();
+            const totalPages = Math.ceil(filtered.length / perPage);
+            if (currentPage > 1) {
+                currentPage--;
+                renderTable();
+            }
+        }
+
+        function nextPage() {
+            const filtered = getFilteredData();
+            const totalPages = Math.ceil(filtered.length / perPage);
+            if (currentPage < totalPages) {
+                currentPage++;
+                renderTable();
+            }
+        }
+
+        // ===== YENİ ÖDEV OLUŞTUR =====
+        let currentHomeworkId = null;
+
+        function openCreateModal() {
+            document.getElementById('createModal').classList.remove('hidden');
+            document.getElementById('homeworkForm').reset();
+            setAssignmentType('classes');
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('hwDate').value = today;
+            renderStudentCheckboxes();
+        }
+
+        function closeCreateModal() {
+            document.getElementById('createModal').classList.add('hidden');
+        }
+
+        function setDueDate(days) {
+            const date = new Date();
+            date.setDate(date.getDate() + days);
+            document.getElementById('hwDate').value = date.toISOString().split('T')[0];
+        }
+
+        function addHomework(e) {
+            e.preventDefault();
+
+            const title = document.getElementById('hwTitle').value.trim();
+            const lesson = document.getElementById('hwLesson').value;
+            const dueDate = document.getElementById('hwDate').value;
+            const desc = document.getElementById('hwDesc').value.trim();
+
+            if (!title || !lesson || !dueDate) {
+                alert('Lütfen tüm zorunlu alanları doldurun.');
+                return;
+            }
+
+            let cls, type, studentIds = [];
+
+            if (assignmentType === 'classes') {
+                const checkedClasses = document.querySelectorAll('.class-checkbox:checked');
+                if (checkedClasses.length === 0) {
+                    alert('Lütfen en az bir sınıf seçin.');
+                    return;
+                }
+                // İlk seçilen sınıfı ana sınıf olarak al (gösterim için)
+                cls = checkedClasses[0].value;
+                type = 'class';
+                // studentIds boş kalacak, tüm sınıf öğrencileri progress'e eklenecek
+            } else {
+                const checkedStudents = document.querySelectorAll('.student-checkbox:checked');
+                if (checkedStudents.length === 0) {
+                    alert('Lütfen en az bir öğrenci seçin.');
+                    return;
+                }
+                studentIds = Array.from(checkedStudents).map(cb => parseInt(cb.value));
+                const firstStudent = allStudents.find(s => s.id === studentIds[0]);
+                cls = firstStudent ? firstStudent.class : 'Özel';
+                type = 'student';
+            }
+
+            const newId = homeworkData.length > 0 ? Math.max(...homeworkData.map(h => h.id)) + 1 : 1;
+            const progress = {};
+
+            if (assignmentType === 'classes') {
+                // Seçilen tüm sınıflardaki öğrencileri progress'e ekle
+                const checkedClasses = document.querySelectorAll('.class-checkbox:checked');
+                const classList = Array.from(checkedClasses).map(cb => cb.value);
+                const targetStudents = allStudents.filter(s => classList.includes(s.class));
+                targetStudents.forEach(s => { progress[s.id] = false; });
+                // studentIds boş kalacak, tüm sınıf için progress kullanılacak
+            } else {
+                const checkedStudents = document.querySelectorAll('.student-checkbox:checked');
+                const studentIds = Array.from(checkedStudents).map(cb => parseInt(cb.value));
+                studentIds.forEach(id => { progress[id] = false; });
+            }
+
+            const newHomework = {
+                id: newId,
+                title,
+                lesson,
+                class: cls,
+                dueDate,
+                type: type,
+                studentIds: studentIds || [],
+                progress,
+                desc
+            };
+
+            homeworkData.push(newHomework);
+            closeCreateModal();
+            renderTable();
+            showToast('Yeni ödev oluşturuldu ✓');
+        }
+
+        // ===== ÖDEV DETAY MODAL =====
+        function openDetailModal(id) {
+            const hw = homeworkData.find(h => h.id === id);
+            if (!hw) return;
+            currentHomeworkId = id;
+
+            document.getElementById('detailTitle').textContent = hw.title;
+            document.getElementById('detailHomeworkTitle').textContent = hw.title;
+            document.getElementById('detailLesson').textContent = hw.lesson;
+            const date = new Date(hw.dueDate);
+            document.getElementById('detailDueDate').textContent = date.toLocaleDateString('tr-TR');
+
+            const studentsList = getStudentsForHomework(hw);
+            document.getElementById('studentCount').textContent = `${studentsList.length} öğrenci`;
+
+            const container = document.getElementById('studentListContainer');
+            container.innerHTML = '';
+            studentsList.forEach(s => {
+                const div = document.createElement('div');
+                div.className = 'flex items-center gap-2 p-1.5 hover:bg-slate-50 border-b border-slate-100';
+                const checked = hw.progress[s.id] ? 'checked' : '';
+                div.innerHTML = `
+                    <input type="checkbox" class="student-progress-checkbox" data-student-id="${s.id}" ${checked} />
+                    <span class="text-slate-700 font-medium">${s.name}</span>
+                    <span class="text-[10px] text-slate-400 font-mono ml-auto">${s.class}</span>
+                `;
+                container.appendChild(div);
+            });
+
+            document.getElementById('detailModal').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.add('hidden');
+            currentHomeworkId = null;
+        }
+
+        function saveStudentProgress() {
+            if (currentHomeworkId === null) return;
+            const hw = homeworkData.find(h => h.id === currentHomeworkId);
+            if (!hw) return;
+
+            const checkboxes = document.querySelectorAll('.student-progress-checkbox');
+            checkboxes.forEach(cb => {
+                const studentId = parseInt(cb.dataset.studentId);
+                hw.progress[studentId] = cb.checked;
+            });
+
+            closeDetailModal();
+            renderTable();
+            showToast('Öğrenci ilerlemeleri kaydedildi ✓');
+        }
+
+        // ===== ÖDEV SİL =====
+        function deleteHomework(id) {
+            if (confirm('Bu ödevi silmek istediğinize emin misiniz?')) {
+                homeworkData = homeworkData.filter(h => h.id !== id);
+                renderTable();
+                showToast('Ödev silindi.');
+            }
+        }
+
+        // ===== TOAST =====
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2500);
+        }
+
+        // ===== MODAL KAPATMA (arka plana tıklayınca) =====
+        document.getElementById('createModal').addEventListener('click', function(e) {
+            if (e.target === this) closeCreateModal();
+        });
+        document.getElementById('detailModal').addEventListener('click', function(e) {
+            if (e.target === this) closeDetailModal();
+        });
+
+        // ===== İLK RENDER =====
+        renderTable();
+    </script>
+
+</body>
+</html>

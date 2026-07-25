@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dershane — Yazılı Yönetimi</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { brand: { DEFAULT: '#0f172a' } },
+                    borderRadius: { DEFAULT: '0px', 'none': '0px' }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { box-shadow: none !important; border-radius: 0px !important; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f8fafc; }
+        .modal-overlay { background: rgba(15, 23, 42, 0.5); }
+        .form-input { width: 100%; padding: 0.5rem; border: 1px solid #e2e8f0; background-color: white; font-size: 0.75rem; transition: border-color 0.15s; }
+        .form-input:focus { outline: none; border-color: #0f172a; }
+        .form-label { display: block; font-size: 0.7rem; font-weight: 600; color: #475569; margin-bottom: 0.25rem; text-transform: uppercase; letter-spacing: 0.025em; }
+        .hover-row:hover { background: #f8fafc; }
+        .lesson-tag { display: inline-block; background: #f1f5f9; border: 1px solid #e2e8f0; padding: 0.15rem 0.6rem; font-size: 0.65rem; font-weight: 500; color: #334155; }
+        .lesson-tag .remove { color: #ef4444; cursor: pointer; margin-left: 0.3rem; font-weight: 700; }
+        .lesson-tag .remove:hover { color: #dc2626; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-slate-50 text-slate-900">
+
+    <!-- ===== SOL SIDEBAR ===== -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between select-none shrink-0">
+        <div class="space-y-4">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-black text-slate-900 tracking-wider">Dershane</span>
+                        <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Rehberlik & Takip Sistemi</p>
+                </div>
+            </div>
+
+            <div class="px-3">
+                <button onclick="alert('Arama çubuğu açıldı (Ctrl+K)')" class="w-full flex items-center justify-between px-2.5 py-1.5 bg-slate-50 border border-slate-300 text-xs text-slate-600 hover:bg-slate-100 transition-colors">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        <span>Hızlı Arama...</span>
+                    </span>
+                    <span class="bg-white border border-slate-200 text-[10px] px-1 text-slate-500">Ctrl K</span>
+                </button>
+            </div>
+
+            <nav class="px-2 space-y-0.5 text-xs font-medium">
+                <a href="#" onclick="alert('Genel Bakış açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Genel Bakış</span>
+                </a>
+                <a href="#" onclick="alert('Sınavlar açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    <span>Sınavlar</span>
+                </a>
+                <a href="#" class="flex items-center gap-2.5 px-3 py-2 bg-slate-900 text-white font-bold">
+                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                    <span>Yazılılar</span>
+                </a>
+                <a href="#" onclick="alert('Ödev Yönetimi açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="check-square" class="w-4 h-4"></i>
+                    <span>Ödev Yönetimi</span>
+                </a>
+                <a href="#" onclick="alert('Sınıflar açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Sınıflar</span>
+                </a>
+                <a href="#" onclick="alert('Ayarlar & Plan açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Ayarlar & Plan</span>
+                </a>
+            </nav>
+        </div>
+
+        <div class="p-3 border-t border-slate-200 space-y-3 bg-slate-50/50">
+            <div class="p-2.5 bg-white border border-slate-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono text-slate-500 uppercase">Abonelik Planı</span>
+                    <span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1 font-mono font-bold">Pro</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-mono text-[11px] mb-1">
+                        <span class="text-slate-700 font-bold">42 / 100</span>
+                        <span class="text-slate-500">Öğrenci Kayıtlı</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
+                        <div class="bg-slate-900 h-full" style="width: 42%;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-1">
+                <div class="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-xs">ÖA</div>
+                <div class="flex-1 overflow-hidden">
+                    <div class="text-xs font-bold text-slate-900 truncate">Öğr. Ahmet</div>
+                    <div class="text-[10px] text-slate-500 truncate">Rehberlik</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== ANA İÇERİK ===== -->
+    <main class="flex-1 overflow-y-auto p-6 space-y-6">
+
+        <!-- Başlık ve Butonlar -->
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4 flex-wrap gap-2">
+            <div>
+                <h1 class="text-lg font-bold text-slate-900 uppercase tracking-wider">Yazılı Yönetimi</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Öğrenci yazılı notlarını ekleyin, listeleyin ve yönetin.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="openLessonManagement()" class="flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700 text-xs">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                    <span>Ders Yönetimi</span>
+                </button>
+                <button onclick="openAddWrittenModal()" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Yazılı Ekle</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Filtreler -->
+        <div class="flex flex-wrap items-center gap-4 text-xs">
+            <!-- Ders filtreleri dinamik -->
+            <div class="flex items-center gap-1 border border-slate-300 bg-white p-1 font-mono flex-wrap" id="filterContainer">
+                <button onclick="filterWritten('all')" class="px-3 py-1 bg-slate-900 text-white font-bold" data-filter="all">Tümü</button>
+                <!-- JS ile doldurulacak -->
+            </div>
+
+            <div>
+                <select onchange="filterClass(this.value)" class="bg-white border border-slate-300 px-3 py-1 text-xs font-mono focus:outline-none focus:border-slate-900">
+                    <option value="all">Tüm Sınıflar</option>
+                    <option value="9-A">9-A</option>
+                    <option value="9-B">9-B</option>
+                    <option value="10-A">10-A</option>
+                    <option value="10-B">10-B</option>
+                    <option value="11-A">11-A</option>
+                    <option value="11-B">11-B</option>
+                    <option value="12-A">12-A</option>
+                    <option value="12-B">12-B</option>
+                </select>
+            </div>
+
+            <div class="relative ml-auto">
+                <input type="text" id="searchInput" onkeyup="searchWritten()" placeholder="Öğrenci adı veya ders ara..." class="bg-slate-50 border border-slate-300 text-xs px-3 py-1.5 pr-8 focus:outline-none focus:border-slate-900 w-56" />
+                <i data-lucide="search" class="w-3.5 h-3.5 absolute right-2 top-2 text-slate-400"></i>
+            </div>
+        </div>
+
+        <!-- Yazılı Listesi Tablosu -->
+        <div class="bg-white border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs" id="writtenTable">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase">
+                            <th class="p-3">ÖĞRENCİ</th>
+                            <th class="p-3">SINIF</th>
+                            <th class="p-3">DERS</th>
+                            <th class="p-3">YAZILI TÜRÜ</th>
+                            <th class="p-3">TARİH</th>
+                            <th class="p-3">NOT</th>
+                            <th class="p-3 text-right">İŞLEM</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100" id="tableBody">
+                        <!-- JS ile doldurulacak -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Sayfalama -->
+        <div class="flex items-center justify-between text-xs text-slate-500 border-t border-slate-200 pt-3">
+            <div>Toplam <strong class="text-slate-900" id="totalCount">0</strong> yazılı kaydı</div>
+            <div class="flex items-center gap-1 font-mono">
+                <button onclick="prevPage()" class="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">«</button>
+                <span class="px-2 py-1 bg-slate-900 text-white font-bold" id="currentPage">1</span>
+                <button onclick="nextPage()" class="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">»</button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ===== YAZILI EKLE MODAL ===== -->
+    <div id="addWrittenModal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4">
+        <div class="bg-white border-2 border-slate-900 w-full max-w-lg p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-5 h-5 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Yazılı Ekle</h3>
+                </div>
+                <button onclick="closeAddWrittenModal()" class="text-slate-400 hover:text-slate-900 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="writtenForm" onsubmit="addWritten(event)" class="space-y-3 text-xs">
+                <div>
+                    <label class="form-label">Öğrenci *</label>
+                    <select id="studentSelect" required class="form-input">
+                        <option value="">Öğrenci Seçin</option>
+                        <option value="1">Ahmet Yılmaz (12-A)</option>
+                        <option value="2">Ayşe Kaya (12-A)</option>
+                        <option value="3">Mehmet Demir (12-A)</option>
+                        <option value="4">Zeynep Kara (12-B)</option>
+                        <option value="5">Ali Can (12-B)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Ders *</label>
+                    <select id="lessonSelect" required class="form-input">
+                        <option value="">Ders Seçin</option>
+                        <!-- JS ile doldurulacak -->
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Yazılı Türü *</label>
+                    <select id="examTypeSelect" required class="form-input">
+                        <option value="">Tür Seçin</option>
+                        <option value="1. Yazılı">1. Yazılı</option>
+                        <option value="2. Yazılı">2. Yazılı</option>
+                        <option value="3. Yazılı">3. Yazılı</option>
+                        <option value="Sözlü">Sözlü</option>
+                        <option value="Proje">Proje</option>
+                        <option value="Performans">Performans</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Tarih *</label>
+                    <input type="date" id="dateInput" required class="form-input" />
+                </div>
+                <div>
+                    <label class="form-label">Not (0-100) *</label>
+                    <input type="number" id="scoreInput" min="0" max="100" required placeholder="Örn: 85" class="form-input" />
+                </div>
+                <div>
+                    <label class="form-label">Açıklama (Opsiyonel)</label>
+                    <textarea id="descInput" rows="2" placeholder="Ek notlar..." class="form-input resize-none"></textarea>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeAddWrittenModal()" class="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
+                    <button type="submit" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== YAZILI DÜZENLE MODAL ===== -->
+    <div id="editWrittenModal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4">
+        <div class="bg-white border-2 border-slate-900 w-full max-w-lg p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-5 h-5 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Yazılı Düzenle</h3>
+                </div>
+                <button onclick="closeEditWrittenModal()" class="text-slate-400 hover:text-slate-900 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="editForm" onsubmit="updateWritten(event)" class="space-y-3 text-xs">
+                <input type="hidden" id="editId" />
+                <div>
+                    <label class="form-label">Öğrenci</label>
+                    <select id="editStudent" class="form-input">
+                        <option value="1">Ahmet Yılmaz (12-A)</option>
+                        <option value="2">Ayşe Kaya (12-A)</option>
+                        <option value="3">Mehmet Demir (12-A)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Ders</label>
+                    <select id="editLesson" class="form-input">
+                        <!-- JS ile doldurulacak -->
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Yazılı Türü</label>
+                    <select id="editExamType" class="form-input">
+                        <option value="1. Yazılı">1. Yazılı</option>
+                        <option value="2. Yazılı">2. Yazılı</option>
+                        <option value="Sözlü">Sözlü</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Tarih</label>
+                    <input type="date" id="editDate" class="form-input" />
+                </div>
+                <div>
+                    <label class="form-label">Not (0-100)</label>
+                    <input type="number" id="editScore" min="0" max="100" class="form-input" />
+                </div>
+                <div>
+                    <label class="form-label">Açıklama</label>
+                    <textarea id="editDesc" rows="2" class="form-input resize-none"></textarea>
+                </div>
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeEditWrittenModal()" class="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
+                    <button type="submit" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Güncelle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== DERS YÖNETİMİ MODAL ===== -->
+    <div id="lessonManagementModal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4">
+        <div class="bg-white border-2 border-slate-900 w-full max-w-md p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="book-open" class="w-5 h-5 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Ders Yönetimi</h3>
+                </div>
+                <button onclick="closeLessonManagement()" class="text-slate-400 hover:text-slate-900 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div>
+                <label class="form-label">Yeni Ders Ekle</label>
+                <div class="flex gap-2">
+                    <input type="text" id="newLessonInput" placeholder="Ders adı girin..." class="form-input flex-1" />
+                    <button onclick="addLesson()" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium whitespace-nowrap">Ekle</button>
+                </div>
+            </div>
+
+            <div>
+                <label class="form-label">Mevcut Dersler</label>
+                <div class="flex flex-wrap gap-1.5 p-2 border border-slate-200 min-h-[60px]" id="lessonListContainer">
+                    <!-- JS ile doldurulacak -->
+                </div>
+                <p class="text-[10px] text-slate-400 mt-1">Bir dersi silmek için yanındaki "×" işaretine tıklayın.</p>
+            </div>
+
+            <div class="pt-2 flex justify-end border-t border-slate-100">
+                <button onclick="closeLessonManagement()" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium">Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // ===== DERS VERİLERİ (Dinamik) =====
+        let lessons = [
+            'Matematik', 'Fizik', 'Kimya', 'Biyoloji',
+            'Türkçe', 'Edebiyat', 'Tarih', 'Coğrafya', 'İngilizce'
+        ];
+
+        // ===== YAZILI VERİLERİ =====
+        let writtenData = [
+            { id: 1, studentId: 1, studentName: 'Ahmet Yılmaz', class: '12-A', lesson: 'Matematik', type: '1. Yazılı', date: '2026-07-15', score: 85, desc: '' },
+            { id: 2, studentId: 2, studentName: 'Ayşe Kaya', class: '12-A', lesson: 'Matematik', type: '1. Yazılı', date: '2026-07-15', score: 92, desc: '' },
+            { id: 3, studentId: 3, studentName: 'Mehmet Demir', class: '12-A', lesson: 'Matematik', type: '1. Yazılı', date: '2026-07-15', score: 78, desc: '' },
+            { id: 4, studentId: 4, studentName: 'Zeynep Kara', class: '12-B', lesson: 'Fizik', type: '1. Yazılı', date: '2026-07-16', score: 64, desc: '' },
+            { id: 5, studentId: 5, studentName: 'Ali Can', class: '12-B', lesson: 'Fizik', type: '1. Yazılı', date: '2026-07-16', score: 71, desc: '' },
+            { id: 6, studentId: 1, studentName: 'Ahmet Yılmaz', class: '12-A', lesson: 'Fizik', type: '1. Yazılı', date: '2026-07-16', score: 43, desc: 'Zayıf' },
+            { id: 7, studentId: 2, studentName: 'Ayşe Kaya', class: '12-A', lesson: 'Kimya', type: '1. Yazılı', date: '2026-07-17', score: 88, desc: '' },
+        ];
+
+        let currentPage = 1;
+        const perPage = 5;
+        let currentFilter = 'all';
+        let currentClass = 'all';
+        let searchQuery = '';
+
+        // ===== DERS YÖNETİMİ =====
+        function openLessonManagement() {
+            document.getElementById('lessonManagementModal').classList.remove('hidden');
+            renderLessonList();
+        }
+
+        function closeLessonManagement() {
+            document.getElementById('lessonManagementModal').classList.add('hidden');
+        }
+
+        function renderLessonList() {
+            const container = document.getElementById('lessonListContainer');
+            container.innerHTML = '';
+            if (lessons.length === 0) {
+                container.innerHTML = '<span class="text-xs text-slate-400">Henüz ders eklenmemiş.</span>';
+                return;
+            }
+            lessons.forEach(lesson => {
+                const tag = document.createElement('span');
+                tag.className = 'lesson-tag';
+                tag.innerHTML = `${lesson} <span class="remove" onclick="removeLesson('${lesson}')">×</span>`;
+                container.appendChild(tag);
+            });
+        }
+
+        function addLesson() {
+            const input = document.getElementById('newLessonInput');
+            const name = input.value.trim();
+            if (!name) { alert('Lütfen ders adı girin.'); return; }
+            if (lessons.includes(name)) { alert('Bu ders zaten mevcut.'); return; }
+            lessons.push(name);
+            input.value = '';
+            renderLessonList();
+            updateAllDropdowns();
+            updateFilterButtons();
+            showToast(`"${name}" dersi eklendi ✓`);
+        }
+
+        function removeLesson(name) {
+            if (!confirm(`"${name}" dersini silmek istediğinize emin misiniz?`)) return;
+            // Ders kullanımda mı kontrol et
+            const inUse = writtenData.some(w => w.lesson === name);
+            if (inUse) {
+                alert(`"${name}" dersi kullanımda olduğu için silinemez. Önce yazılı kayıtlarını silin.`);
+                return;
+            }
+            lessons = lessons.filter(l => l !== name);
+            renderLessonList();
+            updateAllDropdowns();
+            updateFilterButtons();
+            showToast(`"${name}" dersi silindi.`);
+        }
+
+        // ===== DROPDOWN GÜNCELLEME =====
+        function updateAllDropdowns() {
+            // Yazılı ekle modalı - ders select
+            const lessonSelect = document.getElementById('lessonSelect');
+            const editLessonSelect = document.getElementById('editLesson');
+            [lessonSelect, editLessonSelect].forEach(select => {
+                if (!select) return;
+                const currentValue = select.value;
+                select.innerHTML = '<option value="">Ders Seçin</option>';
+                lessons.forEach(lesson => {
+                    const opt = document.createElement('option');
+                    opt.value = lesson;
+                    opt.textContent = lesson;
+                    select.appendChild(opt);
+                });
+                if (currentValue && lessons.includes(currentValue)) {
+                    select.value = currentValue;
+                }
+            });
+        }
+
+        // ===== FİLTRE BUTONLARINI GÜNCELLE =====
+        function updateFilterButtons() {
+            const container = document.getElementById('filterContainer');
+            // "Tümü" butonunu koru, diğerlerini temizle
+            const allBtn = container.querySelector('[data-filter="all"]');
+            container.innerHTML = '';
+            container.appendChild(allBtn);
+            lessons.forEach(lesson => {
+                const btn = document.createElement('button');
+                btn.className = 'px-3 py-1 hover:bg-slate-100 text-slate-600';
+                btn.dataset.filter = lesson.toLowerCase();
+                btn.textContent = lesson;
+                btn.onclick = function() { filterWritten(lesson.toLowerCase()); };
+                container.appendChild(btn);
+            });
+            // Aktif filtreyi yeniden uygula
+            document.querySelectorAll('[data-filter]').forEach(btn => {
+                if (btn.dataset.filter === currentFilter) {
+                    btn.className = "px-3 py-1 bg-slate-900 text-white font-bold";
+                } else {
+                    btn.className = "px-3 py-1 hover:bg-slate-100 text-slate-600";
+                }
+            });
+        }
+
+        // ===== FİLTRELEME =====
+        function getFilteredData() {
+            let data = [...writtenData];
+            if (currentFilter !== 'all') {
+                data = data.filter(w => w.lesson.toLowerCase() === currentFilter);
+            }
+            if (currentClass !== 'all') {
+                data = data.filter(w => w.class === currentClass);
+            }
+            if (searchQuery.trim() !== '') {
+                const q = searchQuery.toLowerCase().trim();
+                data = data.filter(w =>
+                    w.studentName.toLowerCase().includes(q) ||
+                    w.lesson.toLowerCase().includes(q)
+                );
+            }
+            return data;
+        }
+
+        function filterWritten(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('[data-filter]').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = "px-3 py-1 bg-slate-900 text-white font-bold";
+                } else {
+                    btn.className = "px-3 py-1 hover:bg-slate-100 text-slate-600";
+                }
+            });
+            currentPage = 1;
+            renderTable();
+        }
+
+        function filterClass(cls) {
+            currentClass = cls;
+            currentPage = 1;
+            renderTable();
+        }
+
+        function searchWritten() {
+            searchQuery = document.getElementById('searchInput').value;
+            currentPage = 1;
+            renderTable();
+        }
+
+        // ===== RENDER TABLO =====
+        function renderTable() {
+            const filtered = getFilteredData();
+            const total = filtered.length;
+            document.getElementById('totalCount').textContent = total;
+
+            const totalPages = Math.ceil(total / perPage) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+            document.getElementById('currentPage').textContent = currentPage;
+
+            const start = (currentPage - 1) * perPage;
+            const end = Math.min(start + perPage, total);
+            const pageData = filtered.slice(start, end);
+
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            if (pageData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-500">Hiç yazılı kaydı bulunamadı.</td></tr>`;
+                return;
+            }
+
+            pageData.forEach(w => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover-row transition-colors';
+                const formattedDate = new Date(w.date).toLocaleDateString('tr-TR');
+                const scoreColor = w.score >= 70 ? 'text-emerald-600' : w.score >= 50 ? 'text-amber-600' : 'text-red-600';
+                tr.innerHTML = `
+                    <td class="p-3 font-medium text-slate-900">${w.studentName}</td>
+                    <td class="p-3 text-slate-600 font-mono">${w.class}</td>
+                    <td class="p-3 text-slate-700">${w.lesson}</td>
+                    <td class="p-3 text-slate-600">${w.type}</td>
+                    <td class="p-3 text-slate-600 font-mono">${formattedDate}</td>
+                    <td class="p-3 font-mono font-bold ${scoreColor}">${w.score}</td>
+                    <td class="p-3 text-right">
+                        <button onclick="editWritten(${w.id})" class="text-slate-600 hover:text-slate-900 mr-2 text-[11px] font-medium">Düzenle</button>
+                        <button onclick="deleteWritten(${w.id})" class="text-red-600 hover:text-red-800 text-[11px] font-medium">Sil</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            lucide.createIcons();
+        }
+
+        // ===== SAYFALAMA =====
+        function prevPage() {
+            if (currentPage > 1) { currentPage--; renderTable(); }
+        }
+        function nextPage() {
+            const filtered = getFilteredData();
+            const totalPages = Math.ceil(filtered.length / perPage);
+            if (currentPage < totalPages) { currentPage++; renderTable(); }
+        }
+
+        // ===== YAZILI EKLE =====
+        function openAddWrittenModal() {
+            document.getElementById('addWrittenModal').classList.remove('hidden');
+            document.getElementById('writtenForm').reset();
+            document.getElementById('dateInput').value = new Date().toISOString().split('T')[0];
+            updateAllDropdowns();
+        }
+
+        function closeAddWrittenModal() {
+            document.getElementById('addWrittenModal').classList.add('hidden');
+        }
+
+        function addWritten(e) {
+            e.preventDefault();
+            const studentId = parseInt(document.getElementById('studentSelect').value);
+            const lesson = document.getElementById('lessonSelect').value;
+            const type = document.getElementById('examTypeSelect').value;
+            const date = document.getElementById('dateInput').value;
+            const score = parseInt(document.getElementById('scoreInput').value);
+            const desc = document.getElementById('descInput').value;
+
+            if (!studentId || !lesson || !type || !date || isNaN(score)) {
+                alert('Lütfen tüm zorunlu alanları doldurun.');
+                return;
+            }
+
+            const studentMap = {
+                1: { name: 'Ahmet Yılmaz', class: '12-A' },
+                2: { name: 'Ayşe Kaya', class: '12-A' },
+                3: { name: 'Mehmet Demir', class: '12-A' },
+                4: { name: 'Zeynep Kara', class: '12-B' },
+                5: { name: 'Ali Can', class: '12-B' }
+            };
+            const student = studentMap[studentId];
+            if (!student) return;
+
+            const newId = writtenData.length > 0 ? Math.max(...writtenData.map(w => w.id)) + 1 : 1;
+            writtenData.push({
+                id: newId,
+                studentId,
+                studentName: student.name,
+                class: student.class,
+                lesson,
+                type,
+                date,
+                score,
+                desc
+            });
+
+            closeAddWrittenModal();
+            renderTable();
+            showToast('Yazılı kaydı eklendi ✓');
+        }
+
+        // ===== YAZILI DÜZENLE =====
+        let editId = null;
+
+        function editWritten(id) {
+            const w = writtenData.find(item => item.id === id);
+            if (!w) return;
+            editId = id;
+            document.getElementById('editId').value = id;
+            document.getElementById('editStudent').value = w.studentId;
+            updateAllDropdowns();
+            document.getElementById('editLesson').value = w.lesson;
+            document.getElementById('editExamType').value = w.type;
+            document.getElementById('editDate').value = w.date;
+            document.getElementById('editScore').value = w.score;
+            document.getElementById('editDesc').value = w.desc || '';
+            document.getElementById('editWrittenModal').classList.remove('hidden');
+        }
+
+        function closeEditWrittenModal() {
+            document.getElementById('editWrittenModal').classList.add('hidden');
+        }
+
+        function updateWritten(e) {
+            e.preventDefault();
+            const id = parseInt(document.getElementById('editId').value);
+            const studentId = parseInt(document.getElementById('editStudent').value);
+            const lesson = document.getElementById('editLesson').value;
+            const type = document.getElementById('editExamType').value;
+            const date = document.getElementById('editDate').value;
+            const score = parseInt(document.getElementById('editScore').value);
+            const desc = document.getElementById('editDesc').value;
+
+            const studentMap = {
+                1: { name: 'Ahmet Yılmaz', class: '12-A' },
+                2: { name: 'Ayşe Kaya', class: '12-A' },
+                3: { name: 'Mehmet Demir', class: '12-A' }
+            };
+            const student = studentMap[studentId];
+            if (!student) return;
+
+            const index = writtenData.findIndex(w => w.id === id);
+            if (index !== -1) {
+                writtenData[index] = {
+                    ...writtenData[index],
+                    studentId,
+                    studentName: student.name,
+                    class: student.class,
+                    lesson,
+                    type,
+                    date,
+                    score,
+                    desc
+                };
+            }
+
+            closeEditWrittenModal();
+            renderTable();
+            showToast('Yazılı kaydı güncellendi ✓');
+        }
+
+        // ===== YAZILI SİL =====
+        function deleteWritten(id) {
+            if (confirm('Bu yazılı kaydını silmek istediğinize emin misiniz?')) {
+                writtenData = writtenData.filter(w => w.id !== id);
+                renderTable();
+                showToast('Yazılı kaydı silindi.');
+            }
+        }
+
+        // ===== TOAST =====
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2500);
+        }
+
+        // ===== BAŞLAT =====
+        function init() {
+            updateAllDropdowns();
+            updateFilterButtons();
+            renderTable();
+        }
+
+        // Modal arka plan kapatma
+        document.getElementById('addWrittenModal').addEventListener('click', function(e) {
+            if (e.target === this) closeAddWrittenModal();
+        });
+        document.getElementById('editWrittenModal').addEventListener('click', function(e) {
+            if (e.target === this) closeEditWrittenModal();
+        });
+        document.getElementById('lessonManagementModal').addEventListener('click', function(e) {
+            if (e.target === this) closeLessonManagement();
+        });
+
+        // Enter ile ders ekleme
+        document.getElementById('newLessonInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') { e.preventDefault(); addLesson(); }
+        });
+
+        init();
+    </script>
+
+</body>
+</html>

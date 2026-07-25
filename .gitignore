@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+
+.vercel
+
+# Dev/debug artifacts (not project content)
+.dev-err.log
+.dev-out.log
+lines_dump.txt
+ornek-sonuclar.csv
+*.lnk

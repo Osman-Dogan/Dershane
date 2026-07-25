@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dershane — Sınav Arşivi</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { brand: { DEFAULT: '#0f172a' } },
+                    borderRadius: { DEFAULT: '0px', 'none': '0px' }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { box-shadow: none !important; border-radius: 0px !important; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f8fafc; }
+        .form-input { width: 100%; padding: 0.4rem 0.5rem; border: 1px solid #e2e8f0; background-color: white; font-size: 0.75rem; transition: border-color 0.15s; }
+        .form-input:focus { outline: none; border-color: #0f172a; }
+        .form-label { display: block; font-size: 0.65rem; font-weight: 600; color: #475569; margin-bottom: 0.2rem; text-transform: uppercase; letter-spacing: 0.025em; }
+        .hover-row:hover { background: #f8fafc; }
+        .modal-overlay { background: rgba(15, 23, 42, 0.5); }
+        .modal-content { max-height: 80vh; overflow-y: auto; }
+        .modal-content::-webkit-scrollbar { width: 4px; }
+        .modal-content::-webkit-scrollbar-track { background: #f1f1f1; }
+        .modal-content::-webkit-scrollbar-thumb { background: #cbd5e1; }
+        .btn-primary { background: #0f172a; color: white; padding: 0.3rem 0.8rem; font-size: 0.7rem; font-weight: 500; border: 1px solid #0f172a; transition: background 0.15s; }
+        .btn-primary:hover { background: #1e293b; }
+        .btn-outline { background: transparent; color: #0f172a; padding: 0.3rem 0.8rem; font-size: 0.7rem; font-weight: 500; border: 1px solid #e2e8f0; transition: background 0.15s; }
+        .btn-outline:hover { background: #f8fafc; }
+        .karne-item { border-left: 3px solid #0f172a; padding-left: 0.6rem; margin-bottom: 0.3rem; }
+        .karne-item .row { display: flex; justify-content: space-between; font-size: 0.7rem; padding: 0.1rem 0; border-bottom: 1px dashed #f1f5f9; }
+        .karne-item .row:last-child { border-bottom: none; }
+        .karne-item .label { color: #94a3b8; }
+        .karne-item .value { font-weight: 500; color: #0f172a; }
+        .karne-search { margin-bottom: 0.5rem; }
+        .karne-search input { width: 100%; padding: 0.3rem 0.5rem; border: 1px solid #e2e8f0; font-size: 0.75rem; }
+        .karne-search input:focus { outline: none; border-color: #0f172a; }
+        .file-upload-area { border: 2px dashed #e2e8f0; padding: 0.8rem; text-align: center; cursor: pointer; transition: border-color 0.15s; }
+        .file-upload-area:hover { border-color: #0f172a; }
+        .file-upload-area .file-name { font-size: 0.7rem; color: #0f172a; font-weight: 500; }
+        .file-upload-area .file-hint { font-size: 0.6rem; color: #94a3b8; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-slate-50 text-slate-900">
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between select-none shrink-0">
+        <div class="space-y-4">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-black text-slate-900 tracking-wider">Dershane</span>
+                        <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Rehberlik & Takip Sistemi</p>
+                </div>
+            </div>
+
+            <div class="px-3">
+                <button onclick="alert('Arama çubuğu açıldı (Ctrl+K)')" class="w-full flex items-center justify-between px-2.5 py-1.5 bg-slate-50 border border-slate-300 text-xs text-slate-600 hover:bg-slate-100 transition-colors">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        <span>Hızlı Arama...</span>
+                    </span>
+                    <span class="bg-white border border-slate-200 text-[10px] px-1 text-slate-500">Ctrl K</span>
+                </button>
+            </div>
+
+            <nav class="px-2 space-y-0.5 text-xs font-medium">
+                <a href="#" onclick="alert('Genel Bakış açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Genel Bakış</span>
+                </a>
+                <a href="#" onclick="alert('Denemeler açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    <span>Denemeler</span>
+                </a>
+                <a href="#" class="flex items-center gap-2.5 px-3 py-2 bg-slate-900 text-white font-bold">
+                    <i data-lucide="archive" class="w-4 h-4"></i>
+                    <span>Sınav Arşivi</span>
+                </a>
+                <a href="#" onclick="alert('Ödev Yönetimi açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="check-square" class="w-4 h-4"></i>
+                    <span>Ödev Yönetimi</span>
+                </a>
+                <a href="#" onclick="alert('Ayarlar & Plan açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Ayarlar & Plan</span>
+                </a>
+            </nav>
+        </div>
+
+        <div class="p-3 border-t border-slate-200 space-y-3 bg-slate-50/50">
+            <div class="p-2.5 bg-white border border-slate-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono text-slate-500 uppercase">Abonelik Planı</span>
+                    <span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1 font-mono font-bold">Pro</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-mono text-[11px] mb-1">
+                        <span class="text-slate-700 font-bold">42 / 100</span>
+                        <span class="text-slate-500">Öğrenci Kayıtlı</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
+                        <div class="bg-slate-900 h-full" style="width: 42%;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-1">
+                <div class="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-xs">ÖA</div>
+                <div class="flex-1 overflow-hidden">
+                    <div class="text-xs font-bold text-slate-900 truncate">Öğr. Ahmet</div>
+                    <div class="text-[10px] text-slate-500 truncate">Rehberlik</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== ANA İÇERİK ===== -->
+    <main class="flex-1 overflow-y-auto p-6 space-y-6">
+
+        <!-- Başlık -->
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+            <div>
+                <h1 class="text-lg font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                    <i data-lucide="archive" class="w-5 h-5"></i>
+                    Sınav Arşivi
+                </h1>
+                <p class="text-xs text-slate-500 mt-0.5">Tüm denemeler ve öğrenci karneleri tek bir yerde.</p>
+            </div>
+            <button onclick="openNewExamModal()" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Yeni Deneme Ekle</span>
+            </button>
+        </div>
+
+        <!-- Filtreler -->
+        <div class="flex flex-wrap items-center gap-4 text-xs">
+            <div class="flex items-center gap-2">
+                <label class="form-label" style="margin-bottom:0;">Tarih Aralığı</label>
+                <input type="date" id="filterDateStart" class="form-input" style="width:130px; padding:0.2rem 0.4rem;" />
+                <span class="text-slate-400">-</span>
+                <input type="date" id="filterDateEnd" class="form-input" style="width:130px; padding:0.2rem 0.4rem;" />
+            </div>
+            <div>
+                <select id="filterClass" class="form-input" style="padding:0.2rem 0.4rem; width:120px;">
+                    <option value="">Tüm Sınıflar</option>
+                    <option value="9-A">9-A</option>
+                    <option value="9-B">9-B</option>
+                    <option value="10-A">10-A</option>
+                    <option value="10-B">10-B</option>
+                    <option value="11-A">11-A</option>
+                    <option value="11-B">11-B</option>
+                    <option value="12-A">12-A</option>
+                    <option value="12-B">12-B</option>
+                    <option value="Mezun">Mezun</option>
+                </select>
+            </div>
+            <div class="relative ml-auto">
+                <input type="text" id="searchInput" placeholder="Deneme adı ara..." class="bg-slate-50 border border-slate-300 text-xs px-3 py-1.5 pr-8 focus:outline-none focus:border-slate-900 w-56" />
+                <i data-lucide="search" class="w-3.5 h-3.5 absolute right-2 top-2 text-slate-400"></i>
+            </div>
+            <button onclick="applyFilters()" class="btn-primary">Filtrele</button>
+            <button onclick="resetFilters()" class="btn-outline">Sıfırla</button>
+        </div>
+
+        <!-- Tablo -->
+        <div class="bg-white border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs" id="examTable">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase">
+                            <th class="p-3">DENEME ADI</th>
+                            <th class="p-3">TARİH</th>
+                            <th class="p-3">SINIF</th>
+                            <th class="p-3">KATILIMCI</th>
+                            <th class="p-3">ORTALAMA NET</th>
+                            <th class="p-3 text-right">İŞLEMLER</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-100">
+                        <!-- JS ile doldurulacak -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Sayfalama -->
+        <div class="flex items-center justify-between text-xs text-slate-500 border-t border-slate-200 pt-3">
+            <div>Toplam <strong class="text-slate-900" id="totalCount">0</strong> deneme</div>
+            <div class="flex items-center gap-1 font-mono">
+                <button onclick="prevPage()" class="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">«</button>
+                <span class="px-2 py-1 bg-slate-900 text-white font-bold" id="currentPage">1</span>
+                <button onclick="nextPage()" class="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">»</button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ===== YENİ DENEME EKLE / DÜZENLE MODAL ===== -->
+    <div id="newExamModal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4">
+        <div class="bg-white border-2 border-slate-900 w-full max-w-2xl p-5 space-y-4 modal-content">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-5 h-5 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider" id="modalTitle">Yeni Deneme Ekle</h3>
+                </div>
+                <button onclick="closeNewExamModal()" class="text-slate-400 hover:text-slate-900 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="newExamForm" class="space-y-3 text-xs">
+                <input type="hidden" id="editExamId" value="" />
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="form-label">Deneme Adı *</label>
+                        <input type="text" id="examName" required placeholder="Örn: 345 TYT Deneme 4" class="form-input" />
+                    </div>
+                    <div>
+                        <label class="form-label">Tarih *</label>
+                        <input type="date" id="examDate" required class="form-input" />
+                    </div>
+                    <div>
+                        <label class="form-label">Sınıf *</label>
+                        <select id="examClass" required class="form-input">
+                            <option value="">Seçin</option>
+                            <option value="9-A">9-A</option>
+                            <option value="9-B">9-B</option>
+                            <option value="10-A">10-A</option>
+                            <option value="10-B">10-B</option>
+                            <option value="11-A">11-A</option>
+                            <option value="11-B">11-B</option>
+                            <option value="12-A">12-A</option>
+                            <option value="12-B">12-B</option>
+                            <option value="Mezun">Mezun</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Katılımcı Sayısı</label>
+                        <input type="number" id="examParticipants" placeholder="Örn: 30" class="form-input" />
+                    </div>
+                </div>
+
+                <!-- PDF Yükleme Alanları -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="form-label">Deneme PDF</label>
+                        <div class="file-upload-area" onclick="document.getElementById('examPdfInput').click()">
+                            <i data-lucide="file-pdf" class="w-6 h-6 text-slate-400 mx-auto"></i>
+                            <div class="file-name" id="examPdfName">Dosya seçilmedi</div>
+                            <div class="file-hint">PDF, PNG, JPG (max 5MB)</div>
+                            <input type="file" id="examPdfInput" accept=".pdf,.png,.jpg,.jpeg" style="display:none;" onchange="updateFileName(this, 'examPdfName')" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label">Karne PDF</label>
+                        <div class="file-upload-area" onclick="document.getElementById('karnePdfInput').click()">
+                            <i data-lucide="file-pdf" class="w-6 h-6 text-slate-400 mx-auto"></i>
+                            <div class="file-name" id="karnePdfName">Dosya seçilmedi</div>
+                            <div class="file-hint">PDF, PNG, JPG (max 5MB)</div>
+                            <input type="file" id="karnePdfInput" accept=".pdf,.png,.jpg,.jpeg" style="display:none;" onchange="updateFileName(this, 'karnePdfName')" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeNewExamModal()" class="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
+                    <button type="submit" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium" id="submitBtn">Denemeyi Ekle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== KARNE LİSTESİ MODAL ===== -->
+    <div id="karneModal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4">
+        <div class="bg-white border-2 border-slate-900 w-full max-w-3xl p-5 space-y-4 modal-content">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="file-text" class="w-5 h-5 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider" id="modalTitle">Karneler</h3>
+                    <span class="text-[10px] text-slate-400 font-mono" id="modalCount">0 öğrenci</span>
+                </div>
+                <button onclick="closeKarneModal()" class="text-slate-400 hover:text-slate-900 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="karne-search">
+                <input type="text" id="karneSearchInput" placeholder="Öğrenci adı ile ara..." onkeyup="filterKarneStudents()" />
+            </div>
+
+            <div id="karneListContainer" class="space-y-2">
+                <!-- JS ile doldurulacak -->
+            </div>
+            <div class="border-t border-slate-200 pt-3 flex justify-end">
+                <button onclick="closeKarneModal()" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium">Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // ===== MOCK VERİLER =====
+        let examData = [{
+            id: 1,
+            name: '345 TYT Deneme 3',
+            date: '2026-07-12',
+            class: '12-A',
+            participants: 32,
+            examPdf: '345_tyt_deneme_3.pdf',
+            karnePdf: '345_tyt_deneme_3_karneler.pdf',
+            students: [
+                { name: 'Ahmet Yılmaz', class: '12-A', net: 89.2, correct: 72, wrong: 20, blank: 28,
+                success: 74.3 },
+                { name: 'Ayşe Kaya', class: '12-A', net: 76.5, correct: 62, wrong: 18, blank: 40,
+                success: 63.8 },
+                { name: 'Mehmet Demir', class: '12-A', net: 68.0, correct: 55, wrong: 25, blank: 40,
+                success: 56.7 },
+                { name: 'Selin Aydın', class: '12-A', net: 74.0, correct: 60, wrong: 16, blank: 44,
+                success: 61.7 },
+            ]
+        }, {
+            id: 2,
+            name: 'Miray AYT Deneme 2',
+            date: '2026-07-05',
+            class: '12-B',
+            participants: 28,
+            examPdf: 'miray_ayt_deneme_2.pdf',
+            karnePdf: 'miray_ayt_deneme_2_karneler.pdf',
+            students: [
+                { name: 'Zeynep Kara', class: '12-B', net: 51.5, correct: 42, wrong: 15, blank: 23,
+                success: 64.4 },
+                { name: 'Ali Can', class: '12-B', net: 38.0, correct: 30, wrong: 20, blank: 30, success: 47.5 },
+            ]
+        }, {
+            id: 3,
+            name: '3D TYT Deneme 1',
+            date: '2026-06-28',
+            class: '11-A',
+            participants: 30,
+            examPdf: '3d_tyt_deneme_1.pdf',
+            karnePdf: '3d_tyt_deneme_1_karneler.pdf',
+            students: [
+                { name: 'Elif Yıldız', class: '11-A', net: 82.5, correct: 66, wrong: 14, blank: 40,
+                success: 68.8 },
+                { name: 'Caner Demir', class: '11-A', net: 55.0, correct: 44, wrong: 20, blank: 56,
+                success: 45.8 },
+            ]
+        }, {
+            id: 4,
+            name: 'TÖDER TYT Deneme 4',
+            date: '2026-06-18',
+            class: '12-A',
+            participants: 34,
+            examPdf: 'toder_tyt_deneme_4.pdf',
+            karnePdf: 'toder_tyt_deneme_4_karneler.pdf',
+            students: [
+                { name: 'Emre Şahin', class: '12-A', net: 58.5, correct: 47, wrong: 22, blank: 51,
+                success: 48.8 },
+                { name: 'Merve Özkan', class: '12-A', net: 44.0, correct: 36, wrong: 18, blank: 26,
+                success: 55.0 },
+            ]
+        }, {
+            id: 5,
+            name: 'ÖZDEBİR AYT Deneme 1',
+            date: '2026-06-10',
+            class: '11-B',
+            participants: 26,
+            examPdf: 'ozdebir_ayt_deneme_1.pdf',
+            karnePdf: 'ozdebir_ayt_deneme_1_karneler.pdf',
+            students: [
+                { name: 'Burak Aktaş', class: '11-B', net: 32.5, correct: 26, wrong: 22, blank: 32,
+                success: 40.6 },
+            ]
+        }, ];
+
+        let filteredData = [...examData];
+        let currentPage = 1;
+        const perPage = 4;
+        let currentKarneStudents = [];
+        let nextId = 6;
+        let editingId = null;
+
+        // ===== ORTALAMA NET HESAPLA =====
+        function calculateAvgNet(students) {
+            if (!students || students.length === 0) return 0;
+            const total = students.reduce((sum, s) => sum + s.net, 0);
+            return Math.round((total / students.length) * 10) / 10;
+        }
+
+        // ===== DOSYA ADI GÖSTER =====
+        function updateFileName(input, labelId) {
+            const label = document.getElementById(labelId);
+            if (input.files && input.files[0]) {
+                label.textContent = input.files[0].name;
+            } else {
+                label.textContent = 'Dosya seçilmedi';
+            }
+        }
+
+        // ===== YENİ DENEME MODAL =====
+        function openNewExamModal() {
+            editingId = null;
+            document.getElementById('modalTitle').textContent = 'Yeni Deneme Ekle';
+            document.getElementById('submitBtn').textContent = 'Denemeyi Ekle';
+            document.getElementById('editExamId').value = '';
+            document.getElementById('newExamForm').reset();
+            document.getElementById('examDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('examPdfName').textContent = 'Dosya seçilmedi';
+            document.getElementById('karnePdfName').textContent = 'Dosya seçilmedi';
+            document.getElementById('examPdfInput').value = '';
+            document.getElementById('karnePdfInput').value = '';
+            document.getElementById('newExamModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function openEditExamModal(id) {
+            const exam = examData.find(e => e.id === id);
+            if (!exam) return;
+
+            editingId = id;
+            document.getElementById('modalTitle').textContent = 'Deneme Düzenle';
+            document.getElementById('submitBtn').textContent = 'Güncelle';
+            document.getElementById('editExamId').value = id;
+            document.getElementById('examName').value = exam.name;
+            document.getElementById('examDate').value = exam.date;
+            document.getElementById('examClass').value = exam.class;
+            document.getElementById('examParticipants').value = exam.participants;
+            document.getElementById('examPdfName').textContent = exam.examPdf || 'Dosya seçilmedi';
+            document.getElementById('karnePdfName').textContent = exam.karnePdf || 'Dosya seçilmedi';
+            document.getElementById('examPdfInput').value = '';
+            document.getElementById('karnePdfInput').value = '';
+            document.getElementById('newExamModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeNewExamModal() {
+            document.getElementById('newExamModal').classList.add('hidden');
+            editingId = null;
+        }
+
+        // ===== DENEME KAYDET / GÜNCELLE =====
+        document.getElementById('newExamForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('examName').value.trim();
+            const date = document.getElementById('examDate').value;
+            const cls = document.getElementById('examClass').value;
+            const participants = parseInt(document.getElementById('examParticipants').value) || 0;
+
+            const examPdfFile = document.getElementById('examPdfInput').files[0];
+            const karnePdfFile = document.getElementById('karnePdfInput').files[0];
+            const examPdfName = examPdfFile ? examPdfFile.name : document.getElementById('examPdfName').textContent;
+            const karnePdfName = karnePdfFile ? karnePdfFile.name : document.getElementById('karnePdfName')
+            .textContent;
+
+            if (!name || !date || !cls) {
+                alert('Lütfen tüm zorunlu alanları doldurun.');
+                return;
+            }
+
+            const editId = parseInt(document.getElementById('editExamId').value);
+
+            if (editId) {
+                const index = examData.findIndex(e => e.id === editId);
+                if (index !== -1) {
+                    examData[index] = {
+                        ...examData[index],
+                        name: name,
+                        date: date,
+                        class: cls,
+                        participants: participants,
+                        examPdf: examPdfName !== 'Dosya seçilmedi' ? examPdfName : examData[index].examPdf,
+                        karnePdf: karnePdfName !== 'Dosya seçilmedi' ? karnePdfName : examData[index].karnePdf,
+                    };
+                    // Ortalama net otomatik güncellenir (students değişmediği için aynı kalır)
+                    showToast(`"${name}" denemesi güncellendi ✓`);
+                }
+            } else {
+                const newExam = {
+                    id: nextId++,
+                    name: name,
+                    date: date,
+                    class: cls,
+                    participants: participants,
+                    examPdf: examPdfName !== 'Dosya seçilmedi' ? examPdfName : null,
+                    karnePdf: karnePdfName !== 'Dosya seçilmedi' ? karnePdfName : null,
+                    students: []
+                };
+                examData.push(newExam);
+                showToast(`"${name}" denemesi eklendi ✓`);
+            }
+
+            filteredData = [...examData];
+            renderTable();
+            closeNewExamModal();
+        });
+
+        // ===== FİLTRELEME =====
+        function applyFilters() {
+            const search = document.getElementById('searchInput').value.toLowerCase().trim();
+            const cls = document.getElementById('filterClass').value;
+            const dateStart = document.getElementById('filterDateStart').value;
+            const dateEnd = document.getElementById('filterDateEnd').value;
+
+            filteredData = examData.filter(exam => {
+                let match = true;
+                if (search && !exam.name.toLowerCase().includes(search)) match = false;
+                if (cls && exam.class !== cls) match = false;
+                if (dateStart && exam.date < dateStart) match = false;
+                if (dateEnd && exam.date > dateEnd) match = false;
+                return match;
+            });
+            currentPage = 1;
+            renderTable();
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('filterClass').value = '';
+            document.getElementById('filterDateStart').value = '';
+            document.getElementById('filterDateEnd').value = '';
+            filteredData = [...examData];
+            currentPage = 1;
+            renderTable();
+        }
+
+        // ===== RENDER TABLO =====
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            const total = filteredData.length;
+            document.getElementById('totalCount').textContent = total;
+
+            const totalPages = Math.ceil(total / perPage) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+            document.getElementById('currentPage').textContent = currentPage;
+
+            const start = (currentPage - 1) * perPage;
+            const end = Math.min(start + perPage, total);
+            const pageData = filteredData.slice(start, end);
+
+            tbody.innerHTML = '';
+            if (pageData.length === 0) {
+                tbody.innerHTML =
+                    `<tr><td colspan="6" class="p-4 text-center text-slate-500">Hiç deneme bulunamadı.</td></tr>`;
+                return;
+            }
+
+            pageData.forEach(exam => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover-row transition-colors';
+                const formattedDate = new Date(exam.date).toLocaleDateString('tr-TR');
+                const avgNet = calculateAvgNet(exam.students);
+
+                tr.innerHTML = `
+                        <td class="p-3 font-semibold text-slate-900">${exam.name}</td>
+                        <td class="p-3 font-mono text-slate-600">${formattedDate}</td>
+                        <td class="p-3 font-mono text-slate-600">${exam.class}</td>
+                        <td class="p-3 font-mono text-slate-700">${exam.participants}</td>
+                        <td class="p-3 font-mono font-bold text-slate-900">${avgNet}</td>
+                        <td class="p-3 text-right">
+                            <button onclick="openKarneModal(${exam.id})" class="text-slate-600 hover:text-slate-900 text-[11px] font-medium mr-2">Karneleri Gör</button>
+                            <button onclick="downloadExam(${exam.id})" class="text-blue-600 hover:text-blue-800 text-[11px] font-medium mr-2">Denemeyi İndir</button>
+                            <button onclick="openEditExamModal(${exam.id})" class="text-slate-600 hover:text-slate-900 text-[11px] font-medium mr-2">Düzenle</button>
+                            <button onclick="deleteExam(${exam.id})" class="text-red-600 hover:text-red-800 text-[11px] font-medium">Sil</button>
+                        </td>
+                    `;
+                tbody.appendChild(tr);
+            });
+            lucide.createIcons();
+        }
+
+        // ===== SAYFALAMA =====
+        function prevPage() {
+            if (currentPage > 1) { currentPage--;
+                renderTable(); }
+        }
+
+        function nextPage() {
+            const totalPages = Math.ceil(filteredData.length / perPage);
+            if (currentPage < totalPages) { currentPage++;
+                renderTable(); }
+        }
+
+        // ===== DENEME İNDİR =====
+        function downloadExam(examId) {
+            const exam = examData.find(e => e.id === examId);
+            if (!exam) return;
+            if (exam.examPdf) {
+                alert(`"${exam.name}" denemesi indiriliyor...\nDosya: ${exam.examPdf}`);
+            } else {
+                alert(`"${exam.name}" denemesi için PDF dosyası bulunamadı.`);
+            }
+        }
+
+        // ===== KARNE MODAL =====
+        let currentExamId = null;
+
+        function openKarneModal(examId) {
+            const exam = examData.find(e => e.id === examId);
+            if (!exam) return;
+            currentExamId = examId;
+            currentKarneStudents = [...exam.students];
+
+            document.getElementById('modalTitle').textContent = exam.name + ' - Karneler';
+            document.getElementById('modalCount').textContent = exam.students.length + ' öğrenci';
+            document.getElementById('karneSearchInput').value = '';
+
+            renderKarneList(currentKarneStudents);
+            document.getElementById('karneModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function renderKarneList(students) {
+            const container = document.getElementById('karneListContainer');
+            container.innerHTML = '';
+            if (students.length === 0) {
+                container.innerHTML =
+                    '<p class="text-xs text-slate-400">Bu denemeye ait öğrenci kaydı yok veya arama sonucu eşleşmedi.</p>';
+                return;
+            }
+            students.forEach((s, index) => {
+                const div = document.createElement('div');
+                div.className = 'karne-item';
+                div.innerHTML = `
+                        <div class="row">
+                            <span class="label">${index+1}. ${s.name}</span>
+                            <span class="value">${s.class} · ${s.net} Net</span>
+                        </div>
+                        <div class="row">
+                            <span class="label">Doğru / Yanlış / Boş</span>
+                            <span class="value">${s.correct} / ${s.wrong} / ${s.blank}</span>
+                        </div>
+                        <div class="row">
+                            <span class="label">Başarı Oranı</span>
+                            <span class="value">%${s.success}</span>
+                        </div>
+                        <div class="row" style="border-bottom:none; padding-top:0.1rem;">
+                            <span></span>
+                            <button onclick="downloadPDF(${currentExamId}, ${index})" class="text-[10px] text-blue-600 hover:text-blue-800 underline">PDF İndir</button>
+                        </div>
+                    `;
+                container.appendChild(div);
+            });
+        }
+
+        // ===== KARNE ARAMA =====
+        function filterKarneStudents() {
+            const query = document.getElementById('karneSearchInput').value.toLowerCase().trim();
+            const exam = examData.find(e => e.id === currentExamId);
+            if (!exam) return;
+            if (!query) {
+                renderKarneList(exam.students);
+                return;
+            }
+            const filtered = exam.students.filter(s => s.name.toLowerCase().includes(query));
+            renderKarneList(filtered);
+        }
+
+        // ===== PDF İNDİR (KARNE) =====
+        function downloadPDF(examId, studentIndex) {
+            const exam = examData.find(e => e.id === examId);
+            if (!exam) return;
+            const student = exam.students[studentIndex];
+            if (!student) return;
+
+            if (exam.karnePdf) {
+                alert(`${student.name} için karne indiriliyor...\nDeneme: ${exam.name}\nDosya: ${exam.karnePdf}`);
+            } else {
+                alert(`${student.name} için karne PDF dosyası bulunamadı.`);
+            }
+        }
+
+        // ===== DENEME SİL (DÜZELTİLDİ) =====
+        function deleteExam(id) {
+            const exam = examData.find(e => e.id === id);
+            if (!exam) {
+                showToast('Deneme bulunamadı.');
+                return;
+            }
+
+            if (!confirm(`"${exam.name}" denemesini ve tüm öğrenci kayıtlarını silmek istediğinize emin misiniz?`)) {
+                return;
+            }
+
+            const index = examData.findIndex(e => e.id === id);
+            if (index === -1) {
+                showToast('Deneme bulunamadı.');
+                return;
+            }
+
+            examData.splice(index, 1);
+            filteredData = [...examData];
+            renderTable();
+            showToast(`"${exam.name}" denemesi silindi.`);
+        }
+
+        // ===== TOAST =====
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2500);
+        }
+
+        // ===== MODAL ARKA PLAN KAPATMA =====
+        document.getElementById('newExamModal').addEventListener('click', function(e) {
+            if (e.target === this) closeNewExamModal();
+        });
+        document.getElementById('karneModal').addEventListener('click', function(e) {
+            if (e.target === this) closeKarneModal();
+        });
+
+        function closeKarneModal() {
+            document.getElementById('karneModal').classList.add('hidden');
+            currentExamId = null;
+            currentKarneStudents = [];
+        }
+
+        // ===== BAŞLAT =====
+        renderTable();
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeNewExamModal();
+                closeKarneModal();
+            }
+        });
+    </script>
+
+</body>
+</html>

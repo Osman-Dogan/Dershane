@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dershane — Ayarlar</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { brand: { DEFAULT: '#0f172a' } },
+                    borderRadius: { DEFAULT: '0px', 'none': '0px' }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { box-shadow: none !important; border-radius: 0px !important; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f8fafc; }
+        .form-input { width: 100%; padding: 0.5rem; border: 1px solid #e2e8f0; background-color: white; font-size: 0.75rem; transition: border-color 0.15s; }
+        .form-input:focus { outline: none; border-color: #0f172a; }
+        .form-label { display: block; font-size: 0.7rem; font-weight: 600; color: #475569; margin-bottom: 0.25rem; text-transform: uppercase; letter-spacing: 0.025em; }
+        .plan-card { border-left: 4px solid #0f172a; }
+        .status-badge { font-size: 0.6rem; font-weight: 600; padding: 0.15rem 0.6rem; border: 1px solid; text-transform: uppercase; }
+        .status-paid { background: #f0fdf4; color: #16a34a; border-color: #bbf7d0; }
+        .status-pending { background: #fffbeb; color: #d97706; border-color: #fde68a; }
+        .invoice-item { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #f1f5f9; font-size: 0.75rem; }
+        .invoice-item:last-child { border-bottom: none; }
+        .modal-overlay { background: rgba(15, 23, 42, 0.5); }
+        .hover-row:hover { background: #f8fafc; }
+        .period-row { display: flex; align-items: center; gap: 0.5rem; }
+        .period-row .period-label { min-width: 70px; font-weight: 600; color: #0f172a; font-size: 0.7rem; }
+        .period-row input[type="time"] { width: 90px; padding: 0.3rem; border: 1px solid #e2e8f0; font-size: 0.7rem; background: white; }
+        .period-row input[type="time"]:focus { outline: none; border-color: #0f172a; }
+        .period-row .to-text { color: #94a3b8; font-size: 0.7rem; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-slate-50 text-slate-900">
+
+    <!-- ===== SOL SIDEBAR ===== -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between select-none shrink-0">
+        <div class="space-y-4">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-black text-slate-900 tracking-wider" id="headerSchoolName">Dershane</span>
+                        <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Rehberlik & Takip Sistemi</p>
+                </div>
+            </div>
+
+            <div class="px-3">
+                <button onclick="alert('Arama çubuğu açıldı (Ctrl+K)')" class="w-full flex items-center justify-between px-2.5 py-1.5 bg-slate-50 border border-slate-300 text-xs text-slate-600 hover:bg-slate-100 transition-colors">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        <span>Hızlı Arama...</span>
+                    </span>
+                    <span class="bg-white border border-slate-200 text-[10px] px-1 text-slate-500">Ctrl K</span>
+                </button>
+            </div>
+
+            <nav class="px-2 space-y-0.5 text-xs font-medium">
+                <a href="#" onclick="alert('Genel Bakış açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Genel Bakış</span>
+                </a>
+                <a href="#" onclick="alert('Denemeler açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    <span>Denemeler</span>
+                </a>
+                <a href="#" onclick="alert('Ödev Yönetimi açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="check-square" class="w-4 h-4"></i>
+                    <span>Ödev Yönetimi</span>
+                </a>
+                <a href="#" onclick="alert('Sınıflar açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Sınıflar</span>
+                </a>
+                <a href="#" class="flex items-center gap-2.5 px-3 py-2 bg-slate-900 text-white font-bold">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Ayarlar</span>
+                </a>
+            </nav>
+        </div>
+
+        <div class="p-3 border-t border-slate-200 space-y-3 bg-slate-50/50">
+            <div class="p-2.5 bg-white border border-slate-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono text-slate-500 uppercase">Abonelik Planı</span>
+                    <span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1 font-mono font-bold">Pro</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-mono text-[11px] mb-1">
+                        <span class="text-slate-700 font-bold">42 / 100</span>
+                        <span class="text-slate-500">Öğrenci Kayıtlı</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
+                        <div class="bg-slate-900 h-full" style="width: 42%;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-1">
+                <div class="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-xs">ÖA</div>
+                <div class="flex-1 overflow-hidden">
+                    <div class="text-xs font-bold text-slate-900 truncate">Öğr. Ahmet</div>
+                    <div class="text-[10px] text-slate-500 truncate">Rehberlik</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== ANA İÇERİK ===== -->
+    <main class="flex-1 overflow-y-auto p-6 space-y-6">
+
+        <!-- Başlık -->
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+            <div>
+                <h1 class="text-lg font-bold text-slate-900 uppercase tracking-wider">Ayarlar</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Kurum bilgilerini, öğretmenleri ve abonelik ayarlarını yönetin.</p>
+            </div>
+        </div>
+
+        <!-- İçerik Grid -->
+        <div class="grid grid-cols-2 gap-6">
+
+            <!-- SOL KOLON -->
+            <div class="space-y-6">
+
+                <!-- Kurum Bilgileri (Sadece Kurum Adı + Kaydet) -->
+                <div class="bg-white border border-slate-200 p-4 space-y-4">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">Kurum Bilgileri</h2>
+                    <div>
+                        <label class="form-label">Kurum Adı</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="schoolNameInput" class="form-input flex-1" value="Özel Dershane Anadolu Lisesi" />
+                            <button onclick="saveSchoolName()" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium whitespace-nowrap">
+                                <i data-lucide="save" class="w-3.5 h-3.5 inline mr-1"></i>
+                                Kaydet
+                            </button>
+                        </div>
+                        <p class="text-[10px] text-slate-400 mt-1">Bu isim sol üstte ve başlıklarda görünür.</p>
+                    </div>
+                </div>
+
+                <!-- ÖĞRETMEN YÖNETİMİ -->
+                <div class="bg-white border border-slate-200 p-4 space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="users" class="w-4 h-4 text-slate-700"></i>
+                            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900">Öğretmen Yönetimi</h2>
+                        </div>
+                        <button onclick="openAddTeacherModal()" class="flex items-center gap-1 text-xs text-slate-600 hover:text-slate-900">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Öğretmen Ekle</span>
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 border-y border-slate-200 font-mono text-slate-500 uppercase">
+                                    <th class="p-2">AD SOYAD</th>
+                                    <th class="p-2">BRANŞ</th>
+                                    <th class="p-2">TELEFON</th>
+                                    <th class="p-2">E-POSTA</th>
+                                    <th class="p-2 text-right">İŞLEM</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100" id="teacherTableBody">
+                                <!-- JS ile doldurulacak -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-[10px] text-slate-400">Toplam <span id="teacherCount">0</span> öğretmen</div>
+                </div>
+
+                <!-- ===== YENİ: DERS SAATLERİ AYARLARI ===== -->
+                <div class="bg-white border border-slate-200 p-4 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="clock" class="w-4 h-4 text-slate-700"></i>
+                            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900">Ders Saatleri</h2>
+                        </div>
+                        <button onclick="saveLessonHours()" class="flex items-center gap-1 text-xs text-slate-600 hover:text-slate-900">
+                            <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                            <span>Kaydet</span>
+                        </button>
+                    </div>
+                    <p class="text-[10px] text-slate-400 -mt-1">Haftalık ders programında kullanılacak saat aralıklarını ayarlayın.</p>
+
+                    <div id="lessonHoursContainer" class="space-y-2">
+                        <!-- JS ile doldurulacak -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- SAĞ KOLON -->
+            <div class="space-y-6">
+
+                <!-- Mevcut Plan -->
+                <div class="bg-white border border-slate-200 p-4 space-y-3 plan-card">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-900">Mevcut Plan</span>
+                            <span class="ml-2 bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1.5 py-0.5 font-mono font-bold">Pro</span>
+                        </div>
+                        <span class="text-xs font-mono text-slate-500">Aylık</span>
+                    </div>
+                    <div>
+                        <span class="text-2xl font-bold font-mono text-slate-900">₺ 699</span>
+                        <span class="text-xs text-slate-500"> / ay</span>
+                    </div>
+                    <div class="text-xs text-slate-600 space-y-0.5">
+                        <p>✓ 100 öğrenci kontenjanı</p>
+                        <p>✓ Tüm modüller (Deneme, Ödev, Sınıf)</p>
+                        <p>✓ Rehberlik raporları</p>
+                        <p>✓ 7/24 destek</p>
+                    </div>
+                    <button onclick="openContactModal()" class="w-full py-2 bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 mt-2 flex items-center justify-center gap-1.5">
+                        <i data-lucide="phone" class="w-3.5 h-3.5"></i>
+                        <span>İletişime Geç</span>
+                    </button>
+                </div>
+
+                <!-- Kullanım İstatistikleri -->
+                <div class="bg-white border border-slate-200 p-4 space-y-3">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">Kullanım İstatistikleri</h2>
+                    <div>
+                        <div class="flex justify-between text-xs mb-0.5">
+                            <span class="text-slate-500">Kullanılan Kontenjan</span>
+                            <span class="font-mono font-bold text-slate-900">42 / 100</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
+                            <div class="bg-slate-900 h-full" style="width: 42%;"></div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div class="bg-slate-50 p-2 border border-slate-200 text-center">
+                            <span class="block text-slate-500">Deneme</span>
+                            <span class="font-bold font-mono text-slate-900">124</span>
+                        </div>
+                        <div class="bg-slate-50 p-2 border border-slate-200 text-center">
+                            <span class="block text-slate-500">Ödev</span>
+                            <span class="font-bold font-mono text-slate-900">342</span>
+                        </div>
+                        <div class="bg-slate-50 p-2 border border-slate-200 text-center">
+                            <span class="block text-slate-500">Öğrenci</span>
+                            <span class="font-bold font-mono text-slate-900">42</span>
+                        </div>
+                        <div class="bg-slate-50 p-2 border border-slate-200 text-center">
+                            <span class="block text-slate-500">Rehberlik</span>
+                            <span class="font-bold font-mono text-slate-900">21</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fatura Geçmişi -->
+                <div class="bg-white border border-slate-200 p-4 space-y-3">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">Fatura Geçmişi</h2>
+                    <div class="space-y-0.5">
+                        <div class="invoice-item">
+                            <span>Haziran 2026</span>
+                            <span class="font-mono">₺ 699</span>
+                            <span class="status-badge status-paid">Ödendi</span>
+                        </div>
+                        <div class="invoice-item">
+                            <span>Mayıs 2026</span>
+                            <span class="font-mono">₺ 699</span>
+                            <span class="status-badge status-paid">Ödendi</span>
+                        </div>
+                        <div class="invoice-item">
+                            <span>Nisan 2026</span>
+                            <span class="font-mono">₺ 699</span>
+                            <span class="status-badge status-paid">Ödendi</span>
+                        </div>
+                        <div class="invoice-item">
+                            <span>Mart 2026</span>
+                            <span class="font-mono">₺ 699</span>
+                            <span class="status-badge status-paid">Ödendi</span>
+                        </div>
+                        <div class="invoice-item">
+                            <span>Şubat 2026</span>
+                            <span class="font-mono">₺ 699</span>
+                            <span class="status-badge status-pending">Bekliyor</span>
+                        </div>
+                    </div>
+                    <button onclick="alert('Tüm faturalar indiriliyor')" class="text-xs text-slate-600 hover:text-slate-900 flex items-center gap-1">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Tüm Faturaları İndir</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ===== İLETİŞİM MODAL ===== -->
+    <div id="contactModal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4">
+        <div class="bg-white border-2 border-slate-900 w-full max-w-md p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="phone" class="w-5 h-5 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">İletişime Geç</h3>
+                </div>
+                <button onclick="closeContactModal()" class="text-slate-400 hover:text-slate-900 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="text-xs space-y-3">
+                <p class="text-slate-500">Plan yükseltme veya özel teklifler için bizimle iletişime geçin.</p>
+                <div class="bg-slate-50 border border-slate-200 p-3 space-y-2">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="phone" class="w-4 h-4 text-slate-600"></i>
+                        <span id="contactPhone" class="text-slate-700">+90 312 555 44 33</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="mail" class="w-4 h-4 text-slate-600"></i>
+                        <span id="contactEmail" class="text-slate-700">info@dershane.com.tr</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="map-pin" class="w-4 h-4 text-slate-600"></i>
+                        <span id="contactAddress" class="text-slate-700">Çankaya / Ankara, Türkiye</span>
+                    </div>
+                </div>
+                <p class="text-[10px] text-slate-400">Bu bilgiler admin panelinden güncellenebilir.</p>
+            </div>
+
+            <div class="pt-2 flex justify-end border-t border-slate-100">
+                <button onclick="closeContactModal()" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium">Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ÖĞRETMEN EKLE MODAL ===== -->
+    <div id="addTeacherModal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4">
+        <div class="bg-white border-2 border-slate-900 w-full max-w-md p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="user-plus" class="w-5 h-5 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Öğretmen Ekle</h3>
+                </div>
+                <button onclick="closeAddTeacherModal()" class="text-slate-400 hover:text-slate-900 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="teacherForm" onsubmit="addTeacher(event)" class="space-y-3 text-xs">
+                <div>
+                    <label class="form-label">Ad Soyad *</label>
+                    <input type="text" id="teacherName" required placeholder="Örn: Mustafa Hoca" class="form-input" />
+                </div>
+                <div>
+                    <label class="form-label">Branş *</label>
+                    <input type="text" id="teacherBranch" required placeholder="Örn: Matematik" class="form-input" />
+                </div>
+                <div>
+                    <label class="form-label">Telefon *</label>
+                    <input type="text" id="teacherPhone" required placeholder="Örn: 0532 123 45 67" class="form-input" />
+                </div>
+                <div>
+                    <label class="form-label">E-posta</label>
+                    <input type="email" id="teacherEmail" placeholder="ornek@dershane.com" class="form-input" />
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeAddTeacherModal()" class="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
+                    <button type="submit" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // ===== DERS SAATLERİ (Varsayılan) =====
+        let lessonHours = [
+            { id: 1, label: '1. Ders', start: '08:30', end: '09:20' },
+            { id: 2, label: '2. Ders', start: '09:30', end: '10:20' },
+            { id: 3, label: '3. Ders', start: '10:30', end: '11:20' },
+            { id: 4, label: '4. Ders', start: '11:30', end: '12:20' },
+            { id: 5, label: '5. Ders', start: '13:30', end: '14:20' },
+            { id: 6, label: '6. Ders', start: '14:30', end: '15:20' },
+            { id: 7, label: '7. Ders', start: '15:30', end: '16:20' }
+        ];
+
+        // ===== DERS SAATLERİNİ RENDER ET =====
+        function renderLessonHours() {
+            const container = document.getElementById('lessonHoursContainer');
+            container.innerHTML = '';
+            lessonHours.forEach((p, index) => {
+                const row = document.createElement('div');
+                row.className = 'period-row flex items-center gap-2 p-1 border-b border-slate-100 last:border-0';
+                row.innerHTML = `
+                    <span class="period-label text-xs font-medium text-slate-700">${p.label}</span>
+                    <input type="time" id="period_start_${index}" value="${p.start}" class="form-input" style="width:90px; padding:0.25rem 0.3rem; font-size:0.7rem;" />
+                    <span class="to-text text-xs text-slate-400">-</span>
+                    <input type="time" id="period_end_${index}" value="${p.end}" class="form-input" style="width:90px; padding:0.25rem 0.3rem; font-size:0.7rem;" />
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        // ===== DERS SAATLERİNİ KAYDET =====
+        function saveLessonHours() {
+            const newHours = [];
+            lessonHours.forEach((p, index) => {
+                const start = document.getElementById(`period_start_${index}`).value;
+                const end = document.getElementById(`period_end_${index}`).value;
+                if (start && end) {
+                    newHours.push({ ...p, start, end });
+                } else {
+                    alert(`${p.label} için başlangıç ve bitiş saatlerini giriniz.`);
+                    return;
+                }
+            });
+            lessonHours = newHours;
+            // Burada API'ye kaydetme işlemi yapılabilir.
+            showToast('Ders saatleri kaydedildi ✓');
+        }
+
+        // ===== KURUM ADI =====
+        const schoolNameInput = document.getElementById('schoolNameInput');
+        const headerSchoolName = document.getElementById('headerSchoolName');
+
+        schoolNameInput.addEventListener('input', function() {
+            headerSchoolName.textContent = this.value || 'Dershane';
+        });
+
+        function saveSchoolName() {
+            const name = schoolNameInput.value.trim() || 'Dershane';
+            headerSchoolName.textContent = name;
+            showToast('Kurum adı kaydedildi ✓');
+        }
+
+        // ===== İLETİŞİM BİLGİLERİ =====
+        let contactInfo = {
+            phone: '+90 312 555 44 33',
+            email: 'info@dershane.com.tr',
+            address: 'Çankaya / Ankara, Türkiye'
+        };
+
+        function openContactModal() {
+            document.getElementById('contactPhone').textContent = contactInfo.phone;
+            document.getElementById('contactEmail').textContent = contactInfo.email;
+            document.getElementById('contactAddress').textContent = contactInfo.address;
+            document.getElementById('contactModal').classList.remove('hidden');
+        }
+
+        function closeContactModal() {
+            document.getElementById('contactModal').classList.add('hidden');
+        }
+
+        // ===== ÖĞRETMEN YÖNETİMİ =====
+        let teachers = [
+            { id: 1, name: 'Mustafa Hoca', branch: 'Matematik', phone: '0532 111 22 33', email: 'mustafa@dershane.com' },
+            { id: 2, name: 'Ayşe Hoca', branch: 'Fizik', phone: '0533 222 33 44', email: 'ayse@dershane.com' },
+            { id: 3, name: 'Ali Hoca', branch: 'Kimya', phone: '0534 333 44 55', email: 'ali@dershane.com' },
+        ];
+        let teacherIdCounter = 4;
+
+        function renderTeachers() {
+            const tbody = document.getElementById('teacherTableBody');
+            tbody.innerHTML = '';
+            teachers.forEach(t => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover-row transition-colors';
+                tr.innerHTML = `
+                    <td class="p-2 font-medium text-slate-900">${t.name}</td>
+                    <td class="p-2 text-slate-600">${t.branch}</td>
+                    <td class="p-2 text-slate-600 font-mono">${t.phone}</td>
+                    <td class="p-2 text-slate-600">${t.email || '-'}</td>
+                    <td class="p-2 text-right">
+                        <button onclick="deleteTeacher(${t.id})" class="text-red-600 hover:text-red-800 text-[11px] font-medium">Sil</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            document.getElementById('teacherCount').textContent = teachers.length;
+        }
+
+        function openAddTeacherModal() {
+            document.getElementById('addTeacherModal').classList.remove('hidden');
+            document.getElementById('teacherForm').reset();
+        }
+
+        function closeAddTeacherModal() {
+            document.getElementById('addTeacherModal').classList.add('hidden');
+        }
+
+        function addTeacher(e) {
+            e.preventDefault();
+            const name = document.getElementById('teacherName').value.trim();
+            const branch = document.getElementById('teacherBranch').value.trim();
+            const phone = document.getElementById('teacherPhone').value.trim();
+            const email = document.getElementById('teacherEmail').value.trim();
+
+            if (!name || !branch || !phone) {
+                alert('Lütfen tüm zorunlu alanları doldurun.');
+                return;
+            }
+
+            teachers.push({
+                id: teacherIdCounter++,
+                name,
+                branch,
+                phone,
+                email: email || '-'
+            });
+
+            closeAddTeacherModal();
+            renderTeachers();
+            showToast('Öğretmen eklendi ✓');
+        }
+
+        function deleteTeacher(id) {
+            if (!confirm('Bu öğretmeni silmek istediğinize emin misiniz?')) return;
+            teachers = teachers.filter(t => t.id !== id);
+            renderTeachers();
+            showToast('Öğretmen silindi.');
+        }
+
+        // ===== TOAST =====
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2500);
+        }
+
+        // ===== MODAL ARKA PLAN KAPATMA =====
+        document.getElementById('contactModal').addEventListener('click', function(e) {
+            if (e.target === this) closeContactModal();
+        });
+        document.getElementById('addTeacherModal').addEventListener('click', function(e) {
+            if (e.target === this) closeAddTeacherModal();
+        });
+
+        // ===== İLK YÜKLEME =====
+        renderTeachers();
+        renderLessonHours();
+    </script>
+
+</body>
+</html>

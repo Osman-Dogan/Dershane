@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Öğrenci Sınav Karnesi</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Helvetica', 'Arial', sans-serif;
+            background: #f8fafc;
+            display: flex;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        /* ===== KARNE KARTI ===== */
+        .karne {
+            width: 794px;
+            /* A4 genişliği */
+            min-height: 1123px;
+            /* A4 yüksekliği */
+            background: white;
+            border: 1px solid #e2e8f0;
+            padding: 2.5rem 2.8rem;
+            position: relative;
+        }
+
+        /* ===== BAŞLIK ===== */
+        .karne-header {
+            border-bottom: 3px solid #0f172a;
+            padding-bottom: 1.2rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+        .karne-header .school-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #0f172a;
+            letter-spacing: 1px;
+        }
+        .karne-header .school-name span {
+            font-weight: 400;
+            color: #94a3b8;
+            font-size: 0.7rem;
+            display: block;
+            letter-spacing: 0;
+        }
+        .karne-header .doc-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #0f172a;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border: 2px solid #0f172a;
+            padding: 0.3rem 1.2rem;
+        }
+        .karne-header .doc-title small {
+            font-weight: 400;
+            color: #64748b;
+            font-size: 0.6rem;
+            letter-spacing: 0;
+        }
+
+        /* ===== ÖĞRENCİ BİLGİLERİ ===== */
+        .student-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.3rem 2rem;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 0.8rem 1.2rem;
+            margin-bottom: 1.8rem;
+            font-size: 0.8rem;
+        }
+        .student-info .label {
+            color: #94a3b8;
+            font-weight: 600;
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .student-info .value {
+            color: #0f172a;
+            font-weight: 600;
+        }
+
+        /* ===== SINAV ÖZETİ ===== */
+        .exam-summary {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.5rem;
+            margin-bottom: 1.8rem;
+            border: 1px solid #e2e8f0;
+            background: white;
+        }
+        .exam-summary .item {
+            padding: 0.6rem 0.4rem;
+            text-align: center;
+            border-right: 1px solid #f1f5f9;
+        }
+        .exam-summary .item:last-child {
+            border-right: none;
+            background: #0f172a;
+            color: white;
+        }
+        .exam-summary .item .label {
+            font-size: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #94a3b8;
+        }
+        .exam-summary .item .score {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .exam-summary .item:last-child .label {
+            color: rgba(255, 255, 255, 0.6);
+        }
+        .exam-summary .item:last-child .score {
+            color: white;
+        }
+
+        /* ===== DERS BAZLI KARNE ===== */
+        .section-title {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #0f172a;
+            border-bottom: 2px solid #0f172a;
+            padding-bottom: 0.4rem;
+            margin-bottom: 1rem;
+        }
+
+        .ders-karne {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.2rem;
+            margin-bottom: 1.8rem;
+        }
+
+        .ders-item {
+            border-left: 3px solid #0f172a;
+            padding-left: 0.8rem;
+            padding-bottom: 0.3rem;
+        }
+        .ders-item .ders-adi {
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: #0f172a;
+        }
+        .ders-item .ders-adi .basari {
+            font-weight: 400;
+            font-size: 0.65rem;
+            color: #94a3b8;
+            margin-left: 0.4rem;
+        }
+        .ders-item .konu-listesi {
+            margin-top: 0.3rem;
+            font-size: 0.7rem;
+            color: #475569;
+        }
+        .ders-item .konu-listesi .konu {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.15rem 0;
+            border-bottom: 1px dashed #f1f5f9;
+        }
+        .ders-item .konu-listesi .konu:last-child {
+            border-bottom: none;
+        }
+        .ders-item .konu-listesi .konu .puan {
+            font-weight: 600;
+            font-size: 0.7rem;
+        }
+        .ders-item .konu-listesi .konu .puan.iyi {
+            color: #16a34a;
+        }
+        .ders-item .konu-listesi .konu .puan.orta {
+            color: #d97706;
+        }
+        .ders-item .konu-listesi .konu .puan.zayif {
+            color: #dc2626;
+        }
+
+        /* ===== ALT BİLGİ ===== */
+        .footer {
+            margin-top: 2rem;
+            border-top: 2px solid #e2e8f0;
+            padding-top: 1.2rem;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.65rem;
+            color: #94a3b8;
+        }
+        .footer .imza {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.2rem;
+        }
+        .footer .imza .cizgi {
+            width: 120px;
+            border-top: 1px solid #94a3b8;
+            margin-top: 0.8rem;
+        }
+        .footer .imza .label {
+            font-size: 0.55rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* ===== RENK ETİKETLERİ ===== */
+        .badge {
+            display: inline-block;
+            font-size: 0.5rem;
+            font-weight: 700;
+            padding: 0.05rem 0.5rem;
+            border: 1px solid;
+            text-transform: uppercase;
+        }
+        .badge.iyi {
+            background: #f0fdf4;
+            color: #16a34a;
+            border-color: #bbf7d0;
+        }
+        .badge.orta {
+            background: #fffbeb;
+            color: #d97706;
+            border-color: #fde68a;
+        }
+        .badge.zayif {
+            background: #fef2f2;
+            color: #dc2626;
+            border-color: #fecaca;
+        }
+
+        /* ===== TREND OKU ===== */
+        .trend-up {
+            color: #16a34a;
+            font-weight: 700;
+        }
+        .trend-down {
+            color: #dc2626;
+            font-weight: 700;
+        }
+
+        /* Yazdırma stilleri */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            .karne {
+                border: none;
+                padding: 2rem 2.5rem;
+                width: 100%;
+                min-height: auto;
+            }
+            .exam-summary .item:last-child {
+                background: #0f172a !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .badge.iyi,
+            .badge.orta,
+            .badge.zayif {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .student-info {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="karne" id="karne">
+
+        <!-- ===== HEADER ===== -->
+        <div class="karne-header">
+            <div class="school-name">
+                ÖZEL DERSHANE ANADOLU LİSESİ
+                <span>2025-2026 Eğitim Öğretim Yılı</span>
+            </div>
+            <div class="doc-title">
+                SINAV KARNESİ
+                <small>· Dönem 2</small>
+            </div>
+        </div>
+
+        <!-- ===== ÖĞRENCİ BİLGİLERİ ===== -->
+        <div class="student-info">
+            <div>
+                <span class="label">Ad Soyad</span>
+                <div class="value">Ahmet Yılmaz</div>
+            </div>
+            <div>
+                <span class="label">Sınıf / No</span>
+                <div class="value">12-A · #1042</div>
+            </div>
+            <div>
+                <span class="label">Okul Numarası</span>
+                <div class="value">1042</div>
+            </div>
+            <div>
+                <span class="label">Sınav Adı</span>
+                <div class="value">345 TYT Deneme 3</div>
+            </div>
+            <div>
+                <span class="label">Sınav Tarihi</span>
+                <div class="value">12 Temmuz 2026</div>
+            </div>
+            <div>
+                <span class="label">Sınıf Ortalaması</span>
+                <div class="value">58.4</div>
+            </div>
+        </div>
+
+        <!-- ===== SINAV ÖZETİ ===== -->
+        <div class="exam-summary">
+            <div class="item">
+                <div class="label">Türkçe</div>
+                <div class="score">32.5</div>
+            </div>
+            <div class="item">
+                <div class="label">Matematik</div>
+                <div class="score">28.0</div>
+            </div>
+            <div class="item">
+                <div class="label">Sosyal</div>
+                <div class="score">15.0</div>
+            </div>
+            <div class="item">
+                <div class="label">Fen</div>
+                <div class="score">13.7</div>
+            </div>
+            <div class="item">
+                <div class="label">Toplam</div>
+                <div class="score">89.2</div>
+                <div style="font-size:0.5rem; color:rgba(255,255,255,0.7); margin-top:0.1rem;">
+                    ▲ <span style="color:rgba(255,255,255,0.9);">+5.2</span> önceki denemeye göre
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== DERS BAZLI KARNE ===== -->
+        <div class="section-title">📊 Ders Bazlı Değerlendirme</div>
+
+        <div class="ders-karne">
+
+            <!-- Matematik -->
+            <div class="ders-item">
+                <div class="ders-adi">
+                    Matematik
+                    <span class="basari">%78 Başarı · 31.25 Net</span>
+                    <span class="badge iyi" style="margin-left:0.4rem;">İyi</span>
+                </div>
+                <div class="konu-listesi">
+                    <div class="konu">
+                        <span>Trigonometri 1</span>
+                        <span class="puan iyi">%85</span>
+                    </div>
+                    <div class="konu">
+                        <span>Trigonometri 2</span>
+                        <span class="puan zayif">%42</span>
+                    </div>
+                    <div class="konu">
+                        <span>Olasılık</span>
+                        <span class="puan orta">%58</span>
+                    </div>
+                    <div class="konu">
+                        <span>Fonksiyonlar</span>
+                        <span class="puan iyi">%72</span>
+                    </div>
+                </div>
+                <div style="margin-top:0.3rem; font-size:0.55rem; color:#94a3b8;">
+                    ⚠️ Kritik: Trigonometri 2 (%42), Olasılık (%58)
+                </div>
+            </div>
+
+            <!-- Fizik -->
+            <div class="ders-item">
+                <div class="ders-adi">
+                    Fizik
+                    <span class="basari">%42 Başarı · 5.75 Net</span>
+                    <span class="badge zayif" style="margin-left:0.4rem;">Zayıf</span>
+                </div>
+                <div class="konu-listesi">
+                    <div class="konu">
+                        <span>Elektrik Devreleri</span>
+                        <span class="puan orta">%55</span>
+                    </div>
+                    <div class="konu">
+                        <span>Elektromanyetik Dalgalar</span>
+                        <span class="puan zayif">%28</span>
+                    </div>
+                    <div class="konu">
+                        <span>Magnetizma</span>
+                        <span class="puan zayif">%38</span>
+                    </div>
+                    <div class="konu">
+                        <span>Optik</span>
+                        <span class="puan orta">%52</span>
+                    </div>
+                </div>
+                <div style="margin-top:0.3rem; font-size:0.55rem; color:#94a3b8;">
+                    ⚠️ Kritik: Elektromanyetik Dalgalar (%28), Magnetizma (%38)
+                </div>
+            </div>
+
+            <!-- Türkçe -->
+            <div class="ders-item">
+                <div class="ders-adi">
+                    Türkçe
+                    <span class="basari">%85 Başarı · 34.0 Net</span>
+                    <span class="badge iyi" style="margin-left:0.4rem;">İyi</span>
+                </div>
+                <div class="konu-listesi">
+                    <div class="konu">
+                        <span>Paragraf</span>
+                        <span class="puan iyi">%90</span>
+                    </div>
+                    <div class="konu">
+                        <span>Dil Bilgisi</span>
+                        <span class="puan iyi">%82</span>
+                    </div>
+                    <div class="konu">
+                        <span>Anlam Bilgisi</span>
+                        <span class="puan iyi">%78</span>
+                    </div>
+                </div>
+                <div style="margin-top:0.3rem; font-size:0.55rem; color:#94a3b8;">
+                    ✅ Güçlü alan, kritik konu yok.
+                </div>
+            </div>
+
+            <!-- Kimya -->
+            <div class="ders-item">
+                <div class="ders-adi">
+                    Kimya
+                    <span class="basari">%68 Başarı · 8.0 Net</span>
+                    <span class="badge orta" style="margin-left:0.4rem;">Orta</span>
+                </div>
+                <div class="konu-listesi">
+                    <div class="konu">
+                        <span>Kimyasal Tepkimeler</span>
+                        <span class="puan orta">%60</span>
+                    </div>
+                    <div class="konu">
+                        <span>Periyodik Tablo</span>
+                        <span class="puan iyi">%74</span>
+                    </div>
+                    <div class="konu">
+                        <span>Organik Kimya</span>
+                        <span class="puan zayif">%45</span>
+                    </div>
+                </div>
+                <div style="margin-top:0.3rem; font-size:0.55rem; color:#94a3b8;">
+                    ⚠️ Kritik: Organik Kimya (%45)
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ===== ÖZET DEĞERLENDİRME ===== -->
+        <div class="section-title" style="margin-top:0.5rem;">📝 Genel Değerlendirme</div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.2rem; font-size:0.75rem; color:#475569; margin-bottom:1.8rem;">
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:0.8rem 1rem;">
+                <div style="font-weight:700; color:#0f172a; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:0.3rem;">Güçlü Yönler</div>
+                <ul style="list-style:none; padding:0;">
+                    <li style="padding:0.15rem 0;">✓ Türkçe Paragraf (%90)</li>
+                    <li style="padding:0.15rem 0;">✓ Matematik Fonksiyonlar (%72)</li>
+                    <li style="padding:0.15rem 0;">✓ Kimya Periyodik Tablo (%74)</li>
+                </ul>
+            </div>
+            <div style="background:#fef2f2; border:1px solid #fecaca; padding:0.8rem 1rem;">
+                <div style="font-weight:700; color:#dc2626; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:0.3rem;">Geliştirilmesi Gerekenler</div>
+                <ul style="list-style:none; padding:0;">
+                    <li style="padding:0.15rem 0;">⚠ Fizik Elektromanyetik Dalgalar (%28)</li>
+                    <li style="padding:0.15rem 0;">⚠ Fizik Magnetizma (%38)</li>
+                    <li style="padding:0.15rem 0;">⚠ Matematik Trigonometri 2 (%42)</li>
+                    <li style="padding:0.15rem 0;">⚠ Kimya Organik Kimya (%45)</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- ===== FOOTER ===== -->
+        <div class="footer">
+            <div>
+                <div style="font-weight:600; color:#0f172a;">Dershane Rehberlik Birimi</div>
+                <div>© 2026 Özel Dershane Anadolu Lisesi</div>
+            </div>
+            <div class="imza">
+                <div class="label">Rehber Öğretmen</div>
+                <div class="cizgi"></div>
+                <div style="font-weight:600; color:#0f172a; font-size:0.75rem;">Öğr. Ahmet</div>
+            </div>
+            <div class="imza">
+                <div class="label">Okul Müdürü</div>
+                <div class="cizgi"></div>
+                <div style="font-weight:600; color:#0f172a; font-size:0.75rem;">Mehmet Demir</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // PDF çıktısı için yazdırma butonu (isteğe bağlı)
+        console.log('Karne hazır. Tarayıcıdan "Yazdır" → "PDF olarak kaydet" seçeneğini kullanabilirsiniz.');
+    </script>
+
+</body>
+</html>

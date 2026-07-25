@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dershane — Sınıflar</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { brand: { DEFAULT: '#0f172a' } },
+                    borderRadius: { DEFAULT: '0px', 'none': '0px' }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { box-shadow: none !important; border-radius: 0px !important; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f8fafc; }
+        .modal-overlay { background: rgba(15, 23, 42, 0.4); }
+        .scroll-area { max-height: 500px; overflow-y: auto; }
+        .scroll-area::-webkit-scrollbar { width: 4px; }
+        .scroll-area::-webkit-scrollbar-track { background: #f1f1f1; }
+        .scroll-area::-webkit-scrollbar-thumb { background: #cbd5e1; }
+        .class-card:hover { border-color: #0f172a; transform: translateY(-1px); transition: all 0.15s ease; }
+        .student-row:hover { background: #f8fafc; }
+        .page-transition { animation: fadeIn 0.2s ease; }
+        @keyframes fadeIn { from { opacity: 0.5; } to { opacity: 1; } }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-slate-50 text-slate-900">
+
+    <!-- ===== SOL SIDEBAR ===== -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between select-none shrink-0">
+        <div class="space-y-4">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-black text-slate-900 tracking-wider">Dershane</span>
+                        <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Rehberlik & Takip Sistemi</p>
+                </div>
+            </div>
+
+            <div class="px-3">
+                <button onclick="alert('Arama çubuğu açıldı (Ctrl+K)')" class="w-full flex items-center justify-between px-2.5 py-1.5 bg-slate-50 border border-slate-300 text-xs text-slate-600 hover:bg-slate-100 transition-colors">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        <span>Hızlı Arama...</span>
+                    </span>
+                    <span class="bg-white border border-slate-200 text-[10px] px-1 text-slate-500">Ctrl K</span>
+                </button>
+            </div>
+
+            <nav class="px-2 space-y-0.5 text-xs font-medium">
+                <a href="#" onclick="alert('Genel Bakış açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Genel Bakış</span>
+                </a>
+                <a href="#" onclick="alert('Denemeler açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    <span>Denemeler</span>
+                </a>
+                <a href="#" onclick="alert('Ödev Yönetimi açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="check-square" class="w-4 h-4"></i>
+                    <span>Ödev Yönetimi</span>
+                </a>
+                <a href="#" class="flex items-center gap-2.5 px-3 py-2 bg-slate-900 text-white font-bold">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Sınıflar</span>
+                </a>
+                <a href="#" onclick="alert('Ayarlar & Plan açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Ayarlar & Plan</span>
+                </a>
+            </nav>
+        </div>
+
+        <div class="p-3 border-t border-slate-200 space-y-3 bg-slate-50/50">
+            <div class="p-2.5 bg-white border border-slate-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono text-slate-500 uppercase">Abonelik Planı</span>
+                    <span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1 font-mono font-bold">Pro</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-mono text-[11px] mb-1">
+                        <span class="text-slate-700 font-bold">42 / 100</span>
+                        <span class="text-slate-500">Öğrenci Kayıtlı</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
+                        <div class="bg-slate-900 h-full" style="width: 42%;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-1">
+                <div class="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-xs">ÖA</div>
+                <div class="flex-1 overflow-hidden">
+                    <div class="text-xs font-bold text-slate-900 truncate">Öğr. Ahmet</div>
+                    <div class="text-[10px] text-slate-500 truncate">Rehberlik</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== ANA İÇERİK ===== -->
+    <main class="flex-1 overflow-y-auto p-6 space-y-6" id="mainContent">
+        <!-- İçerik dinamik -->
+    </main>
+
+    <!-- ===== YENİ SINIF EKLE MODAL ===== -->
+    <div id="createClassModal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4">
+        <div class="bg-white border-2 border-slate-900 w-full max-w-md p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="users" class="w-4 h-4 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Yeni Sınıf Ekle</h3>
+                </div>
+                <button onclick="closeCreateClassModal()" class="text-slate-400 hover:text-slate-900 p-1">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form id="classForm" onsubmit="addClass(event)" class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-slate-700 font-medium mb-1">Sınıf Adı *</label>
+                    <input type="text" id="className" required placeholder="Örn: 12-A veya 9-B" class="w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900" />
+                    <p class="text-[10px] text-slate-400 mt-1">Sınıf adını tam yazın (örnek: 10-A).</p>
+                </div>
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeCreateClassModal()" class="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
+                    <button type="submit" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Sınıfı Ekle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== YENİ ÖĞRENCİ EKLE MODAL ===== -->
+    <div id="createStudentModal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4">
+        <div class="bg-white border-2 border-slate-900 w-full max-w-lg p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="user-plus" class="w-4 h-4 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Yeni Öğrenci Ekle</h3>
+                </div>
+                <button onclick="closeCreateStudentModal()" class="text-slate-400 hover:text-slate-900 p-1">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form id="studentForm" onsubmit="addStudent(event)" class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-slate-700 font-medium mb-1">Ad Soyad *</label>
+                    <input type="text" id="studentName" required placeholder="Örn: Ahmet Yılmaz" class="w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900" />
+                </div>
+                <div>
+                    <label class="block text-slate-700 font-medium mb-1">Okul Numarası *</label>
+                    <input type="text" id="studentNo" required placeholder="Örn: 1042" class="w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900" />
+                </div>
+                <div>
+                    <label class="block text-slate-700 font-medium mb-1">TC Kimlik No *</label>
+                    <input type="text" id="studentTc" required placeholder="11 haneli TC" pattern="[0-9]{11}" maxlength="11" class="w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900" />
+                </div>
+                <div>
+                    <label class="block text-slate-700 font-medium mb-1">Telefon No *</label>
+                    <input type="text" id="studentTel" required placeholder="Örn: 0532 410 42 11" class="w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900" />
+                </div>
+                <div>
+                    <label class="block text-slate-700 font-medium mb-1">Veli Adı *</label>
+                    <input type="text" id="studentVeli" required placeholder="Örn: Mehmet Yılmaz (Baba)" class="w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900" />
+                </div>
+                <div>
+                    <label class="block text-slate-700 font-medium mb-1">Veli Telefonu *</label>
+                    <input type="text" id="studentVeliTel" required placeholder="Örn: 0532 111 22 33" class="w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900" />
+                </div>
+                <div>
+                    <label class="block text-slate-700 font-medium mb-1">E-posta</label>
+                    <input type="email" id="studentEmail" placeholder="örn: ahmet@gmail.com" class="w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900" />
+                </div>
+                <div>
+                    <label class="block text-slate-700 font-medium mb-1">Adres</label>
+                    <textarea id="studentAddress" rows="2" placeholder="Örn: Çankaya / Ankara" class="w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900 resize-none"></textarea>
+                </div>
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeCreateStudentModal()" class="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
+                    <button type="submit" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Öğrenciyi Ekle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // ===== VERİLER =====
+        let classes = [
+            { id: 1, name: '9-A' },
+            { id: 2, name: '9-B' },
+            { id: 3, name: '10-A' },
+            { id: 4, name: '10-B' },
+            { id: 5, name: '11-A' },
+            { id: 6, name: '11-B' },
+            { id: 7, name: '12-A' },
+            { id: 8, name: '12-B' }
+        ];
+
+        let students = [
+            { id: 1, name: 'Ahmet Yılmaz', classId: 7, schoolNo: '1042', tc: '12345678901', tel: '0532 410 42 11', veli: 'Mehmet Yılmaz (Baba)', veliTel: '0532 410 42 11', email: 'ahmet@gmail.com', address: 'Çankaya/Ankara' },
+            { id: 2, name: 'Ayşe Kaya', classId: 7, schoolNo: '1043', tc: '23456789012', tel: '0505 211 88 99', veli: 'Ayşe Kaya (Anne)', veliTel: '0505 211 88 99', email: 'ayse@gmail.com', address: 'Keçiören/Ankara' },
+            { id: 3, name: 'Mehmet Demir', classId: 7, schoolNo: '1044', tc: '34567890123', tel: '0544 980 12 34', veli: 'Murat Demir (Baba)', veliTel: '0544 980 12 34', email: 'mehmet@gmail.com', address: 'Etimesgut/Ankara' },
+            { id: 4, name: 'Zeynep Kara', classId: 8, schoolNo: '1045', tc: '45678901234', tel: '0533 567 89 01', veli: 'Ali Kara (Baba)', veliTel: '0533 567 89 01', email: 'zeynep@gmail.com', address: 'Sincan/Ankara' },
+            { id: 5, name: 'Ali Can', classId: 8, schoolNo: '1046', tc: '56789012345', tel: '0506 789 01 23', veli: 'Fatma Can (Anne)', veliTel: '0506 789 01 23', email: 'ali@gmail.com', address: 'Çankaya/Ankara' },
+            { id: 6, name: 'Elif Yıldız', classId: 5, schoolNo: '1047', tc: '67890123456', tel: '0534 123 45 67', veli: 'Mehmet Yıldız (Baba)', veliTel: '0534 123 45 67', email: 'elif@gmail.com', address: 'Yenimahalle/Ankara' },
+            { id: 7, name: 'Caner Demir', classId: 5, schoolNo: '1048', tc: '78901234567', tel: '0507 234 56 78', veli: 'Ayşe Demir (Anne)', veliTel: '0507 234 56 78', email: 'caner@gmail.com', address: 'Gölbaşı/Ankara' },
+            { id: 8, name: 'Selin Aydın', classId: 6, schoolNo: '1049', tc: '89012345678', tel: '0535 345 67 89', veli: 'Ahmet Aydın (Baba)', veliTel: '0535 345 67 89', email: 'selin@gmail.com', address: 'Çankaya/Ankara' },
+            { id: 9, name: 'Emre Şahin', classId: 6, schoolNo: '1050', tc: '90123456789', tel: '0508 456 78 90', veli: 'Zeynep Şahin (Anne)', veliTel: '0508 456 78 90', email: 'emre@gmail.com', address: 'Mamak/Ankara' },
+            { id: 10, name: 'Merve Özkan', classId: 3, schoolNo: '1051', tc: '01234567890', tel: '0536 567 89 01', veli: 'Hasan Özkan (Baba)', veliTel: '0536 567 89 01', email: 'merve@gmail.com', address: 'Çankaya/Ankara' },
+            { id: 11, name: 'Burak Aktaş', classId: 4, schoolNo: '1052', tc: '11223344556', tel: '0537 678 90 12', veli: 'Sema Aktaş (Anne)', veliTel: '0537 678 90 12', email: 'burak@gmail.com', address: 'Keçiören/Ankara' },
+            { id: 12, name: 'Ceren Bulut', classId: 1, schoolNo: '1053', tc: '22334455667', tel: '0538 789 01 23', veli: 'Mustafa Bulut (Baba)', veliTel: '0538 789 01 23', email: 'ceren@gmail.com', address: 'Etimesgut/Ankara' },
+            { id: 13, name: 'Deniz Yılmaz', classId: 1, schoolNo: '1054', tc: '33445566778', tel: '0539 890 12 34', veli: 'Fatma Yılmaz (Anne)', veliTel: '0539 890 12 34', email: 'deniz@gmail.com', address: 'Sincan/Ankara' },
+            { id: 14, name: 'Ece Kaya', classId: 2, schoolNo: '1055', tc: '44556677889', tel: '0540 901 23 45', veli: 'Ali Kaya (Baba)', veliTel: '0540 901 23 45', email: 'ece@gmail.com', address: 'Çankaya/Ankara' },
+        ];
+
+        let currentView = 'list';
+        let currentClassId = null;
+
+        // ===== SAYFA RENDER =====
+        function renderPage() {
+            const main = document.getElementById('mainContent');
+            if (currentView === 'list') {
+                renderClassList(main);
+            } else {
+                renderClassDetail(main);
+            }
+        }
+
+        // ===== SINIF LİSTESİ =====
+        function renderClassList(container) {
+            container.innerHTML = `
+                <div class="space-y-6 page-transition">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+                        <div>
+                            <h1 class="text-lg font-bold text-slate-900 uppercase tracking-wider">Sınıflar</h1>
+                            <p class="text-xs text-slate-500 mt-0.5">Okuldaki tüm sınıfları ve öğrencileri yönetin.</p>
+                        </div>
+                        <button onclick="openCreateClassModal()" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Yeni Sınıf Ekle</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-4" id="classGrid"></div>
+
+                    <div class="grid grid-cols-3 gap-4 text-xs border-t border-slate-200 pt-4">
+                        <div class="bg-white border border-slate-200 p-3">
+                            <span class="text-slate-500 block">Toplam Sınıf</span>
+                            <span class="text-2xl font-bold font-mono text-slate-900" id="totalClasses">0</span>
+                        </div>
+                        <div class="bg-white border border-slate-200 p-3">
+                            <span class="text-slate-500 block">Toplam Öğrenci</span>
+                            <span class="text-2xl font-bold font-mono text-slate-900" id="totalStudents">0</span>
+                        </div>
+                        <div class="bg-white border border-slate-200 p-3">
+                            <span class="text-slate-500 block">Sınıf Başına Ort. Öğrenci</span>
+                            <span class="text-2xl font-bold font-mono text-slate-900" id="avgStudents">0</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const grid = document.getElementById('classGrid');
+            classes.forEach(cls => {
+                const studentCount = students.filter(s => s.classId === cls.id).length;
+                const card = document.createElement('div');
+                card.className = 'class-card bg-white border border-slate-200 p-4 cursor-pointer hover:border-slate-900 transition-all';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-base font-bold text-slate-900">${cls.name}</span>
+                        <span class="bg-slate-100 border border-slate-200 text-slate-600 text-[10px] px-1.5 py-0.5 font-mono">${studentCount} öğrenci</span>
+                    </div>
+                    <div class="mt-3 flex items-center gap-2 text-xs text-slate-500">
+                        <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                        <span>${studentCount} öğrenci</span>
+                    </div>
+                    <div class="mt-2 text-[10px] text-slate-400">Tıkla detayları gör</div>
+                `;
+                card.addEventListener('click', () => {
+                    currentView = 'detail';
+                    currentClassId = cls.id;
+                    renderPage();
+                });
+                grid.appendChild(card);
+            });
+
+            document.getElementById('totalClasses').textContent = classes.length;
+            document.getElementById('totalStudents').textContent = students.length;
+            const avg = classes.length > 0 ? Math.round(students.length / classes.length) : 0;
+            document.getElementById('avgStudents').textContent = avg;
+
+            lucide.createIcons();
+        }
+
+        // ===== SINIF DETAYI =====
+        function renderClassDetail(container) {
+            const cls = classes.find(c => c.id === currentClassId);
+            if (!cls) {
+                currentView = 'list';
+                renderPage();
+                return;
+            }
+
+            const classStudents = students.filter(s => s.classId === currentClassId);
+
+            container.innerHTML = `
+                <div class="space-y-6 page-transition">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+                        <div class="flex items-center gap-3">
+                            <button onclick="goBackToClassList()" class="p-1.5 border border-slate-300 hover:bg-slate-100 text-slate-600 transition-colors">
+                                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                            </button>
+                            <div>
+                                <h1 class="text-lg font-bold text-slate-900">${cls.name}</h1>
+                                <p class="text-xs text-slate-500 mt-0.5">${classStudents.length} öğrenci</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs">
+                            <button onclick="openCreateStudentModal()" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800">
+                                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                                <span>Yeni Öğrenci Ekle</span>
+                            </button>
+                            <button onclick="alert('Sınıf raporu indiriliyor...')" class="flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                <span>Rapor İndir</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="relative">
+                        <input type="text" id="studentSearchInput" onkeyup="filterStudents()" placeholder="Öğrenci adı, okul no veya TC ile ara..." class="w-full bg-slate-50 border border-slate-300 text-xs px-3 py-1.5 pr-8 focus:outline-none focus:border-slate-900" />
+                        <i data-lucide="search" class="w-3.5 h-3.5 absolute right-2 top-2 text-slate-400"></i>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 overflow-hidden">
+                        <div class="overflow-x-auto scroll-area">
+                            <table class="w-full text-left text-xs" id="studentTable">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase sticky top-0 bg-white">
+                                        <th class="p-2.5">AD SOYAD</th>
+                                        <th class="p-2.5">OKUL NO</th>
+                                        <th class="p-2.5">TC</th>
+                                        <th class="p-2.5">TEL NO</th>
+                                        <th class="p-2.5">VELİ</th>
+                                        <th class="p-2.5 text-right">İŞLEM</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100" id="studentTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            renderStudentList(classStudents);
+            lucide.createIcons();
+        }
+
+        // ===== ÖĞRENCİ LİSTESİNİ RENDER =====
+        function renderStudentList(studentList) {
+            const tbody = document.getElementById('studentTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            if (studentList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-500">Bu sınıfta henüz öğrenci yok.</td></tr>`;
+                return;
+            }
+
+            studentList.forEach(s => {
+                const tr = document.createElement('tr');
+                tr.className = 'student-row cursor-pointer';
+                tr.innerHTML = `
+                    <td class="p-2.5 font-medium text-slate-900 hover:underline"><a href="#" onclick="alert('${s.name} profil sayfasına gidiliyor')">${s.name}</a></td>
+                    <td class="p-2.5 font-mono text-slate-600">${s.schoolNo}</td>
+                    <td class="p-2.5 font-mono text-slate-600">${s.tc}</td>
+                    <td class="p-2.5 font-mono text-slate-600">${s.tel}</td>
+                    <td class="p-2.5 text-slate-700 text-[11px]">${s.veli || '-'}</td>
+                    <td class="p-2.5 text-right">
+                        <button onclick="alert('${s.name} profil sayfasına gidiliyor')" class="text-slate-600 hover:text-slate-900 text-[11px] font-medium">Profili Gör →</button>
+                    </td>
+                `;
+                tr.addEventListener('click', (e) => {
+                    if (!e.target.closest('a') && !e.target.closest('button')) {
+                        alert(`${s.name} profil sayfasına gidiliyor`);
+                    }
+                });
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ===== ÖĞRENCİ FİLTRE =====
+        function filterStudents() {
+            const query = document.getElementById('studentSearchInput')?.value.toLowerCase().trim() || '';
+            const classStudents = students.filter(s => s.classId === currentClassId);
+            if (!query) { renderStudentList(classStudents); return; }
+            const filtered = classStudents.filter(s =>
+                s.name.toLowerCase().includes(query) ||
+                s.schoolNo.includes(query) ||
+                s.tc.includes(query) ||
+                s.tel.includes(query)
+            );
+            renderStudentList(filtered);
+        }
+
+        // ===== GERİ DÖN =====
+        function goBackToClassList() {
+            currentView = 'list';
+            currentClassId = null;
+            renderPage();
+        }
+
+        // ===== YENİ SINIF EKLE =====
+        function openCreateClassModal() {
+            document.getElementById('createClassModal').classList.remove('hidden');
+            document.getElementById('className').value = '';
+            document.getElementById('className').focus();
+        }
+
+        function closeCreateClassModal() {
+            document.getElementById('createClassModal').classList.add('hidden');
+        }
+
+        function addClass(e) {
+            e.preventDefault();
+            const name = document.getElementById('className').value.trim();
+            if (!name) { alert('Lütfen sınıf adı girin.'); return; }
+            if (classes.some(c => c.name === name)) { alert('Bu isimde bir sınıf zaten mevcut.'); return; }
+            const newId = classes.length > 0 ? Math.max(...classes.map(c => c.id)) + 1 : 1;
+            classes.push({ id: newId, name: name });
+            closeCreateClassModal();
+            if (currentView === 'list') renderPage();
+            else { currentView = 'list'; renderPage(); }
+            showToast(`"${name}" sınıfı oluşturuldu ✓`);
+        }
+
+        // ===== YENİ ÖĞRENCİ EKLE =====
+        function openCreateStudentModal() {
+            document.getElementById('createStudentModal').classList.remove('hidden');
+            document.getElementById('studentForm').reset();
+        }
+
+        function closeCreateStudentModal() {
+            document.getElementById('createStudentModal').classList.add('hidden');
+        }
+
+        function addStudent(e) {
+            e.preventDefault();
+            const name = document.getElementById('studentName').value.trim();
+            const schoolNo = document.getElementById('studentNo').value.trim();
+            const tc = document.getElementById('studentTc').value.trim();
+            const tel = document.getElementById('studentTel').value.trim();
+            const veli = document.getElementById('studentVeli').value.trim();
+            const veliTel = document.getElementById('studentVeliTel').value.trim();
+            const email = document.getElementById('studentEmail').value.trim();
+            const address = document.getElementById('studentAddress').value.trim();
+
+            if (!name || !schoolNo || !tc || !tel || !veli || !veliTel) {
+                alert('Lütfen tüm zorunlu alanları doldurun.');
+                return;
+            }
+
+            const newId = students.length > 0 ? Math.max(...students.map(s => s.id)) + 1 : 1;
+            const newStudent = {
+                id: newId,
+                name,
+                classId: currentClassId,
+                schoolNo,
+                tc,
+                tel,
+                veli,
+                veliTel,
+                email: email || '-',
+                address: address || '-'
+            };
+            students.push(newStudent);
+            closeCreateStudentModal();
+            renderPage();
+            showToast(`${name} sınıfa eklendi ✓`);
+        }
+
+        // ===== TOAST =====
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2500);
+        }
+
+        // ===== MODAL KAPATMA (ARKA PLAN) =====
+        document.getElementById('createClassModal').addEventListener('click', function(e) {
+            if (e.target === this) closeCreateClassModal();
+        });
+        document.getElementById('createStudentModal').addEventListener('click', function(e) {
+            if (e.target === this) closeCreateStudentModal();
+        });
+
+        // ===== İLK RENDER =====
+        renderPage();
+    </script>
+
+</body>
+</html>

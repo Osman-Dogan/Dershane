@@ -1,0 +1,7 @@
+[
+  { "id": 1, "name": "345 TYT Deneme 3", "date": "2026-07-12", "type": "TYT", "classIds": [7], "participants": "32 / 34", "avgNet": 58.4 },
+  { "id": 2, "name": "Miray AYT Deneme 2", "date": "2026-07-05", "type": "AYT", "classIds": [7], "participants": "28 / 30", "avgNet": 42.0 },
+  { "id": 3, "name": "3D TYT Deneme 1", "date": "2026-06-28", "type": "TYT", "classIds": [8], "participants": "30 / 32", "avgNet": 62.1 },
+  { "id": 4, "name": "TÖDER TYT Deneme 4", "date": "2026-06-18", "type": "TYT", "classIds": [5], "participants": "34 / 34", "avgNet": 65.8 },
+  { "id": 5, "name": "ÖZDEBİR AYT Deneme 1", "date": "2026-06-10", "type": "AYT", "classIds": [6], "participants": "26 / 28", "avgNet": 39.2 }
+]

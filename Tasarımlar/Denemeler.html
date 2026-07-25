@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dershane — Denemeler</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { brand: { DEFAULT: '#0f172a' } },
+                    borderRadius: { DEFAULT: '0px', 'none': '0px' }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { box-shadow: none !important; border-radius: 0px !important; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f8fafc; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-slate-50 text-slate-900">
+
+    <!-- ===== SOL SIDEBAR ===== -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between select-none shrink-0">
+        <div class="space-y-4">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-black text-slate-900 tracking-wider">Dershane</span>
+                        <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Rehberlik & Takip Sistemi</p>
+                </div>
+            </div>
+
+            <div class="px-3">
+                <button onclick="alert('Arama çubuğu açıldı (Ctrl+K)')" class="w-full flex items-center justify-between px-2.5 py-1.5 bg-slate-50 border border-slate-300 text-xs text-slate-600 hover:bg-slate-100 transition-colors">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        <span>Hızlı Arama...</span>
+                    </span>
+                    <span class="bg-white border border-slate-200 text-[10px] px-1 text-slate-500">Ctrl K</span>
+                </button>
+            </div>
+
+            <nav class="px-2 space-y-0.5 text-xs font-medium">
+                <a href="#" onclick="alert('Genel Bakış açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Genel Bakış</span>
+                </a>
+                <a href="#" class="flex items-center gap-2.5 px-3 py-2 bg-slate-900 text-white font-bold">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    <span>Denemeler</span>
+                </a>
+                <a href="#" onclick="alert('Ödev Yönetimi açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="check-square" class="w-4 h-4"></i>
+                    <span>Ödev Yönetimi</span>
+                </a>
+                <a href="#" onclick="alert('Ayarlar & Plan açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Ayarlar & Plan</span>
+                </a>
+            </nav>
+        </div>
+
+        <div class="p-3 border-t border-slate-200 space-y-3 bg-slate-50/50">
+            <div class="p-2.5 bg-white border border-slate-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono text-slate-500 uppercase">Abonelik Planı</span>
+                    <span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1 font-mono font-bold">Pro</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-mono text-[11px] mb-1">
+                        <span class="text-slate-700 font-bold">42 / 100</span>
+                        <span class="text-slate-500">Öğrenci Kayıtlı</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
+                        <div class="bg-slate-900 h-full" style="width: 42%;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-1">
+                <div class="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-xs">ÖA</div>
+                <div class="flex-1 overflow-hidden">
+                    <div class="text-xs font-bold text-slate-900 truncate">Öğr. Ahmet</div>
+                    <div class="text-[10px] text-slate-500 truncate">Rehberlik</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== ANA İÇERİK ===== -->
+    <main class="flex-1 overflow-y-auto p-6 space-y-6">
+
+        <!-- Başlık ve Yükleme Butonu -->
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+            <h1 class="text-lg font-bold text-slate-900 uppercase tracking-wider">Denemeler</h1>
+            <button onclick="alert('Deneme sonucu yükleme formu açıldı (modal)')" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>Deneme Sonucu Yükle</span>
+            </button>
+        </div>
+
+        <!-- Filtreler: Kademe ve Sınav Türü -->
+        <div class="flex flex-wrap items-center gap-4 text-xs">
+            <!-- Kademe Filtresi -->
+            <div class="flex items-center gap-1 border border-slate-300 bg-white p-1 font-mono">
+                <button onclick="alert('Tüm kademeler')" class="px-3 py-1 bg-slate-900 text-white font-bold">Tümü</button>
+                <button onclick="alert('9. sınıf filtresi')" class="px-3 py-1 hover:bg-slate-100 text-slate-600">9</button>
+                <button onclick="alert('10. sınıf filtresi')" class="px-3 py-1 hover:bg-slate-100 text-slate-600">10</button>
+                <button onclick="alert('11. sınıf filtresi')" class="px-3 py-1 hover:bg-slate-100 text-slate-600">11</button>
+                <button onclick="alert('12. sınıf filtresi')" class="px-3 py-1 hover:bg-slate-100 text-slate-600">12</button>
+            </div>
+
+            <!-- Sınav Türü Filtresi -->
+            <div class="flex items-center gap-1 border border-slate-300 bg-white p-1 font-mono">
+                <button onclick="alert('Tüm sınav türleri')" class="px-3 py-1 bg-slate-900 text-white font-bold">Tümü</button>
+                <button onclick="alert('TYT filtresi')" class="px-3 py-1 hover:bg-slate-100 text-slate-600">TYT</button>
+                <button onclick="alert('AYT filtresi')" class="px-3 py-1 hover:bg-slate-100 text-slate-600">AYT</button>
+            </div>
+
+            <!-- Arama -->
+            <div class="relative ml-auto">
+                <input type="text" placeholder="Deneme adı ara..." class="bg-slate-50 border border-slate-300 text-xs px-3 py-1.5 pr-8 focus:outline-none focus:border-slate-900 w-56" />
+                <i data-lucide="search" class="w-3.5 h-3.5 absolute right-2 top-2 text-slate-400"></i>
+            </div>
+        </div>
+
+        <!-- Deneme Listesi Tablosu -->
+        <div class="bg-white border border-slate-200 overflow-hidden">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase">
+                        <th class="p-3">DENEME ADI</th>
+                        <th class="p-3">TARİH</th>
+                        <th class="p-3">KATILIMCI</th>
+                        <th class="p-3">ORTALAMA NET</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    <!-- Her satırda deneme adı link olarak -->
+                    <tr class="hover:bg-slate-50 transition-colors group">
+                        <td class="p-3">
+                            <a href="#" onclick="alert('345 TYT Deneme 3 detayına gidiliyor')" class="font-semibold text-slate-900 hover:underline">345 TYT Deneme 3</a>
+                        </td>
+                        <td class="p-3 text-slate-600 font-mono">12.07.2026</td>
+                        <td class="p-3 font-mono text-slate-700">32 / 34</td>
+                        <td class="p-3 font-mono font-bold text-slate-900">58.4</td>
+                    </tr>
+                    <tr class="hover:bg-slate-50 transition-colors group">
+                        <td class="p-3">
+                            <a href="#" onclick="alert('Miray AYT Deneme 2 detayına gidiliyor')" class="font-semibold text-slate-900 hover:underline">Miray AYT Deneme 2</a>
+                        </td>
+                        <td class="p-3 text-slate-600 font-mono">05.07.2026</td>
+                        <td class="p-3 font-mono text-slate-700">28 / 30</td>
+                        <td class="p-3 font-mono font-bold text-slate-900">42.0</td>
+                    </tr>
+                    <tr class="hover:bg-slate-50 transition-colors group">
+                        <td class="p-3">
+                            <a href="#" onclick="alert('3D TYT Deneme 1 detayına gidiliyor')" class="font-semibold text-slate-900 hover:underline">3D TYT Deneme 1</a>
+                        </td>
+                        <td class="p-3 text-slate-600 font-mono">28.06.2026</td>
+                        <td class="p-3 font-mono text-slate-700">30 / 32</td>
+                        <td class="p-3 font-mono font-bold text-slate-900">62.1</td>
+                    </tr>
+                    <tr class="hover:bg-slate-50 transition-colors group">
+                        <td class="p-3">
+                            <a href="#" onclick="alert('TÖDER TYT Deneme 4 detayına gidiliyor')" class="font-semibold text-slate-900 hover:underline">TÖDER TYT Deneme 4</a>
+                        </td>
+                        <td class="p-3 text-slate-600 font-mono">18.06.2026</td>
+                        <td class="p-3 font-mono text-slate-700">34 / 34</td>
+                        <td class="p-3 font-mono font-bold text-slate-900">65.8</td>
+                    </tr>
+                    <tr class="hover:bg-slate-50 transition-colors group">
+                        <td class="p-3">
+                            <a href="#" onclick="alert('ÖZDEBİR AYT Deneme 1 detayına gidiliyor')" class="font-semibold text-slate-900 hover:underline">ÖZDEBİR AYT Deneme 1</a>
+                        </td>
+                        <td class="p-3 text-slate-600 font-mono">10.06.2026</td>
+                        <td class="p-3 font-mono text-slate-700">26 / 28</td>
+                        <td class="p-3 font-mono font-bold text-slate-900">39.2</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Sayfalama – sadece 10'dan fazla deneme varsa göster -->
+        <!-- Şu an 5 deneme var, bu yüzden gizli (hidden) -->
+        <div class="hidden flex items-center justify-between text-xs text-slate-500 border-t border-slate-200 pt-3">
+            <div>Toplam <strong class="text-slate-900">5</strong> deneme</div>
+            <div class="flex items-center gap-1 font-mono">
+                <button class="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">«</button>
+                <button class="px-2 py-1 bg-slate-900 text-white font-bold">1</button>
+                <button class="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">2</button>
+                <button class="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">»</button>
+            </div>
+        </div>
+
+        <!-- Not: Sayfalama, toplam deneme > 10 olduğunda görünür hale gelecektir (örnek için hidden kaldı) -->
+
+    </main>
+
+    <script>
+        lucide.createIcons();
+    </script>
+
+</body>
+</html>
