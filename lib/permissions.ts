@@ -117,14 +117,14 @@ export async function getScopedClassIds(): Promise<string[]> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("scoped_class_ids");
   if (error || !data) return [];
-  return (data as { scoped_class_ids: string }[]).map((r) => r.scoped_class_ids);
+  return data as string[];
 }
 
 export async function getScopedStudentIds(): Promise<Set<string>> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("scoped_student_ids");
   if (error || !data) return new Set();
-  return new Set((data as { scoped_student_ids: string }[]).map((r) => r.scoped_student_ids));
+  return new Set(data as string[]);
 }
 
 // createdBy alanı olmayan eski (legacy) kayıtlar için: kaydın öğretmene

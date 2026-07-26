@@ -134,7 +134,7 @@ export default function OgrenciPage() {
 
   useEffect(() => {
     async function load() {
-      const [studentsList, allExams, allClasses, allTeachers, studentResults, studentWritten, studentHomeworks] = await Promise.all([
+      const [studentsList, allExams, allClasses, allTeachers, studentResults, studentWritten, studentHomeworks, studentDevamsizlik] = await Promise.all([
         getStudents(),
         getAllExams(),
         getClasses(),
@@ -142,6 +142,7 @@ export default function OgrenciPage() {
         getResultsForStudent(studentId),
         getWrittenExamsForStudent(studentId),
         getHomeworksForStudent(studentId),
+        getDevamsizlikForStudent(studentId),
       ]);
       const s = studentsList.find((st) => st.id === studentId);
       setResults(studentResults);
@@ -154,7 +155,7 @@ export default function OgrenciPage() {
       setEtutler(s ? await getEtutlerForStudent(studentId, s.classId) : []);
       setHomeworks(studentHomeworks);
       setNotes(getNotlarForStudent(studentId));
-      setDevamsizliklar(getDevamsizlikForStudent(studentId));
+      setDevamsizliklar(studentDevamsizlik);
     }
     load();
     window.addEventListener(ACADEMIC_YEAR_EVENT, load);

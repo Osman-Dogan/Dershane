@@ -27,12 +27,12 @@ export function bugununTarihi(): string {
   return new Date().toISOString().split("T")[0];
 }
 
-function dersleriBugunIcinCoz(teacherId: string): AktifDers[] {
+async function dersleriBugunIcinCoz(teacherId: string): Promise<AktifDers[]> {
   const gun = bugununGunAdi();
   if (!gun) return [];
-  const hours = getLessonHours();
+  const [hours, slots] = await Promise.all([getLessonHours(), getDersProgrami()]);
   const date = bugununTarihi();
-  return getDersProgrami()
+  return slots
     .filter((s) => s.teacherId === teacherId && s.day === gun)
     .map((s) => {
       const period = hours.find((h) => h.id === s.period);
@@ -43,15 +43,17 @@ function dersleriBugunIcinCoz(teacherId: string): AktifDers[] {
 }
 
 // Öğretmenin şu an devam eden ders(ler)i — pop-up'ın otomatik/manuel tetiklenmesi için.
-export function ogretmeninSuAnkiDersleri(teacherId: string): AktifDers[] {
+export async function ogretmeninSuAnkiDersleri(teacherId: string): Promise<AktifDers[]> {
   const saat = suAnkiSaat();
-  return dersleriBugunIcinCoz(teacherId).filter((d) => saat >= d.baslangic && saat <= d.bitis);
+  const dersler = await dersleriBugunIcinCoz(teacherId);
+  return dersler.filter((d) => saat >= d.baslangic && saat <= d.bitis);
 }
 
 // Öğretmenin bugünkü tüm dersleri (saat sırasına göre) — Genel Bakış'taki
 // pasif hatırlatma kartı için.
-export function ogretmeninBugunkuDersleri(teacherId: string): AktifDers[] {
-  return dersleriBugunIcinCoz(teacherId).sort((a, b) => a.baslangic.localeCompare(b.baslangic));
+export async function ogretmeninBugunkuDersleri(teacherId: string): Promise<AktifDers[]> {
+  const dersler = await dersleriBugunIcinCoz(teacherId);
+  return dersler.sort((a, b) => a.baslangic.localeCompare(b.baslangic));
 }
 
 // Öğretmen pop-up'ı devamsızlık girmeden "Kapat" ile kapatırsa, o ders için
@@ -62,21 +64,21 @@ function dismissKey(teacherId: string, date: string): string {
   return `dershane-ders-popup-dismissed-${teacherId}-${date}`;
 }
 
-export function popupBugunKapatildiMi(teacherId: string, slotId: number): boolean {
+export function popupBugunKapatildiMi(teacherId: string, slotId: string): boolean {
   if (typeof window === "undefined") return false;
   try {
     const raw = window.localStorage.getItem(dismissKey(teacherId, bugununTarihi()));
-    const ids: number[] = raw ? JSON.parse(raw) : [];
+    const ids: string[] = raw ? JSON.parse(raw) : [];
     return ids.includes(slotId);
   } catch {
     return false;
   }
 }
 
-export function popupBugunKapat(teacherId: string, slotId: number) {
+export function popupBugunKapat(teacherId: string, slotId: string) {
   const key = dismissKey(teacherId, bugununTarihi());
   const raw = window.localStorage.getItem(key);
-  const ids: number[] = raw ? JSON.parse(raw) : [];
+  const ids: string[] = raw ? JSON.parse(raw) : [];
   if (!ids.includes(slotId)) {
     window.localStorage.setItem(key, JSON.stringify([...ids, slotId]));
   }

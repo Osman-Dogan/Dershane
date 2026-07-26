@@ -18,7 +18,7 @@ import { getLessonHours, LESSON_HOURS_EVENT, type LessonHour } from "@/lib/lesso
 import { getTeachers, TEACHERS_EVENT, type Teacher } from "@/lib/teachers";
 import { usePageAccess } from "@/lib/use-access";
 import type { ClassInfo } from "@/lib/types";
-import { DERS_OTURUMU_EVENT, getOturumForSlot } from "@/lib/ders-oturumlari";
+import { DERS_OTURUMU_EVENT, getOturumlarForClass, type DersOturumu } from "@/lib/ders-oturumlari";
 
 const emptyForm = { day: "", period: "", name: "", teacherId: "" };
 
@@ -58,14 +58,8 @@ export default function DersProgramiPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [editingSlot, setEditingSlot] = useState<DersSlot | null>(null);
   const [form, setForm] = useState(emptyForm);
-  const [, forceOturumRefresh] = useState(0);
+  const [oturumlar, setOturumlar] = useState<DersOturumu[]>([]);
   const [mobilGun, setMobilGun] = useState(gunAdiForDate(bugunISO()) ?? DAYS[0]);
-
-  useEffect(() => {
-    const bump = () => forceOturumRefresh((n) => n + 1);
-    window.addEventListener(DERS_OTURUMU_EVENT, bump);
-    return () => window.removeEventListener(DERS_OTURUMU_EVENT, bump);
-  }, []);
 
   useEffect(() => {
     async function load() {
@@ -90,13 +84,29 @@ export default function DersProgramiPage() {
   }, [acc.isOwn, acc.userId, acc.scopedClassIds.join(",")]);
 
   useEffect(() => {
-    function loadSlots() {
-      if (selectedClassId !== null) setSlots(getDersProgramiForClass(selectedClassId));
+    async function loadSlots() {
+      if (selectedClassId === null) return;
+      const [s, o] = await Promise.all([
+        getDersProgramiForClass(selectedClassId),
+        getOturumlarForClass(selectedClassId),
+      ]);
+      setSlots(s);
+      setOturumlar(o);
     }
     loadSlots();
     window.addEventListener(DERS_PROGRAMI_EVENT, loadSlots);
-    return () => window.removeEventListener(DERS_PROGRAMI_EVENT, loadSlots);
+    window.addEventListener(DERS_OTURUMU_EVENT, loadSlots);
+    return () => {
+      window.removeEventListener(DERS_PROGRAMI_EVENT, loadSlots);
+      window.removeEventListener(DERS_OTURUMU_EVENT, loadSlots);
+    };
   }, [selectedClassId]);
+
+  function sonOturumFor(slotId: string): DersOturumu | undefined {
+    return oturumlar
+      .filter((o) => o.slotId === slotId)
+      .sort((a, b) => b.date.localeCompare(a.date))[0];
+  }
 
   function showToast(msg: string) {
     setToast(msg);
@@ -125,7 +135,7 @@ export default function DersProgramiPage() {
     setAddOpen(true);
   }
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (selectedClassId === null) return;
     if (!form.day || !form.period || !form.name.trim()) {
@@ -139,7 +149,7 @@ export default function DersProgramiPage() {
       name: form.name.trim(),
       teacherId: form.teacherId || undefined,
     };
-    const result = editingSlot ? updateDersSlot(editingSlot.id, input) : addDersSlot(input);
+    const result = editingSlot ? await updateDersSlot(editingSlot.id, input) : await addDersSlot(input);
     if (!result.ok) {
       alert(result.reason);
       return;
@@ -148,9 +158,9 @@ export default function DersProgramiPage() {
     showToast(editingSlot ? `"${input.name}" dersi güncellendi ✓` : `"${input.name}" dersi eklendi ✓`);
   }
 
-  function remove(slot: DersSlot) {
+  async function remove(slot: DersSlot) {
     if (!confirm("Bu dersi silmek istediğinize emin misiniz?")) return;
-    deleteDersSlot(slot.id);
+    await deleteDersSlot(slot.id);
     showToast(`"${slot.name}" dersi silindi.`);
   }
 
@@ -233,7 +243,7 @@ export default function DersProgramiPage() {
           {periods.map((p) => {
             const slot = slots.find((s) => s.day === mobilGun && s.period === p.id);
             const teacher = slot?.teacherId ? teachers.find((t) => t.id === slot.teacherId) : undefined;
-            const sonOturum = slot ? getOturumForSlot(slot.id)[0] : undefined;
+            const sonOturum = slot ? sonOturumFor(slot.id) : undefined;
             return (
               <div key={p.id} className="p-3 flex items-start justify-between gap-2 text-xs">
                 <div className="flex gap-3">
@@ -291,7 +301,7 @@ export default function DersProgramiPage() {
                 {DAYS.map((day) => {
                   const slot = slots.find((s) => s.day === day && s.period === p.id);
                   const teacher = slot?.teacherId ? teachers.find((t) => t.id === slot.teacherId) : undefined;
-                  const sonOturum = slot ? getOturumForSlot(slot.id)[0] : undefined;
+                  const sonOturum = slot ? sonOturumFor(slot.id) : undefined;
                   return (
                     <td key={day} className="p-2 text-center border-b border-slate-100 align-middle relative group">
                       {slot ? (
@@ -341,6 +351,7 @@ export default function DersProgramiPage() {
           slots={slots}
           periods={periods}
           teachers={teachers}
+          oturumlar={oturumlar}
           selectedClassName={selectedClass?.name}
         />
       )}
@@ -405,6 +416,7 @@ function GecmisGorunumu({
   slots,
   periods,
   teachers,
+  oturumlar,
   selectedClassName,
 }: {
   gecmisDate: string;
@@ -412,6 +424,7 @@ function GecmisGorunumu({
   slots: DersSlot[];
   periods: LessonHour[];
   teachers: Teacher[];
+  oturumlar: DersOturumu[];
   selectedClassName: string | undefined;
 }) {
   const inputCls = "w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900 text-xs";
@@ -437,7 +450,7 @@ function GecmisGorunumu({
           {gunSlots.map((slot) => {
             const period = periods.find((p) => p.id === slot.period);
             const teacher = slot.teacherId ? teachers.find((t) => t.id === slot.teacherId) : undefined;
-            const oturum = getOturumForSlot(slot.id).find((o) => o.date === gecmisDate);
+            const oturum = oturumlar.find((o) => o.slotId === slot.id && o.date === gecmisDate);
             return (
               <div key={slot.id} className="p-3 text-xs">
                 <div className="flex items-center justify-between">

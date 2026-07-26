@@ -49,8 +49,8 @@ export default function AyarlarPage() {
     const s = getSettings();
     setSettings(s);
     setKurumAdi(s.kurumAdi);
-    setLessonHours(getLessonHours());
-    const onHoursChange = () => setLessonHours(getLessonHours());
+    getLessonHours().then(setLessonHours);
+    const onHoursChange = () => getLessonHours().then(setLessonHours);
     window.addEventListener(LESSON_HOURS_EVENT, onHoursChange);
     return () => {
       window.removeEventListener(LESSON_HOURS_EVENT, onHoursChange);
@@ -91,8 +91,8 @@ export default function AyarlarPage() {
     setLessonHours((prev) => prev.map((h) => (h.id === id ? { ...h, [key]: value } : h)));
   }
 
-  function handleSaveHours() {
-    saveLessonHours(lessonHours);
+  async function handleSaveHours() {
+    await saveLessonHours(lessonHours);
     setHoursSaved(true);
     setTimeout(() => setHoursSaved(false), 2500);
   }

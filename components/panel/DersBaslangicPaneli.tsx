@@ -29,11 +29,12 @@ export default function DersBaslangicPaneli() {
   const [topic, setTopic] = useState("");
   const [toast, setToast] = useState("");
 
-  const refresh = useCallback(() => {
+  const refresh = useCallback(async () => {
     if (teacherId === null) return;
-    const bugun = ogretmeninBugunkuDersleri(teacherId);
+    const bugun = await ogretmeninBugunkuDersleri(teacherId);
     setBugunkuDersler(bugun);
-    setPendingDersler(bugun.filter((d) => !oturumVarMi(d.slot.id, d.date)));
+    const pendingFlags = await Promise.all(bugun.map((d) => oturumVarMi(d.slot.id, d.date)));
+    setPendingDersler(bugun.filter((_, i) => !pendingFlags[i]));
   }, [teacherId]);
 
   useEffect(() => {
@@ -55,12 +56,16 @@ export default function DersBaslangicPaneli() {
   // "Kapat" ile bastırılmamış bir ders varsa pop-up'ı kendiliğinden aç.
   useEffect(() => {
     if (teacherId === null || popupDers !== null) return;
-    function otomatikKontrol() {
+    async function otomatikKontrol() {
       if (teacherId === null) return;
-      const aday = ogretmeninSuAnkiDersleri(teacherId).find(
-        (d) => !oturumVarMi(d.slot.id, d.date) && !popupBugunKapatildiMi(teacherId, d.slot.id)
-      );
-      if (aday) openPopupFor(aday);
+      const suAnki = await ogretmeninSuAnkiDersleri(teacherId);
+      for (const d of suAnki) {
+        if (popupBugunKapatildiMi(teacherId, d.slot.id)) continue;
+        if (!(await oturumVarMi(d.slot.id, d.date))) {
+          openPopupFor(d);
+          return;
+        }
+      }
     }
     otomatikKontrol();
     const interval = setInterval(otomatikKontrol, 60000);
@@ -80,14 +85,14 @@ export default function DersBaslangicPaneli() {
     setTopic("");
   }
 
-  function manuelDersBaslat() {
+  async function manuelDersBaslat() {
     if (teacherId === null) return;
-    const ders = ogretmeninSuAnkiDersleri(teacherId)[0];
+    const ders = (await ogretmeninSuAnkiDersleri(teacherId))[0];
     if (!ders) {
       showToast("Şu an eşleşen bir dersiniz bulunamadı.");
       return;
     }
-    if (oturumVarMi(ders.slot.id, ders.date)) {
+    if (await oturumVarMi(ders.slot.id, ders.date)) {
       showToast("Bu ders için kayıt zaten girilmiş.");
       return;
     }
@@ -110,9 +115,9 @@ export default function DersBaslangicPaneli() {
     });
   }
 
-  function kaydet() {
+  async function kaydet() {
     if (!popupDers || teacherId === null) return;
-    const oturum = addDersOturumu({
+    const oturum = await addDersOturumu({
       slotId: popupDers.slot.id,
       date: popupDers.date,
       classId: popupDers.slot.classId,
@@ -122,7 +127,7 @@ export default function DersBaslangicPaneli() {
       topic: topic.trim() || undefined,
     });
     const devamsizlar = classStudents.filter((s) => absentIds.has(s.id));
-    addDevamsizlikKayitlari(
+    await addDevamsizlikKayitlari(
       devamsizlar.map((s) => ({
         oturumId: oturum.id,
         slotId: popupDers.slot.id,

@@ -87,10 +87,14 @@ export default function SiniflarPage() {
   const [devamsizlikKayitlari, setDevamsizlikKayitlari] = useState<DevamsizlikKaydi[]>([]);
 
   useEffect(() => {
-    function loadDefter() {
+    async function loadDefter() {
       if (selectedClassId === null) return;
-      setSinifDefteri(getOturumlarForClass(selectedClassId));
-      setDevamsizlikKayitlari(getDevamsizlikForClass(selectedClassId));
+      const [defter, devamsizlik] = await Promise.all([
+        getOturumlarForClass(selectedClassId),
+        getDevamsizlikForClass(selectedClassId),
+      ]);
+      setSinifDefteri(defter);
+      setDevamsizlikKayitlari(devamsizlik);
     }
     loadDefter();
     window.addEventListener(DERS_OTURUMU_EVENT, loadDefter);
