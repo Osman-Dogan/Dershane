@@ -54,18 +54,18 @@ function YearSwitcher({ canStartTerm }: { canStartTerm: boolean }) {
   const [wizardOpen, setWizardOpen] = useState(false);
 
   useEffect(() => {
-    setYears(getYears());
-    setActive(getActiveYear());
-    const onChange = () => {
-      setYears(getYears());
+    async function load() {
+      const y = await getYears();
+      setYears(y);
       setActive(getActiveYear());
-    };
-    window.addEventListener(ACADEMIC_YEAR_EVENT, onChange);
-    return () => window.removeEventListener(ACADEMIC_YEAR_EVENT, onChange);
+    }
+    load();
+    window.addEventListener(ACADEMIC_YEAR_EVENT, load);
+    return () => window.removeEventListener(ACADEMIC_YEAR_EVENT, load);
   }, []);
 
-  function selectYear(y: string) {
-    setActiveYear(y);
+  async function selectYear(y: string) {
+    await setActiveYear(y);
     setOpen(false);
   }
 
@@ -142,7 +142,7 @@ export default function Sidebar() {
   }, [pathname]);
 
   useEffect(() => {
-    setSettings(getSettings());
+    getSettings().then(setSettings);
     setSessionState(getSession());
     async function computeAccess() {
       const levels = await Promise.all(navItems.map((item) => getAccess(item.feature)));
@@ -150,7 +150,7 @@ export default function Sidebar() {
       setCanStartTerm((await getAccess("yeniDonem")) === "full");
     }
     computeAccess();
-    const onUpdate = () => setSettings(getSettings());
+    const onUpdate = () => getSettings().then(setSettings);
     const onAccessChange = () => {
       setSessionState(getSession());
       computeAccess();

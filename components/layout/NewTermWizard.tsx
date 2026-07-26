@@ -10,7 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
-import { addYear, suggestNextYear } from "@/lib/academic-year";
+import { addYear, getYears, suggestNextYear } from "@/lib/academic-year";
 import { getAccess } from "@/lib/permissions";
 import {
   addClass,
@@ -45,7 +45,7 @@ export default function NewTermWizard({ open, onClose }: NewTermWizardProps) {
       setStudents(s);
     }
     load();
-    setYearName(suggestNextYear());
+    getYears().then(() => setYearName(suggestNextYear()));
     setTab("transfer");
     window.addEventListener(ROSTER_EVENT, load);
     return () => window.removeEventListener(ROSTER_EVENT, load);
@@ -180,7 +180,7 @@ export default function NewTermWizard({ open, onClose }: NewTermWizardProps) {
       alert("Lütfen eğitim yılını 2027-2028 formatında girin.");
       return;
     }
-    addYear(y);
+    await addYear(y);
     onClose();
   }
 

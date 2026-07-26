@@ -1,51 +1,63 @@
 import { createClient } from "./supabase/client";
+import { getSession } from "./session";
 
-const ACTIVE_YEAR_KEY = "dershane-active-year";
-const YEARS_LIST_KEY = "dershane-academic-years";
 export const ACADEMIC_YEAR_EVENT = "dershane-academic-year-changed";
 
 // Statik seed verileri (data/*.json) bu eğitim yılına ait kabul edilir;
 // başka bir yıl aktifken bu veriler gösterilmez, her yıl kendi "kutusunda" tutulur.
 export const DEFAULT_YEAR = "2025-2026";
 
-export function getYears(): string[] {
-  if (typeof window === "undefined") return [DEFAULT_YEAR];
-  try {
-    const raw = window.localStorage.getItem(YEARS_LIST_KEY);
-    const list: string[] = raw ? JSON.parse(raw) : [];
-    if (!list.includes(DEFAULT_YEAR)) list.unshift(DEFAULT_YEAR);
-    return list;
-  } catch {
-    return [DEFAULT_YEAR];
-  }
-}
+// className()/classGrade() (lib/data.ts) ile aynı desen: getYears()/getActiveYear()
+// birçok yerde senkron/render-içi okunuyor (ör. resolveActiveAcademicYearId),
+// bu yüzden getYears() çağrıldıkça bu önbellek tazelenir.
+let yearsCache: string[] = [DEFAULT_YEAR];
+let activeYearCache: string = DEFAULT_YEAR;
 
-function saveYears(years: string[]) {
-  window.localStorage.setItem(YEARS_LIST_KEY, JSON.stringify(years));
+export async function getYears(): Promise<string[]> {
+  const session = getSession();
+  if (!session?.schoolId) return yearsCache;
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("academic_years")
+    .select("label, is_active")
+    .eq("school_id", session.schoolId)
+    .order("label");
+  if (error || !data || data.length === 0) return yearsCache;
+  yearsCache = data.map((d) => d.label as string);
+  const active = data.find((d) => d.is_active);
+  activeYearCache = active ? (active.label as string) : yearsCache[yearsCache.length - 1];
+  return yearsCache;
 }
 
 export function getActiveYear(): string {
-  if (typeof window === "undefined") return DEFAULT_YEAR;
-  return window.localStorage.getItem(ACTIVE_YEAR_KEY) || DEFAULT_YEAR;
+  return activeYearCache;
 }
 
-export function setActiveYear(year: string) {
-  window.localStorage.setItem(ACTIVE_YEAR_KEY, year);
+export async function setActiveYear(year: string): Promise<void> {
+  const session = getSession();
+  if (!session?.schoolId) return;
+  const supabase = createClient();
+  await supabase.from("academic_years").update({ is_active: false }).eq("school_id", session.schoolId);
+  await supabase
+    .from("academic_years")
+    .update({ is_active: true })
+    .eq("school_id", session.schoolId)
+    .eq("label", year);
+  activeYearCache = year;
   window.dispatchEvent(new Event(ACADEMIC_YEAR_EVENT));
 }
 
-export function addYear(year: string) {
-  const years = getYears();
-  if (!years.includes(year)) {
-    years.push(year);
-    years.sort();
-    saveYears(years);
-  }
-  setActiveYear(year);
+export async function addYear(year: string): Promise<void> {
+  const session = getSession();
+  if (!session?.schoolId) return;
+  const supabase = createClient();
+  await supabase.from("academic_years").insert({ school_id: session.schoolId, label: year, is_active: false });
+  yearsCache = [...new Set([...yearsCache, year])].sort();
+  await setActiveYear(year);
 }
 
 export function suggestNextYear(): string {
-  const years = [...getYears()].sort();
+  const years = [...yearsCache].sort();
   const last = years[years.length - 1] ?? DEFAULT_YEAR;
   const end = parseInt(last.split("-")[1], 10);
   return `${end}-${end + 1}`;

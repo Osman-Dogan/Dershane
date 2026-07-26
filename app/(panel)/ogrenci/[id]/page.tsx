@@ -134,7 +134,7 @@ export default function OgrenciPage() {
 
   useEffect(() => {
     async function load() {
-      const [studentsList, allExams, allClasses, allTeachers, studentResults, studentWritten, studentHomeworks, studentDevamsizlik] = await Promise.all([
+      const [studentsList, allExams, allClasses, allTeachers, studentResults, studentWritten, studentHomeworks, studentDevamsizlik, studentNotes] = await Promise.all([
         getStudents(),
         getAllExams(),
         getClasses(),
@@ -143,6 +143,7 @@ export default function OgrenciPage() {
         getWrittenExamsForStudent(studentId),
         getHomeworksForStudent(studentId),
         getDevamsizlikForStudent(studentId),
+        getNotlarForStudent(studentId),
       ]);
       const s = studentsList.find((st) => st.id === studentId);
       setResults(studentResults);
@@ -154,7 +155,7 @@ export default function OgrenciPage() {
       setKarneRecords(getKarnesForStudent(studentId));
       setEtutler(s ? await getEtutlerForStudent(studentId, s.classId) : []);
       setHomeworks(studentHomeworks);
-      setNotes(getNotlarForStudent(studentId));
+      setNotes(studentNotes);
       setDevamsizliklar(studentDevamsizlik);
     }
     load();
@@ -187,13 +188,13 @@ export default function OgrenciPage() {
     await updateHomeworkProgress(hw.id, { ...hw.progress, [studentId]: checked });
   }
 
-  function submitNote(e: React.FormEvent) {
+  async function submitNote(e: React.FormEvent) {
     e.preventDefault();
     if (!noteForm.text.trim()) {
       alert("Lütfen görüşme notunu yazın.");
       return;
     }
-    addGorusmeNotu({
+    await addGorusmeNotu({
       studentId,
       date: noteForm.date,
       type: noteForm.type,
@@ -206,9 +207,9 @@ export default function OgrenciPage() {
     showToast("Görüşme notu eklendi ✓");
   }
 
-  function removeNote(n: GorusmeNotu) {
+  async function removeNote(n: GorusmeNotu) {
     if (!confirm("Bu görüşme notunu silmek istediğinize emin misiniz?")) return;
-    deleteGorusmeNotu(n.id);
+    await deleteGorusmeNotu(n.id);
     showToast("Görüşme notu silindi.");
   }
 

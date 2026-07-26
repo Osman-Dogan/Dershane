@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Clock, Database, Download, Mail, MapPin, Phone, RefreshCw, Save } from "lucide-react";
-import { getSettings, saveSettings, type Settings } from "@/lib/settings";
+import { DEFAULT_SETTINGS, getSettings, saveSettings, type Settings } from "@/lib/settings";
 import { getLessonHours, LESSON_HOURS_EVENT, saveLessonHours, type LessonHour } from "@/lib/lesson-hours";
 import Modal from "@/components/ui/Modal";
 import AccessDenied from "@/components/ui/AccessDenied";
@@ -33,7 +33,7 @@ const contactInfo = {
 
 export default function AyarlarPage() {
   const acc = usePageAccess("ayarlar");
-  const [settings, setSettings] = useState<Settings>(getSettings());
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [kurumAdi, setKurumAdi] = useState("");
   const [saved, setSaved] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
@@ -46,9 +46,10 @@ export default function AyarlarPage() {
   const [yedekToast, setYedekToast] = useState(false);
 
   useEffect(() => {
-    const s = getSettings();
-    setSettings(s);
-    setKurumAdi(s.kurumAdi);
+    getSettings().then((s) => {
+      setSettings(s);
+      setKurumAdi(s.kurumAdi);
+    });
     getLessonHours().then(setLessonHours);
     const onHoursChange = () => getLessonHours().then(setLessonHours);
     window.addEventListener(LESSON_HOURS_EVENT, onHoursChange);
@@ -79,9 +80,9 @@ export default function AyarlarPage() {
     }
   }
 
-  function saveSchoolName() {
+  async function saveSchoolName() {
     const next = { ...settings, kurumAdi: kurumAdi.trim() || "Dershane" };
-    saveSettings(next);
+    await saveSettings(next);
     setSettings(next);
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
