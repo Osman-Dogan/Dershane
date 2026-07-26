@@ -34,11 +34,15 @@ export default function OgrenciSinavPerformansiPage() {
 
   useEffect(() => {
     async function load() {
-      const [e, r, students] = await Promise.all([getExamById(examId), getResultsForExam(examId), getStudents()]);
+      const [e, r, students, uploaded] = await Promise.all([
+        getExamById(examId),
+        getResultsForExam(examId),
+        getStudents(),
+        getKarneForStudentExam(examId, studentId),
+      ]);
       setExam(e ?? null);
       setResults(r);
       setStudent(students.find((s) => s.id === studentId) ?? null);
-      const uploaded = getKarneForStudentExam(examId, studentId);
       setUploadedKarneTopics(
         uploaded && uploaded.topics.length > 0
           ? uploaded.topics.map((t) => ({ ders: t.ders, konu: t.konu, basari: t.basari, durum: durumFor(t.basari) }))

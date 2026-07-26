@@ -1,4 +1,5 @@
-import { getActiveYear } from "./academic-year";
+import { createClient } from "./supabase/client";
+import { getSession } from "./session";
 
 export interface KarneTopicRow {
   ders: string;
@@ -7,7 +8,7 @@ export interface KarneTopicRow {
 }
 
 export interface KarneRecord {
-  id: number;
+  id: string;
   examId: string;
   studentId: string;
   fileName: string;
@@ -18,47 +19,106 @@ export interface KarneRecord {
 
 export const KARNE_EVENT = "dershane-karne-updated";
 
-// Karneler her eğitim yılı için ayrı localStorage "kutusunda" tutulur —
-// bkz. lib/data.ts / lib/written-exams.ts ile aynı desen.
-function storageKey(year: string): string {
-  return `dershane-karneler-${year}`;
+interface KarneRecordRow {
+  id: string;
+  exam_id: string;
+  student_id: string;
+  file_name: string | null;
+  puan: number | null;
+  genel_sira: number | null;
+  karne_topics: { ders: string | null; konu: string | null; basari: number | null }[];
 }
 
-export function getKarneRecords(): KarneRecord[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(storageKey(getActiveYear()));
-    return raw ? (JSON.parse(raw) as KarneRecord[]) : [];
-  } catch {
-    return [];
+function rowToKarne(r: KarneRecordRow): KarneRecord {
+  return {
+    id: r.id,
+    examId: r.exam_id,
+    studentId: r.student_id,
+    fileName: r.file_name ?? "",
+    puan: r.puan ?? undefined,
+    genelSira: r.genel_sira ?? undefined,
+    topics: (r.karne_topics ?? []).map((t) => ({ ders: t.ders ?? "", konu: t.konu ?? "", basari: t.basari ?? 0 })),
+  };
+}
+
+const KARNE_COLUMNS = "id, exam_id, student_id, file_name, puan, genel_sira, karne_topics(ders, konu, basari)";
+
+export async function getKarneRecords(): Promise<KarneRecord[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.from("karne_records").select(KARNE_COLUMNS).is("deleted_at", null);
+  if (error || !data) return [];
+  return (data as unknown as KarneRecordRow[]).map(rowToKarne);
+}
+
+export async function addKarneRecords(records: Omit<KarneRecord, "id">[]): Promise<KarneRecord[]> {
+  const session = getSession();
+  if (!session?.schoolId) throw new Error("Okul bilgisi bulunamadı.");
+  const supabase = createClient();
+  const results: KarneRecord[] = [];
+  for (const r of records) {
+    const { data, error } = await supabase
+      .from("karne_records")
+      .insert({
+        school_id: session.schoolId,
+        exam_id: r.examId,
+        student_id: r.studentId,
+        file_name: r.fileName,
+        puan: r.puan ?? null,
+        genel_sira: r.genelSira ?? null,
+      })
+      .select("id")
+      .single();
+    if (error || !data) throw new Error(error?.message ?? "Karne kaydedilemedi.");
+    const karneId = data.id as string;
+    if (r.topics.length > 0) {
+      await supabase
+        .from("karne_topics")
+        .insert(r.topics.map((t) => ({ karne_record_id: karneId, ders: t.ders, konu: t.konu, basari: t.basari })));
+    }
+    results.push({ id: karneId, ...r });
   }
-}
-
-function saveAll(list: KarneRecord[]) {
-  window.localStorage.setItem(storageKey(getActiveYear()), JSON.stringify(list));
   window.dispatchEvent(new Event(KARNE_EVENT));
+  return results;
 }
 
-export function addKarneRecords(records: Omit<KarneRecord, "id">[]): KarneRecord[] {
-  const existing = getKarneRecords();
-  let nextId = existing.length > 0 ? Math.max(...existing.map((k) => k.id)) + 1 : 1;
-  const withIds = records.map((r) => ({ id: nextId++, ...r }));
-  saveAll([...existing, ...withIds]);
-  return withIds;
+export async function getKarneForStudentExam(examId: string, studentId: string): Promise<KarneRecord | undefined> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("karne_records")
+    .select(KARNE_COLUMNS)
+    .eq("exam_id", examId)
+    .eq("student_id", studentId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (error || !data) return undefined;
+  return rowToKarne(data as unknown as KarneRecordRow);
 }
 
-export function getKarneForStudentExam(examId: string, studentId: string): KarneRecord | undefined {
-  return getKarneRecords().find((k) => k.examId === examId && k.studentId === studentId);
+export async function getKarnesForExam(examId: string): Promise<KarneRecord[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("karne_records")
+    .select(KARNE_COLUMNS)
+    .eq("exam_id", examId)
+    .is("deleted_at", null);
+  if (error || !data) return [];
+  return (data as unknown as KarneRecordRow[]).map(rowToKarne);
 }
 
-export function getKarnesForExam(examId: string): KarneRecord[] {
-  return getKarneRecords().filter((k) => k.examId === examId);
+export async function getKarnesForStudent(studentId: string): Promise<KarneRecord[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("karne_records")
+    .select(KARNE_COLUMNS)
+    .eq("student_id", studentId)
+    .is("deleted_at", null);
+  if (error || !data) return [];
+  return (data as unknown as KarneRecordRow[]).map(rowToKarne);
 }
 
-export function getKarnesForStudent(studentId: string): KarneRecord[] {
-  return getKarneRecords().filter((k) => k.studentId === studentId);
-}
-
-export function deleteKarnesForExam(examId: string) {
-  saveAll(getKarneRecords().filter((k) => k.examId !== examId));
+// Kayıt kaldırılmaz — deletedAt ile işaretlenir (yanlışlıkla silmeye karşı koruma).
+export async function deleteKarnesForExam(examId: string): Promise<void> {
+  const supabase = createClient();
+  await supabase.from("karne_records").update({ deleted_at: new Date().toISOString() }).eq("exam_id", examId);
+  window.dispatchEvent(new Event(KARNE_EVENT));
 }

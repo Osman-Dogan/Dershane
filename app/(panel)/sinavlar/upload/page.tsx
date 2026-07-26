@@ -191,7 +191,7 @@ export default function DenemYuklePage() {
 
     const matchedKarneEntries = karneEntries.filter((k) => k.matchedStudentId !== null);
     if (matchedKarneEntries.length > 0) {
-      addKarneRecords(
+      await addKarneRecords(
         matchedKarneEntries.map((k) => ({
           examId,
           studentId: k.matchedStudentId as string,

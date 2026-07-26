@@ -134,7 +134,7 @@ export default function OgrenciPage() {
 
   useEffect(() => {
     async function load() {
-      const [studentsList, allExams, allClasses, allTeachers, studentResults, studentWritten, studentHomeworks, studentDevamsizlik, studentNotes] = await Promise.all([
+      const [studentsList, allExams, allClasses, allTeachers, studentResults, studentWritten, studentHomeworks, studentDevamsizlik, studentNotes, studentKarnes] = await Promise.all([
         getStudents(),
         getAllExams(),
         getClasses(),
@@ -144,6 +144,7 @@ export default function OgrenciPage() {
         getHomeworksForStudent(studentId),
         getDevamsizlikForStudent(studentId),
         getNotlarForStudent(studentId),
+        getKarnesForStudent(studentId),
       ]);
       const s = studentsList.find((st) => st.id === studentId);
       setResults(studentResults);
@@ -152,7 +153,7 @@ export default function OgrenciPage() {
       setTeachers(allTeachers);
       setWrittenExams(studentWritten);
       setStudent(s);
-      setKarneRecords(getKarnesForStudent(studentId));
+      setKarneRecords(studentKarnes);
       setEtutler(s ? await getEtutlerForStudent(studentId, s.classId) : []);
       setHomeworks(studentHomeworks);
       setNotes(studentNotes);

@@ -41,11 +41,16 @@ export default function SiniflarPage() {
     async function load() {
       // "own": öğretmen yalnızca ders verdiği sınıfları ve o sınıfların
       // öğrencilerini görür (özet sayıları da bu kapsamla sınırlı kalır).
-      const [allClasses, allStudents, allExams] = await Promise.all([getClasses(), getStudents(), getAllExams()]);
+      const [allClasses, allStudents, allExams, karneRecords] = await Promise.all([
+        getClasses(),
+        getStudents(),
+        getAllExams(),
+        getKarneRecords(),
+      ]);
       setClasses(acc.isOwn ? allClasses.filter((c) => acc.scopedClassIds.includes(c.id)) : allClasses);
       setStudents(acc.isOwn ? allStudents.filter((s) => acc.scopedStudentIds.has(s.id)) : allStudents);
       setExams(allExams);
-      setKarneRecords(getKarneRecords());
+      setKarneRecords(karneRecords);
     }
     load();
     window.addEventListener(ROSTER_EVENT, load);
