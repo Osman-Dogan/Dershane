@@ -7,7 +7,6 @@ import AccessDenied from "@/components/ui/AccessDenied";
 import { ACADEMIC_YEAR_EVENT } from "@/lib/academic-year";
 import { examClassNames, examGrades, formatDate, getAllExams, getResultsForExam, getStudents, totalNet } from "@/lib/data";
 import { downloadBlob, downloadKarnesZip, getExamPdf } from "@/lib/exam-files";
-import { downloadPdfReport } from "@/lib/pdf-report";
 import { getAccess } from "@/lib/permissions";
 import { usePageAccess } from "@/lib/use-access";
 import type { Exam } from "@/lib/types";
@@ -41,6 +40,7 @@ async function downloadExamResults(exam: Exam) {
     }))
     .sort((a, b) => b.toplam - a.toplam);
 
+  const { downloadPdfReport } = await import("@/lib/pdf-report");
   downloadPdfReport({
     title: `${exam.name} — Sonuç Raporu`,
     subtitle: `${exam.type} — ${formatDate(exam.date)}`,

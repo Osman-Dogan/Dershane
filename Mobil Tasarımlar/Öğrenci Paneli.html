@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
+    <title>Dershane — Öğrenci Profili</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { brand: { DEFAULT: '#0f172a' } },
+                    borderRadius: { DEFAULT: '0px', 'none': '0px' }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * { box-shadow: none !important; border-radius: 0px !important; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f8fafc;
+        }
+
+        /* Mobil Sidebar */
+        #mobileSidebar {
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 280px;
+            z-index: 50;
+            background: white;
+            border-right: 1px solid #e2e8f0;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+        #mobileSidebar.open { transform: translateX(0); }
+
+        #sidebarOverlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15,23,42,0.3);
+            z-index: 40;
+        }
+        #sidebarOverlay.open { display: block; }
+
+        @media (min-width: 768px) {
+            #mobileSidebar { display: none; }
+            #sidebarOverlay { display: none !important; }
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: #e2e8f0;
+            border: 1px solid #cbd5e1;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #0f172a;
+            transition: width 0.6s ease;
+        }
+
+        .scroll-area {
+            max-height: 180px;
+            overflow-y: auto;
+        }
+        .scroll-area::-webkit-scrollbar { width: 4px; }
+        .scroll-area::-webkit-scrollbar-track { background: #f1f1f1; }
+        .scroll-area::-webkit-scrollbar-thumb { background: #cbd5e1; }
+
+        .hover-row:hover { background: #f8fafc; }
+
+        /* Etüt durum etiketleri */
+        .etut-status {
+            font-size: 0.55rem;
+            font-weight: 600;
+            padding: 0.1rem 0.4rem;
+            border: 1px solid;
+            text-transform: uppercase;
+        }
+        .etut-status.planlandi { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
+        .etut-status.yapildi { background: #f0fdf4; color: #16a34a; border-color: #bbf7d0; }
+        .etut-status.iptal { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+        .etut-status.ertelendi { background: #fffbeb; color: #d97706; border-color: #fde68a; }
+
+        .etut-item {
+            border-left: 2px solid #e2e8f0;
+            padding-left: 0.5rem;
+        }
+        .etut-item.katilacak { border-left-color: #2563eb; }
+        .etut-item.katildi { border-left-color: #16a34a; }
+        .etut-item.katilmadi { border-left-color: #dc2626; }
+
+        /* Modal animasyonu */
+        .modal-overlay {
+            background: rgba(15, 23, 42, 0.5);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active { opacity: 1; }
+        .modal-content {
+            transform: scale(0.95) translateY(10px);
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            opacity: 0;
+        }
+        .modal-overlay.active .modal-content {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+        }
+        .modal-content-inner {
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-content-inner::-webkit-scrollbar { width: 4px; }
+        .modal-content-inner::-webkit-scrollbar-track { background: #f1f1f1; }
+        .modal-content-inner::-webkit-scrollbar-thumb { background: #cbd5e1; }
+
+        /* Mobil buton büyütme */
+        @media (max-width: 767px) {
+            .touch-target {
+                min-height: 44px;
+                min-width: 44px;
+                padding: 0.6rem 0.8rem;
+                font-size: 0.8rem;
+            }
+        }
+
+        /* Tablo yatay kaydırma */
+        .table-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Grafik container'ı mobilde küçült */
+        @media (max-width: 767px) {
+            .chart-container { height: 200px; }
+        }
+        @media (min-width: 768px) {
+            .chart-container { height: 224px; }
+        }
+
+        /* Kart hover efekti */
+        .card-hover:hover { border-color: #94a3b8; transition: border-color 0.2s; }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row h-screen overflow-hidden bg-slate-50 text-slate-900">
+
+    <!-- ===== Mobil Sidebar (Hamburger) ===== -->
+    <div id="sidebarOverlay" onclick="toggleSidebar()"></div>
+    <div id="mobileSidebar">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+            <div>
+                <span class="font-black text-slate-900 tracking-wider">Dershane</span>
+                <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+            </div>
+            <button onclick="toggleSidebar()" class="text-slate-400 hover:text-slate-900 p-1 touch-target" aria-label="Kapat">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <nav class="space-y-0.5 text-xs font-medium">
+            <a href="#" onclick="alert('Genel Bakış')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Genel Bakış</span>
+            </a>
+            <a href="#" onclick="alert('Denemeler')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                <i data-lucide="graduation-cap" class="w-4 h-4"></i><span>Denemeler</span>
+            </a>
+            <a href="#" onclick="alert('Ödev Yönetimi')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                <i data-lucide="check-square" class="w-4 h-4"></i><span>Ödev Yönetimi</span>
+            </a>
+            <a href="#" onclick="alert('Ayarlar')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                <i data-lucide="settings" class="w-4 h-4"></i><span>Ayarlar & Plan</span>
+            </a>
+        </nav>
+        <div class="mt-6 border-t border-slate-200 pt-3">
+            <div class="p-2.5 bg-white border border-slate-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono text-slate-500 uppercase">Abonelik Planı</span>
+                    <span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1 font-mono font-bold">Pro</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-mono text-[11px] mb-1">
+                        <span class="text-slate-700 font-bold">42 / 100</span>
+                        <span class="text-slate-500">Öğrenci</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
+                        <div class="bg-slate-900 h-full" style="width:42%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-1 mt-3">
+                <div class="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-xs">ÖA</div>
+                <div class="flex-1 overflow-hidden">
+                    <div class="text-xs font-bold text-slate-900 truncate">Öğr. Ahmet</div>
+                    <div class="text-[10px] text-slate-500 truncate">Rehberlik</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Desktop Sidebar (sabit) ===== -->
+    <aside class="hidden md:flex w-64 bg-white border-r border-slate-200 flex-col justify-between select-none shrink-0 h-screen">
+        <div class="space-y-4">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <span class="font-black text-slate-900 tracking-wider">Dershane</span>
+                    <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+                    <p class="text-[11px] text-slate-500">Rehberlik & Takip Sistemi</p>
+                </div>
+            </div>
+            <div class="px-3">
+                <button onclick="alert('Arama çubuğu açıldı (Ctrl+K)')" class="w-full flex items-center justify-between px-2.5 py-1.5 bg-slate-50 border border-slate-300 text-xs text-slate-600 hover:bg-slate-100 transition-colors">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        <span>Hızlı Arama...</span>
+                    </span>
+                    <span class="bg-white border border-slate-200 text-[10px] px-1 text-slate-500">Ctrl K</span>
+                </button>
+            </div>
+            <nav class="px-2 space-y-0.5 text-xs font-medium">
+                <a href="#" onclick="alert('Genel Bakış')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Genel Bakış</span>
+                </a>
+                <a href="#" onclick="alert('Denemeler')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i><span>Denemeler</span>
+                </a>
+                <a href="#" onclick="alert('Ödev Yönetimi')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="check-square" class="w-4 h-4"></i><span>Ödev Yönetimi</span>
+                </a>
+                <a href="#" onclick="alert('Ayarlar')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="settings" class="w-4 h-4"></i><span>Ayarlar & Plan</span>
+                </a>
+            </nav>
+        </div>
+        <div class="p-3 border-t border-slate-200 space-y-3 bg-slate-50/50">
+            <div class="p-2.5 bg-white border border-slate-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono text-slate-500 uppercase">Abonelik Planı</span>
+                    <span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1 font-mono font-bold">Pro</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-mono text-[11px] mb-1">
+                        <span class="text-slate-700 font-bold">42 / 100</span>
+                        <span class="text-slate-500">Öğrenci</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
+                        <div class="bg-slate-900 h-full" style="width:42%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-1">
+                <div class="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-xs">ÖA</div>
+                <div class="flex-1 overflow-hidden">
+                    <div class="text-xs font-bold text-slate-900 truncate">Öğr. Ahmet</div>
+                    <div class="text-[10px] text-slate-500 truncate">Rehberlik</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== ANA İÇERİK ===== -->
+    <main class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 md:space-y-6 w-full" id="mainContent">
+        <!-- İçerik dinamik olarak JS ile oluşturulacak -->
+    </main>
+
+    <!-- ===== MODAL'LAR (Tümü Gör) ===== -->
+    <div id="modalEtutler" class="modal-overlay hidden fixed inset-0 flex items-center justify-center z-50 p-4">
+        <div class="modal-content bg-white border-2 border-slate-900 w-full max-w-3xl">
+            <div class="flex items-center justify-between border-b border-slate-200 p-4">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="calendar-clock" class="w-5 h-5 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Tüm Etütler</h3>
+                    <span class="text-[10px] text-slate-500 font-mono ml-2" id="modalEtutCount">4 etüt</span>
+                </div>
+                <button onclick="closeModal('modalEtutler')" class="text-slate-400 hover:text-slate-900 p-1 touch-target">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="modal-content-inner p-4 space-y-2" id="modalEtutContent"></div>
+            <div class="border-t border-slate-200 p-3 flex justify-end">
+                <button onclick="closeModal('modalEtutler')" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium touch-target">Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalGorusme" class="modal-overlay hidden fixed inset-0 flex items-center justify-center z-50 p-4">
+        <div class="modal-content bg-white border-2 border-slate-900 w-full max-w-3xl">
+            <div class="flex items-center justify-between border-b border-slate-200 p-4">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="message-square" class="w-5 h-5 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Tüm Görüşme Notları</h3>
+                    <span class="text-[10px] text-slate-500 font-mono ml-2" id="modalGorusmeCount">4 not</span>
+                </div>
+                <button onclick="closeModal('modalGorusme')" class="text-slate-400 hover:text-slate-900 p-1 touch-target">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="modal-content-inner p-4 space-y-3" id="modalGorusmeContent"></div>
+            <div class="border-t border-slate-200 p-3 flex justify-end">
+                <button onclick="closeModal('modalGorusme')" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium touch-target">Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalOdevler" class="modal-overlay hidden fixed inset-0 flex items-center justify-center z-50 p-4">
+        <div class="modal-content bg-white border-2 border-slate-900 w-full max-w-3xl">
+            <div class="flex items-center justify-between border-b border-slate-200 p-4">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="check-square" class="w-5 h-5 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Tüm Ödevler</h3>
+                    <span class="text-[10px] text-slate-500 font-mono ml-2" id="modalOdevCount">4 ödev</span>
+                </div>
+                <button onclick="closeModal('modalOdevler')" class="text-slate-400 hover:text-slate-900 p-1 touch-target">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="modal-content-inner p-4 space-y-2" id="modalOdevContent"></div>
+            <div class="border-t border-slate-200 p-3 flex justify-end">
+                <button onclick="closeModal('modalOdevler')" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium touch-target">Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalYazili" class="modal-overlay hidden fixed inset-0 flex items-center justify-center z-50 p-4">
+        <div class="modal-content bg-white border-2 border-slate-900 w-full max-w-3xl">
+            <div class="flex items-center justify-between border-b border-slate-200 p-4">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-5 h-5 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Tüm Yazılı Notları</h3>
+                    <span class="text-[10px] text-slate-500 font-mono ml-2" id="modalYaziliCount">6 yazılı</span>
+                </div>
+                <button onclick="closeModal('modalYazili')" class="text-slate-400 hover:text-slate-900 p-1 touch-target">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="modal-content-inner p-4" id="modalYaziliContent"></div>
+            <div class="border-t border-slate-200 p-3 flex justify-end">
+                <button onclick="closeModal('modalYazili')" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium touch-target">Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalSinavlar" class="modal-overlay hidden fixed inset-0 flex items-center justify-center z-50 p-4">
+        <div class="modal-content bg-white border-2 border-slate-900 w-full max-w-4xl">
+            <div class="flex items-center justify-between border-b border-slate-200 p-4">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="graduation-cap" class="w-5 h-5 text-slate-900"></i>
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Tüm Sınavlar</h3>
+                    <span class="text-[10px] text-slate-500 font-mono ml-2" id="modalSinavCount">4 sınav</span>
+                </div>
+                <button onclick="closeModal('modalSinavlar')" class="text-slate-400 hover:text-slate-900 p-1 touch-target">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="modal-content-inner p-4" id="modalSinavContent"></div>
+            <div class="border-t border-slate-200 p-3 flex justify-end">
+                <button onclick="closeModal('modalSinavlar')" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium touch-target">Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // ===== Mobil Sidebar =====
+        function toggleSidebar() {
+            document.getElementById('mobileSidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+        }
+        document.addEventListener('click', function(e) {
+            const sidebar = document.getElementById('mobileSidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (sidebar.classList.contains('open') && !sidebar.contains(e.target) && e.target.id !== 'sidebarOverlay') {
+                sidebar.classList.remove('open');
+                overlay.classList.remove('open');
+            }
+        });
+
+        // ===== VERİLER =====
+        const student = {
+            id: 1,
+            name: 'Ahmet Yılmaz',
+            class: '12-A',
+            schoolNo: '1042',
+            branch: 'SAYISAL'
+        };
+
+        const gorusmeNotlari = [
+            { date: '2026-07-14', title: 'Veli Görüşmesi', author: 'Rehber Öğretmen', content: 'Annesi ile görüşüldü. Evdeki çalışma ortamının gürültülü olduğu belirtildi. Haftalık kütüphane programı önerildi.' },
+            { date: '2026-07-02', title: 'Bireysel Görüşme', author: 'Rehber Öğretmen', content: 'AYT Fizik netlerindeki düşüş nedeniyle kaygı seviyesi yüksek. Trigonometri özel ders önerildi.' },
+            { date: '2026-06-20', title: 'Veli Görüşmesi', author: 'Rehber Öğretmen', content: 'Babayla görüşüldü. Öğrencinin ders çalışma motivasyonunda düşüş var. Haftalık hedef takibi başlatıldı.' },
+            { date: '2026-06-10', title: 'Veli Görüşmesi', author: 'Rehber Öğretmen', content: 'Anne ve baba ile görüşüldü. Öğrencinin ders programı gözden geçirildi, hafta sonu çalışma saatleri artırıldı.' },
+        ];
+
+        const odevler = [
+            { title: 'Trigonometri 100 Soru', lesson: 'Matematik', dueDate: '2026-07-18', status: 'Tamamlandı', completed: true },
+            { title: 'Fizik Magnetizma Fasikülü', lesson: 'Fizik', dueDate: '2026-07-25', status: 'Devam Ediyor', completed: false },
+            { title: 'Matematik Olasılık Testi', lesson: 'Matematik', dueDate: '2026-07-15', status: 'Gecikti', completed: false },
+            { title: 'Türkçe Paragraf Çalışması', lesson: 'Türkçe', dueDate: '2026-07-28', status: 'Devam Ediyor', completed: false },
+        ];
+
+        const yaziliNotlari = [
+            { lesson: 'Matematik', type: '1. Yazılı', date: '2026-07-15', score: 85 },
+            { lesson: 'Matematik', type: '2. Yazılı', date: '2026-06-20', score: 78 },
+            { lesson: 'Fizik', type: '1. Yazılı', date: '2026-07-16', score: 43 },
+            { lesson: 'Fizik', type: '2. Yazılı', date: '2026-06-22', score: 56 },
+            { lesson: 'Kimya', type: '1. Yazılı', date: '2026-07-17', score: 88 },
+            { lesson: 'Türkçe', type: '1. Yazılı', date: '2026-07-14', score: 92 },
+        ];
+
+        const sinavlar = [
+            { name: 'Bilgi Sarmal TYT-2', type: 'TYT', date: '2026-07-18', scores: '32.5 / 24.0 / 11.25 / 6.75', total: 74.50 },
+            { name: 'Özdebir AYT-3', type: 'AYT', date: '2026-07-10', scores: '- / 28.5 / 19.75 / -', total: 48.25 },
+            { name: 'TÖDER TYT-1', type: 'TYT', date: '2026-07-02', scores: '31.0 / 23.5 / 10.50 / 7.00', total: 72.00 },
+            { name: '3D TYT-1', type: 'TYT', date: '2026-06-22', scores: '29.5 / 22.0 / 9.75 / 6.50', total: 67.75 },
+        ];
+
+        const etutler = [
+            { id: 1, date: '2026-07-25', start: '14:00', end: '15:30', lesson: 'Matematik', topic: 'Olasılık', teacher: 'Mustafa Hoca', status: 'planlandi', katilim: 'Katılacak' },
+            { id: 2, date: '2026-07-28', start: '11:00', end: '12:30', lesson: 'Türkçe', topic: 'Paragraf Soruları', teacher: 'Zeynep Hoca', status: 'planlandi', katilim: 'Katılacak' },
+            { id: 3, date: '2026-07-20', start: '10:00', end: '11:30', lesson: 'Fizik', topic: 'Elektrik Devreleri', teacher: 'Ayşe Hoca', status: 'yapildi', katilim: 'Katıldı' },
+            { id: 4, date: '2026-07-18', start: '16:00', end: '17:30', lesson: 'Kimya', topic: 'Kimyasal Tepkimeler', teacher: 'Ali Hoca', status: 'iptal', katilim: 'Katılmadı' },
+        ];
+
+        // ===== GRAFİK =====
+        const chartData = {
+            TYT: { labels: ['ÖZDEBİR 1', '3D TYT-1', 'MİRAY TYT', 'TÖDER 1', 'B.SARMAL 2'], values: [68.5, 71.0, 69.2, 72.0, 74.5] },
+            AYT: { labels: ['ÖZDEBİR 1', '3D AYT-1', 'MİRAY AYT', 'TÖDER 2', 'B.SARMAL 1'], values: [42.0, 44.5, 41.0, 46.0, 48.2] }
+        };
+
+        let trendChartInstance = null;
+
+        function renderChart(type) {
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            if (trendChartInstance) trendChartInstance.destroy();
+
+            const data = chartData[type];
+            const color = type === 'TYT' ? '#0f172a' : '#64748b';
+
+            trendChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: type + ' Net',
+                        data: data.values,
+                        borderColor: color,
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        pointBackgroundColor: color,
+                        pointBorderColor: color,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        tension: 0.2,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { font: { size: 10 } },
+                            grid: { color: '#e2e8f0', drawBorder: false }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 9 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function switchChart(type) {
+            const btnTyt = document.getElementById('btn-tyt');
+            const btnAyt = document.getElementById('btn-ayt');
+            if (type === 'TYT') {
+                btnTyt.className = "px-2.5 py-1 bg-slate-900 text-white font-bold touch-target";
+                btnAyt.className = "px-2.5 py-1 text-slate-600 hover:text-slate-900 touch-target";
+            } else {
+                btnAyt.className = "px-2.5 py-1 bg-slate-900 text-white font-bold touch-target";
+                btnTyt.className = "px-2.5 py-1 text-slate-600 hover:text-slate-900 touch-target";
+            }
+            renderChart(type);
+        }
+
+        // ===== ANA SAYFAYI OLUŞTUR (sadece responsive sınıflar değişti) =====
+        function renderMain() {
+            const main = document.getElementById('mainContent');
+
+            // Mobilde 3'lü metrik kartlarını 2'li veya 1'li yapalım (grid-cols-1 sm:grid-cols-3)
+            const metricsHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4 text-xs">
+                    <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-1 card-hover">
+                        <span class="text-slate-500 font-medium block">TYT Net Ortalaması</span>
+                        <div class="flex items-baseline gap-2 flex-wrap">
+                            <span class="text-xl md:text-2xl font-bold font-mono text-slate-900">74.5</span>
+                            <span class="text-emerald-600 font-mono text-[10px] md:text-[11px] font-semibold">▲ +3.2</span>
+                        </div>
+                    </div>
+                    <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-1 card-hover">
+                        <span class="text-slate-500 font-medium block">AYT Net Ortalaması</span>
+                        <div class="flex items-baseline gap-2 flex-wrap">
+                            <span class="text-xl md:text-2xl font-bold font-mono text-slate-900">48.2</span>
+                            <span class="text-red-600 font-mono text-[10px] md:text-[11px] font-semibold">▼ -1.5</span>
+                        </div>
+                    </div>
+                    <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-1 card-hover">
+                        <span class="text-slate-500 font-medium block">Ödev Tamamlama Oranı</span>
+                        <div class="flex items-baseline gap-2 flex-wrap">
+                            <span class="text-xl md:text-2xl font-bold font-mono text-slate-900">%88</span>
+                            <span class="text-slate-500 font-mono text-[10px] md:text-[11px]">15/17</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Grafik container'ı mobilde küçültüldü
+            const chartHTML = `
+                <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-4">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-slate-100 pb-3 gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="line-chart" class="w-4 h-4 text-slate-700"></i>
+                            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900">Net Gelişim Grafiği</h2>
+                        </div>
+                        <div class="flex bg-slate-100 p-0.5 border border-slate-200 text-[10px] font-mono">
+                            <button id="btn-tyt" onclick="switchChart('TYT')" class="px-2.5 py-1 bg-slate-900 text-white font-bold touch-target">TYT</button>
+                            <button id="btn-ayt" onclick="switchChart('AYT')" class="px-2.5 py-1 text-slate-600 hover:text-slate-900 touch-target">AYT</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+            `;
+
+            // Ders Başarıları (progress bar)
+            const dersHTML = `
+                <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2 flex-wrap gap-2">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900">Ders Bazlı Başarı & Kritik Konular</h2>
+                        <span class="text-[10px] text-slate-500 font-mono">Zayıf Konu Eşiği: &lt;%50</span>
+                    </div>
+                    <div class="space-y-3 text-xs">
+                        <div>
+                            <div class="flex justify-between font-medium mb-1">
+                                <span class="text-slate-900 font-semibold">Matematik</span>
+                                <span class="font-mono text-slate-600">%78 Başarı (31.25 Net)</span>
+                            </div>
+                            <div class="progress-bar"><div class="progress-fill" style="width:78%"></div></div>
+                            <div class="flex flex-wrap gap-1 mt-1.5 text-[11px]">
+                                <span class="text-slate-500">Kritik Konu:</span>
+                                <span class="bg-red-50 text-red-700 px-1 border border-red-200 font-mono">Olasılık (%40)</span>
+                                <span class="bg-red-50 text-red-700 px-1 border border-red-200 font-mono">Trigonometri 2 (%42)</span>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between font-medium mb-1">
+                                <span class="text-slate-900 font-semibold">Fizik</span>
+                                <span class="font-mono text-slate-600">%42 Başarı (5.75 Net)</span>
+                            </div>
+                            <div class="progress-bar"><div class="progress-fill" style="width:42%; background:#dc2626;"></div></div>
+                            <div class="flex flex-wrap gap-1 mt-1.5 text-[11px]">
+                                <span class="text-slate-500">Kritik Konu:</span>
+                                <span class="bg-red-50 text-red-700 px-1 border border-red-200 font-mono">Elektromanyetik Dalgalar (%28)</span>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between font-medium mb-1">
+                                <span class="text-slate-900 font-semibold">Türkçe</span>
+                                <span class="font-mono text-slate-600">%85 Başarı (34.0 Net)</span>
+                            </div>
+                            <div class="progress-bar"><div class="progress-fill" style="width:85%"></div></div>
+                            <div class="flex gap-2 mt-1.5 text-[11px]">
+                                <span class="text-slate-500">Kritik Konu:</span>
+                                <span class="text-slate-400 font-mono">—</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Sınavlar Tablosu (mobilde yatay kaydırma)
+            const sinavTableHTML = `
+                <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2 flex-wrap gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="graduation-cap" class="w-4 h-4 text-slate-700"></i>
+                            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900">Katıldığı Sınavlar</h2>
+                        </div>
+                        <button onclick="openModal('modalSinavlar')" class="text-xs text-slate-600 underline hover:text-slate-900 touch-target">Tümünü Gör</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="w-full text-left text-xs min-w-[500px]">
+                            <thead>
+                                <tr class="bg-slate-50 border-y border-slate-200 font-mono text-slate-500">
+                                    <th class="p-2">SINAV ADI</th>
+                                    <th class="p-2 hidden sm:table-cell">TÜR</th>
+                                    <th class="p-2">TARİH</th>
+                                    <th class="p-2 hidden md:table-cell">TR / MAT / FEN / SOS</th>
+                                    <th class="p-2 text-right">TOPLAM</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 font-mono">
+                                ${sinavlar.slice(0, 3).map(s => `
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="p-2"><a href="#" onclick="alert('${s.name} detayına gidiliyor')" class="font-sans font-medium text-slate-900 hover:underline">${s.name}</a></td>
+                                        <td class="p-2 hidden sm:table-cell"><span class="bg-slate-100 border border-slate-200 px-1 py-0.5 text-slate-700">${s.type}</span></td>
+                                        <td class="p-2 text-slate-500">${s.date}</td>
+                                        <td class="p-2 text-slate-600 hidden md:table-cell">${s.scores}</td>
+                                        <td class="p-2 font-bold text-right text-slate-900">${s.total}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                    ${sinavlar.length > 3 ? `<div class="text-[10px] text-slate-400 text-center pt-1">+${sinavlar.length - 3} sınav daha</div>` : ''}
+                </div>
+            `;
+
+            // Yazılı Notları Tablosu (mobilde yatay kaydırma)
+            const yaziliTableHTML = `
+                <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2 flex-wrap gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="edit-3" class="w-4 h-4 text-slate-700"></i>
+                            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900">Yazılı Notları</h2>
+                        </div>
+                        <div class="flex items-center gap-3 text-[10px] text-slate-500">
+                            <span>Ortalama: <strong class="text-slate-900 font-mono" id="writtenAverage">${(yaziliNotlari.reduce((s, w) => s + w.score, 0) / yaziliNotlari.length).toFixed(1)}</strong></span>
+                            <button onclick="openModal('modalYazili')" class="text-slate-600 underline hover:text-slate-900 touch-target">Tümünü Gör</button>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="w-full text-left text-xs min-w-[400px]">
+                            <thead>
+                                <tr class="bg-slate-50 border-y border-slate-200 font-mono text-slate-500">
+                                    <th class="p-2">DERS</th>
+                                    <th class="p-2 hidden sm:table-cell">YAZILI TÜRÜ</th>
+                                    <th class="p-2">TARİH</th>
+                                    <th class="p-2 text-right">NOT</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${yaziliNotlari.slice(0, 3).map(w => {
+                                    const scoreColor = w.score >= 70 ? 'text-emerald-600' : w.score >= 50 ? 'text-amber-600' : 'text-red-600';
+                                    return `
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="p-2 text-slate-700">${w.lesson}</td>
+                                            <td class="p-2 text-slate-600 hidden sm:table-cell">${w.type}</td>
+                                            <td class="p-2 text-slate-600 font-mono">${w.date}</td>
+                                            <td class="p-2 font-mono font-bold text-right ${scoreColor}">${w.score}</td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                    ${yaziliNotlari.length > 3 ? `<div class="text-[10px] text-slate-400 text-center pt-1">+${yaziliNotlari.length - 3} yazılı daha</div>` : ''}
+                </div>
+            `;
+
+            // Sağ Kolon (mobilde tam genişlik)
+            const rightColumnHTML = `
+                <div class="space-y-4 md:space-y-6">
+                    <!-- Aktif Ödevler -->
+                    <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2 flex-wrap gap-2">
+                            <div class="flex items-center gap-1.5">
+                                <i data-lucide="check-square" class="w-4 h-4 text-slate-700"></i>
+                                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900">Aktif Ödevler</h2>
+                            </div>
+                            <button onclick="openModal('modalOdevler')" class="text-[10px] text-slate-600 underline hover:text-slate-900 touch-target">Tümünü Gör</button>
+                        </div>
+                        <div class="space-y-2 text-xs max-h-[180px] overflow-y-auto pr-1 scroll-area">
+                            ${odevler.slice(0, 4).map(o => {
+                                const statusClass = o.status === 'Tamamlandı' ? 'status-done' : o.status === 'Gecikti' ? 'status-late' : 'status-active';
+                                return `
+                                    <div class="flex items-start gap-2 p-2 border ${o.status === 'Gecikti' ? 'border-red-200 bg-red-50/30' : 'border-slate-200 bg-white'}">
+                                        <input type="checkbox" class="mt-0.5 touch-target" ${o.completed ? 'checked' : ''} />
+                                        <div class="flex-1">
+                                            <div class="font-medium text-slate-900 ${o.completed ? 'line-through text-slate-400' : ''}">${o.title}</div>
+                                            <div class="text-[10px] ${o.status === 'Tamamlandı' ? 'text-emerald-600' : o.status === 'Gecikti' ? 'text-red-600' : 'text-amber-600'}">${o.status}</div>
+                                        </div>
+                                        <span class="text-[10px] px-1 font-mono border ${statusClass} shrink-0">${o.status}</span>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                        ${odevler.length > 4 ? `<div class="text-[10px] text-slate-400 text-center pt-1">+${odevler.length - 4} ödev daha</div>` : ''}
+                    </div>
+
+                    <!-- Etütler -->
+                    <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2 flex-wrap gap-2">
+                            <div class="flex items-center gap-1.5">
+                                <i data-lucide="calendar-clock" class="w-4 h-4 text-slate-700"></i>
+                                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900">Etütler</h2>
+                            </div>
+                            <button onclick="openModal('modalEtutler')" class="text-[10px] text-slate-600 underline hover:text-slate-900 touch-target">Tümünü Gör</button>
+                        </div>
+                        <div class="space-y-2 text-xs max-h-[180px] overflow-y-auto pr-1 scroll-area">
+                            ${etutler.slice(0, 3).map(e => {
+                                const statusMap = { 'planlandi': 'Planlandı', 'yapildi': 'Yapıldı', 'iptal': 'İptal', 'ertelendi': 'Ertelendi' };
+                                const statusClass = e.status;
+                                const katilimClass = e.katilim === 'Katılacak' ? 'katilacak' : e.katilim === 'Katıldı' ? 'katildi' : 'katilmadi';
+                                const katilimColor = e.katilim === 'Katılacak' ? 'text-blue-600' : e.katilim === 'Katıldı' ? 'text-emerald-600' : 'text-red-600';
+                                return `
+                                    <div class="etut-item ${katilimClass} p-2 border border-slate-200 bg-white space-y-0.5">
+                                        <div class="flex justify-between items-start">
+                                            <div>
+                                                <span class="font-medium text-slate-900 text-[11px]">${e.lesson}</span>
+                                                <span class="text-[10px] text-slate-500 ml-1">${e.topic}</span>
+                                            </div>
+                                            <span class="etut-status ${statusClass}">${statusMap[e.status]}</span>
+                                        </div>
+                                        <div class="flex justify-between text-[10px] text-slate-500">
+                                            <span>${e.date} ${e.start}-${e.end}</span>
+                                            <span>${e.teacher}</span>
+                                        </div>
+                                        <div class="text-[10px] font-semibold ${katilimColor}">${e.katilim}</div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                        ${etutler.length > 3 ? `<div class="text-[10px] text-slate-400 text-center pt-1">+${etutler.length - 3} etüt daha</div>` : ''}
+                    </div>
+
+                    <!-- Görüşme Notları -->
+                    <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2 flex-wrap gap-2">
+                            <div class="flex items-center gap-1.5">
+                                <i data-lucide="message-square" class="w-4 h-4 text-slate-700"></i>
+                                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900">Görüşme Notları</h2>
+                            </div>
+                            <button onclick="openModal('modalGorusme')" class="text-[10px] text-slate-600 underline hover:text-slate-900 touch-target">Tümünü Gör</button>
+                        </div>
+                        <div class="space-y-2 text-xs max-h-[180px] overflow-y-auto pr-1 scroll-area">
+                            ${gorusmeNotlari.slice(0, 3).map(g => `
+                                <div class="p-2.5 bg-slate-50 border border-slate-200 space-y-1">
+                                    <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+                                        <span>${g.date} — ${g.title}</span>
+                                        <span>${g.author}</span>
+                                    </div>
+                                    <p class="text-slate-800">${g.content}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                        ${gorusmeNotlari.length > 3 ? `<div class="text-[10px] text-slate-400 text-center pt-1">+${gorusmeNotlari.length - 3} not daha</div>` : ''}
+                    </div>
+
+                    <!-- Veli & İletişim -->
+                    <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-2 text-xs">
+                        <div class="flex items-center gap-1.5 border-b border-slate-100 pb-2">
+                            <i data-lucide="user" class="w-4 h-4 text-slate-700"></i>
+                            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900">Veli & İletişim Bilgileri</h2>
+                        </div>
+                        <div class="space-y-2 pt-1 text-slate-700">
+                            <div class="flex justify-between"><span class="text-slate-500">TC Kimlik No:</span><span class="font-mono">12345678901</span></div>
+                            <div class="flex justify-between"><span class="text-slate-500">Veli Adı:</span><span class="font-medium">Mehmet Yılmaz (Baba)</span></div>
+                            <div class="flex justify-between"><span class="text-slate-500">Veli Telefon:</span><span class="font-mono">0532 410 42 11</span></div>
+                            <div class="flex justify-between"><span class="text-slate-500">Öğrenci Telefon:</span><span class="font-mono">0505 211 88 99</span></div>
+                            <div class="flex justify-between"><span class="text-slate-500">E-Posta:</span><span class="font-mono text-[11px]">ahmet.yilmaz@gmail.com</span></div>
+                            <div class="flex justify-between"><span class="text-slate-500">Adres:</span><span class="text-slate-600">Çankaya / Ankara</span></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Ana grid: sol kolon 12/8, sağ 12/4 (mobilde tam genişlik)
+            main.innerHTML = `
+                <!-- Üst Bilgi -->
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-slate-200 pb-4 gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a href="#" onclick="alert('Öğrenci listesine dönülüyor')" class="p-1.5 border border-slate-300 hover:bg-slate-100 text-slate-600 transition-colors touch-target">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        </a>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="text-xl font-bold text-slate-900">${student.name}</h1>
+                            <span class="bg-slate-100 border border-slate-200 text-slate-700 text-xs px-2 py-0.5 font-mono font-semibold">${student.class}</span>
+                            <span class="text-xs text-slate-400 font-mono">#${student.schoolNo}</span>
+                            <span class="bg-slate-900 text-white text-[10px] px-2 py-0.5 font-mono font-bold">${student.branch}</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <button onclick="alert('Görüşme notu ekleme formu açıldı')" class="flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700 touch-target">
+                            <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Görüşme Notu Ekle</span>
+                            <span class="sm:hidden">Not Ekle</span>
+                        </button>
+                        <button onclick="alert('Ödev ata modalı açıldı')" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 touch-target">
+                            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Ödev Ata</span>
+                            <span class="sm:hidden">Ata</span>
+                        </button>
+                    </div>
+                </div>
+
+                ${metricsHTML}
+
+                <!-- ANA GRID (mobilde 1 kolon) -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
+                    <div class="lg:col-span-8 space-y-4 md:space-y-6">
+                        ${chartHTML}
+                        ${dersHTML}
+                        ${sinavTableHTML}
+                        ${yaziliTableHTML}
+                    </div>
+                    <div class="lg:col-span-4">
+                        ${rightColumnHTML}
+                    </div>
+                </div>
+            `;
+
+            lucide.createIcons();
+
+            // Grafiği oluştur (DOM yüklendikten sonra)
+            setTimeout(() => {
+                renderChart('TYT');
+            }, 100);
+        }
+
+        // ===== MODAL İŞLEMLERİ =====
+        function openModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            // Modal içeriğini doldur
+            if (modalId === 'modalEtutler') fillEtutModal();
+            else if (modalId === 'modalGorusme') fillGorusmeModal();
+            else if (modalId === 'modalOdevler') fillOdevModal();
+            else if (modalId === 'modalYazili') fillYaziliModal();
+            else if (modalId === 'modalSinavlar') fillSinavModal();
+
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => { modal.classList.add('active'); });
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            modal.classList.remove('active');
+            setTimeout(() => { modal.classList.add('hidden'); }, 300);
+        }
+
+        // ===== MODAL DOLDURMA FONKSİYONLARI =====
+        function fillEtutModal() {
+            const container = document.getElementById('modalEtutContent');
+            document.getElementById('modalEtutCount').textContent = etutler.length + ' etüt';
+            const statusMap = { 'planlandi': 'Planlandı', 'yapildi': 'Yapıldı', 'iptal': 'İptal', 'ertelendi': 'Ertelendi' };
+            container.innerHTML = '';
+            if (etutler.length === 0) {
+                container.innerHTML = '<p class="text-xs text-slate-400 italic">Henüz etüt kaydı yok.</p>';
+                return;
+            }
+            const sorted = [...etutler].sort((a, b) => {
+                const order = { 'Katılacak': 0, 'Katıldı': 1, 'Katılmadı': 2 };
+                return (order[a.katilim] || 3) - (order[b.katilim] || 3);
+            });
+            sorted.forEach(e => {
+                const div = document.createElement('div');
+                const katilimClass = e.katilim === 'Katılacak' ? 'katilacak' : e.katilim === 'Katıldı' ? 'katildi' : 'katilmadi';
+                const katilimColor = e.katilim === 'Katılacak' ? 'text-blue-600' : e.katilim === 'Katıldı' ? 'text-emerald-600' : 'text-red-600';
+                div.className = `etut-item ${katilimClass} p-2 border border-slate-200 bg-white space-y-0.5`;
+                div.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div><span class="font-medium text-slate-900 text-sm">${e.lesson}</span><span class="text-xs text-slate-500 ml-1">${e.topic}</span></div>
+                        <span class="etut-status ${e.status}">${statusMap[e.status]}</span>
+                    </div>
+                    <div class="flex justify-between text-xs text-slate-500">
+                        <span>${e.date} ${e.start}-${e.end}</span>
+                        <span>${e.teacher}</span>
+                    </div>
+                    <div class="text-xs font-semibold ${katilimColor}">${e.katilim}</div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function fillGorusmeModal() {
+            const container = document.getElementById('modalGorusmeContent');
+            document.getElementById('modalGorusmeCount').textContent = gorusmeNotlari.length + ' not';
+            container.innerHTML = '';
+            gorusmeNotlari.forEach(g => {
+                const div = document.createElement('div');
+                div.className = 'p-3 bg-slate-50 border border-slate-200 space-y-1';
+                div.innerHTML = `
+                    <div class="flex justify-between text-xs text-slate-500 font-mono">
+                        <span>${g.date} — ${g.title}</span>
+                        <span>${g.author}</span>
+                    </div>
+                    <p class="text-sm text-slate-800">${g.content}</p>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function fillOdevModal() {
+            const container = document.getElementById('modalOdevContent');
+            document.getElementById('modalOdevCount').textContent = odevler.length + ' ödev';
+            container.innerHTML = '';
+            odevler.forEach(o => {
+                const div = document.createElement('div');
+                const statusClass = o.status === 'Tamamlandı' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                                  o.status === 'Gecikti' ? 'bg-red-100 text-red-800 border-red-300' :
+                                  'bg-amber-50 text-amber-700 border-amber-200';
+                div.className = `flex items-start gap-2 p-2 border ${o.status === 'Gecikti' ? 'border-red-200 bg-red-50/30' : 'border-slate-200 bg-white'}`;
+                div.innerHTML = `
+                    <input type="checkbox" class="mt-0.5 touch-target" ${o.completed ? 'checked' : ''} />
+                    <div class="flex-1">
+                        <div class="font-medium text-slate-900 ${o.completed ? 'line-through text-slate-400' : ''}">${o.title}</div>
+                        <div class="flex justify-between text-xs text-slate-500">
+                            <span>${o.lesson}</span>
+                            <span>Son Teslim: ${o.dueDate}</span>
+                        </div>
+                    </div>
+                    <span class="text-[10px] px-1 font-mono border ${statusClass} shrink-0">${o.status}</span>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function fillYaziliModal() {
+            const container = document.getElementById('modalYaziliContent');
+            document.getElementById('modalYaziliCount').textContent = yaziliNotlari.length + ' yazılı';
+            const avg = (yaziliNotlari.reduce((s, w) => s + w.score, 0) / yaziliNotlari.length).toFixed(1);
+            container.innerHTML = `
+                <div class="bg-slate-50 border border-slate-200 p-2 text-xs text-center mb-3">
+                    Genel Ortalama: <strong class="text-slate-900 font-mono">${avg}</strong>
+                </div>
+                <div class="table-wrap">
+                    <table class="w-full text-left text-xs min-w-[400px]">
+                        <thead>
+                            <tr class="bg-slate-50 border-y border-slate-200 font-mono text-slate-500 uppercase">
+                                <th class="p-2">DERS</th>
+                                <th class="p-2">YAZILI TÜRÜ</th>
+                                <th class="p-2">TARİH</th>
+                                <th class="p-2 text-right">NOT</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${yaziliNotlari.map(w => {
+                                const scoreColor = w.score >= 70 ? 'text-emerald-600' : w.score >= 50 ? 'text-amber-600' : 'text-red-600';
+                                return `
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="p-2 text-slate-700">${w.lesson}</td>
+                                        <td class="p-2 text-slate-600">${w.type}</td>
+                                        <td class="p-2 text-slate-600 font-mono">${w.date}</td>
+                                        <td class="p-2 font-mono font-bold text-right ${scoreColor}">${w.score}</td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function fillSinavModal() {
+            const container = document.getElementById('modalSinavContent');
+            document.getElementById('modalSinavCount').textContent = sinavlar.length + ' sınav';
+            container.innerHTML = `
+                <div class="table-wrap">
+                    <table class="w-full text-left text-xs min-w-[500px]">
+                        <thead>
+                            <tr class="bg-slate-50 border-y border-slate-200 font-mono text-slate-500 uppercase">
+                                <th class="p-2">SINAV ADI</th>
+                                <th class="p-2">TÜR</th>
+                                <th class="p-2">TARİH</th>
+                                <th class="p-2">TR / MAT / FEN / SOS</th>
+                                <th class="p-2 text-right">TOPLAM</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${sinavlar.map(s => `
+                                <tr class="hover:bg-slate-50">
+                                    <td class="p-2 font-medium text-slate-900">${s.name}</td>
+                                    <td class="p-2"><span class="bg-slate-100 border border-slate-200 px-1 py-0.5 text-slate-700">${s.type}</span></td>
+                                    <td class="p-2 text-slate-500 font-mono">${s.date}</td>
+                                    <td class="p-2 text-slate-600 font-mono">${s.scores}</td>
+                                    <td class="p-2 font-bold text-right text-slate-900 font-mono">${s.total}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-[10px] text-slate-400 text-center pt-2">${sinavlar.length} sınav gösteriliyor</div>
+            `;
+        }
+
+        // ===== MODAL ARKA PLAN KAPATMA =====
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    const id = this.id;
+                    closeModal(id);
+                }
+            });
+        });
+
+        // ===== BAŞLAT =====
+        renderMain();
+
+        // Klavye ESC ile modal kapatma
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay.active').forEach(modal => {
+                    closeModal(modal.id);
+                });
+            }
+        });
+    </script>
+</body>
+</html>

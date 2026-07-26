@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
+    <title>Dershane — Rehberlik Paneli</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { brand: { DEFAULT: '#0f172a' } },
+                    borderRadius: { DEFAULT: '0px', 'none': '0px' }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * { box-shadow: none !important; border-radius: 0px !important; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f8fafc;
+        }
+
+        /* Mobil Sidebar */
+        #mobileSidebar {
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 280px;
+            z-index: 50;
+            background: white;
+            border-right: 1px solid #e2e8f0;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+        #mobileSidebar.open { transform: translateX(0); }
+
+        #sidebarOverlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15,23,42,0.3);
+            z-index: 40;
+        }
+        #sidebarOverlay.open { display: block; }
+
+        @media (min-width: 768px) {
+            #mobileSidebar { display: none; }
+            #sidebarOverlay { display: none !important; }
+        }
+
+        /* Tablo yatay kaydırma */
+        .table-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .hover-row:hover { background: #f8fafc; }
+
+        /* Mobilde butonlar büyüsün */
+        @media (max-width: 767px) {
+            .touch-target {
+                min-height: 44px;
+                min-width: 44px;
+                padding: 0.6rem 0.8rem;
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row h-screen overflow-hidden bg-slate-50 text-slate-900">
+
+    <!-- ===== Mobil Sidebar (Hamburger) ===== -->
+    <div id="sidebarOverlay" onclick="toggleSidebar()"></div>
+    <div id="mobileSidebar">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+            <div>
+                <span class="font-black text-slate-900 tracking-wider">Dershane</span>
+                <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+            </div>
+            <button onclick="toggleSidebar()" class="text-slate-400 hover:text-slate-900 p-1 touch-target" aria-label="Kapat">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <nav class="space-y-0.5 text-xs font-medium">
+            <a href="#" onclick="alert('Genel Bakış')" class="flex items-center gap-2.5 px-3 py-2 bg-slate-900 text-white font-bold">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Genel Bakış</span>
+            </a>
+            <a href="#" onclick="alert('Sınavlar')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                <i data-lucide="graduation-cap" class="w-4 h-4"></i><span>Sınavlar</span>
+            </a>
+            <a href="#" onclick="alert('Ödev Yönetimi')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                <i data-lucide="check-square" class="w-4 h-4"></i><span>Ödev Yönetimi</span>
+            </a>
+            <a href="#" onclick="alert('Ayarlar & Plan')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                <i data-lucide="settings" class="w-4 h-4"></i><span>Ayarlar & Plan</span>
+            </a>
+        </nav>
+        <div class="mt-6 border-t border-slate-200 pt-3">
+            <div class="p-2.5 bg-white border border-slate-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono text-slate-500 uppercase">Abonelik Planı</span>
+                    <span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1 font-mono font-bold">Pro</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-mono text-[11px] mb-1">
+                        <span class="text-slate-700 font-bold">42 / 100</span>
+                        <span class="text-slate-500">Öğrenci</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
+                        <div class="bg-slate-900 h-full" style="width:42%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-1 mt-3">
+                <div class="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-xs">ÖA</div>
+                <div class="flex-1 overflow-hidden">
+                    <div class="text-xs font-bold text-slate-900 truncate">Öğr. Ahmet</div>
+                    <div class="text-[10px] text-slate-500 truncate">Rehberlik</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Desktop Sidebar (sabit, değişmedi) ===== -->
+    <aside class="hidden md:flex w-64 bg-white border-r border-slate-200 flex-col justify-between select-none shrink-0 h-screen">
+        <div class="space-y-4">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <span class="font-black text-slate-900 tracking-wider">Dershane</span>
+                    <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+                    <p class="text-[11px] text-slate-500">Rehberlik & Takip Sistemi</p>
+                </div>
+            </div>
+            <div class="px-3">
+                <button onclick="alert('Arama çubuğu açıldı (Ctrl+K)')" class="w-full flex items-center justify-between px-2.5 py-1.5 bg-slate-50 border border-slate-300 text-xs text-slate-600 hover:bg-slate-100 transition-colors">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        <span>Hızlı Arama...</span>
+                    </span>
+                    <span class="bg-white border border-slate-200 text-[10px] px-1 text-slate-500">Ctrl K</span>
+                </button>
+            </div>
+            <nav class="px-2 space-y-0.5 text-xs font-medium">
+                <a href="#" onclick="alert('Genel Bakış')" class="flex items-center gap-2.5 px-3 py-2 bg-slate-900 text-white font-bold">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Genel Bakış</span>
+                </a>
+                <a href="#" onclick="alert('Sınavlar')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i><span>Sınavlar</span>
+                </a>
+                <a href="#" onclick="alert('Ödev Yönetimi')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="check-square" class="w-4 h-4"></i><span>Ödev Yönetimi</span>
+                </a>
+                <a href="#" onclick="alert('Ayarlar & Plan')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="settings" class="w-4 h-4"></i><span>Ayarlar & Plan</span>
+                </a>
+            </nav>
+        </div>
+        <div class="p-3 border-t border-slate-200 space-y-3 bg-slate-50/50">
+            <div class="p-2.5 bg-white border border-slate-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono text-slate-500 uppercase">Abonelik Planı</span>
+                    <span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1 font-mono font-bold">Pro</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-mono text-[11px] mb-1">
+                        <span class="text-slate-700 font-bold">42 / 100</span>
+                        <span class="text-slate-500">Öğrenci</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
+                        <div class="bg-slate-900 h-full" style="width:42%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-1">
+                <div class="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-xs">ÖA</div>
+                <div class="flex-1 overflow-hidden">
+                    <div class="text-xs font-bold text-slate-900 truncate">Öğr. Ahmet</div>
+                    <div class="text-[10px] text-slate-500 truncate">Rehberlik</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== ANA İÇERİK (sadece responsive sınıflar değişti) ===== -->
+    <main class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 md:space-y-6 w-full">
+
+        <!-- Mobil Üst Bar (sadece mobilde hamburger menü) -->
+        <div class="flex items-center justify-between md:hidden border-b border-slate-200 pb-3">
+            <button onclick="toggleSidebar()" class="p-1 -ml-1 touch-target" aria-label="Menü">
+                <i data-lucide="menu" class="w-6 h-6 text-slate-700"></i>
+            </button>
+            <div class="flex items-center gap-2">
+                <span class="font-black text-slate-900 text-sm">Dershane</span>
+                <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+            </div>
+            <div class="w-6"></div>
+        </div>
+
+        <!-- BAŞLIK & FİLTRELER (mobilde alt alta) -->
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-slate-200 pb-4 gap-3">
+            <div>
+                <h1 class="text-lg font-bold text-slate-900 uppercase tracking-wider">Genel Bakış</h1>
+                <p class="text-xs text-slate-500">Okul genel akademik durum ve acil müdahale gerektiren metrikler.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                <div class="flex flex-wrap gap-1 border border-slate-300 bg-white p-1 text-xs font-mono">
+                    <button onclick="alert('9. sınıf filtresi seçildi')" class="px-2 md:px-3 py-1 hover:bg-slate-100 text-slate-600 touch-target">9</button>
+                    <button onclick="alert('10. sınıf filtresi seçildi')" class="px-2 md:px-3 py-1 hover:bg-slate-100 text-slate-600 touch-target">10</button>
+                    <button onclick="alert('11. sınıf filtresi seçildi')" class="px-2 md:px-3 py-1 hover:bg-slate-100 text-slate-600 touch-target">11</button>
+                    <button onclick="alert('12. sınıf filtresi seçildi')" class="px-2 md:px-3 py-1 bg-slate-900 text-white font-bold touch-target">12</button>
+                </div>
+                <button onclick="alert('PDF dışa aktarılıyor...')" class="flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 whitespace-nowrap touch-target">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">PDF Dışa Aktar</span>
+                    <span class="sm:hidden">PDF</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 4 METRİK KARTI (mobilde 2'li, desktop 4'lü) -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 text-xs">
+            <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-1">
+                <span class="text-slate-500 font-medium block">Toplam Öğrenci</span>
+                <div class="flex items-baseline gap-2 flex-wrap">
+                    <span class="text-xl md:text-2xl font-bold font-mono text-slate-900">340</span>
+                    <span class="text-emerald-600 font-mono text-[10px] md:text-[11px] font-semibold">▲ +%8.5 (30 gün)</span>
+                </div>
+            </div>
+            <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-1">
+                <span class="text-slate-500 font-medium block">Toplam Sınıf / Şube</span>
+                <div class="flex items-baseline gap-2 flex-wrap">
+                    <span class="text-xl md:text-2xl font-bold font-mono text-slate-900">12</span>
+                    <span class="text-slate-500 font-mono text-[10px] md:text-[11px]">Şube (9–12)</span>
+                </div>
+            </div>
+            <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-1 border-l-4 border-l-slate-900">
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-500 font-medium block">Sınav Ortalaması</span>
+                    <div class="flex bg-slate-100 p-0.5 border border-slate-200 text-[10px] font-mono">
+                        <button onclick="alert('Deneme ortalaması seçildi')" class="px-1.5 py-0.5 bg-slate-900 text-white font-bold touch-target">Deneme</button>
+                        <button onclick="alert('Yazılı ortalaması seçildi')" class="px-1.5 py-0.5 text-slate-600 hover:text-slate-900 touch-target">Yazılı</button>
+                    </div>
+                </div>
+                <div class="flex items-baseline gap-2 flex-wrap">
+                    <span class="text-xl md:text-2xl font-bold font-mono text-slate-900">58.4 Net</span>
+                    <span class="text-emerald-600 font-mono text-[10px] md:text-[11px] font-semibold">▲ +3.2 Net</span>
+                </div>
+            </div>
+            <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-1">
+                <span class="text-slate-500 font-medium block">Aktif Takip Edilen</span>
+                <div class="flex items-baseline gap-2 flex-wrap">
+                    <span class="text-xl md:text-2xl font-bold font-mono text-slate-900">112</span>
+                    <span class="text-slate-400 font-mono text-[10px] md:text-[11px]">Kapasite: %100</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ANA BLOK: mobilde 1 kolon, desktop 8+4 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
+
+            <!-- SOL: Acil Müdahale Tablosu (mobilde yatay kaydırma) -->
+            <div class="lg:col-span-8 bg-white border border-slate-200 p-3 md:p-4 space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2 flex-wrap gap-2">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-red-600"></i>
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900">Acil Müdahale Listesi</h2>
+                    </div>
+                    <span class="text-[11px] font-mono text-slate-500">Başarı Eşiği: &lt;%50</span>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="w-full text-left text-xs min-w-[500px]">
+                        <thead>
+                            <tr class="bg-slate-50 border-y border-slate-200 font-mono text-slate-500 uppercase">
+                                <th class="p-2">DERS / KONU</th>
+                                <th class="p-2">SIRA / KADEMESİ</th>
+                                <th class="p-2">HATA FREKANSI</th>
+                                <th class="p-2">BAŞARI</th>
+                                <th class="p-2 text-right">AKSİYON</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr class="hover:bg-slate-50">
+                                <td class="p-2">
+                                    <div class="font-semibold text-slate-900">Matematik</div>
+                                    <div class="text-[11px] text-slate-500 font-mono">Trigonometri 2</div>
+                                </td>
+                                <td class="p-2 font-mono"><span class="bg-slate-100 border border-slate-200 px-1 py-0.5">12. Sınıf</span></td>
+                                <td class="p-2 font-mono text-slate-700">42 Öğrenci (%68)</td>
+                                <td class="p-2 font-mono font-bold text-red-600">%34.2</td>
+                                <td class="p-2 text-right">
+                                    <button onclick="alert('Etüt tanımlama formu açıldı')" class="px-2.5 py-1 bg-slate-900 text-white font-medium hover:bg-slate-800 text-[11px] whitespace-nowrap touch-target">Etüt Tanımla</button>
+                                </td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="p-2">
+                                    <div class="font-semibold text-slate-900">Fizik</div>
+                                    <div class="text-[11px] text-slate-500 font-mono">Elektrik ve Magnetizma</div>
+                                </td>
+                                <td class="p-2 font-mono"><span class="bg-slate-100 border border-slate-200 px-1 py-0.5">11. Sınıf</span></td>
+                                <td class="p-2 font-mono text-slate-700">29 Öğrenci (%51)</td>
+                                <td class="p-2 font-mono font-bold text-red-600">%41.0</td>
+                                <td class="p-2 text-right">
+                                    <button onclick="alert('Etüt tanımlama formu açıldı')" class="px-2.5 py-1 bg-slate-900 text-white font-medium hover:bg-slate-800 text-[11px] whitespace-nowrap touch-target">Etüt Tanımla</button>
+                                </td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="p-2">
+                                    <div class="font-semibold text-slate-900">Matematik</div>
+                                    <div class="text-[11px] text-slate-500 font-mono">Fonksiyonlar</div>
+                                </td>
+                                <td class="p-2 font-mono"><span class="bg-slate-100 border border-slate-200 px-1 py-0.5">10. Sınıf</span></td>
+                                <td class="p-2 font-mono text-slate-700">38 Öğrenci (%58)</td>
+                                <td class="p-2 font-mono font-bold text-red-600">%39.5</td>
+                                <td class="p-2 text-right">
+                                    <button onclick="alert('Etüt tanımlama formu açıldı')" class="px-2.5 py-1 bg-slate-900 text-white font-medium hover:bg-slate-800 text-[11px] whitespace-nowrap touch-target">Etüt Tanımla</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SAĞ: Güncel Denemede Birinciler (mobilde 2'li grid) -->
+            <div class="lg:col-span-4 bg-white border border-slate-200 p-3 md:p-4 space-y-3">
+                <div class="border-b border-slate-100 pb-2">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+                        <i data-lucide="trophy" class="w-4 h-4 text-amber-500"></i>
+                        Güncel Denemede Birinciler
+                    </h2>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <!-- 12 TYT -->
+                    <div class="bg-slate-50 border border-slate-200 p-2.5 space-y-1">
+                        <div class="text-[10px] font-bold text-slate-700 uppercase">12 TYT</div>
+                        <a href="#" onclick="alert('Mehmet Demir profil sayfasına gidiliyor')" class="font-medium text-slate-900 hover:underline block truncate">Mehmet Demir</a>
+                        <span class="font-mono text-slate-600 block">74.0 Net</span>
+                        <a href="#" onclick="alert('TYT Deneme 5 detayına gidiliyor')" class="text-[10px] text-slate-500 hover:underline block truncate">TYT Deneme 5</a>
+                    </div>
+
+                    <!-- 12 AYT -->
+                    <div class="bg-slate-50 border border-slate-200 p-2.5 space-y-1">
+                        <div class="text-[10px] font-bold text-slate-700 uppercase">12 AYT</div>
+                        <a href="#" onclick="alert('Ayşe Kara profil sayfasına gidiliyor')" class="font-medium text-slate-900 hover:underline block truncate">Ayşe Kara</a>
+                        <span class="font-mono text-slate-600 block">51.5 Net</span>
+                        <a href="#" onclick="alert('AYT Deneme 4 detayına gidiliyor')" class="text-[10px] text-slate-500 hover:underline block truncate">AYT Deneme 4</a>
+                    </div>
+
+                    <!-- 11 TYT -->
+                    <div class="bg-slate-50 border border-slate-200 p-2.5 space-y-1">
+                        <div class="text-[10px] font-bold text-slate-700 uppercase">11 TYT</div>
+                        <a href="#" onclick="alert('Ahmet Yılmaz profil sayfasına gidiliyor')" class="font-medium text-slate-900 hover:underline block truncate">Ahmet Yılmaz</a>
+                        <span class="font-mono text-slate-600 block">68.5 Net</span>
+                        <a href="#" onclick="alert('TYT Deneme 3 detayına gidiliyor')" class="text-[10px] text-slate-500 hover:underline block truncate">TYT Deneme 3</a>
+                    </div>
+
+                    <!-- 11 AYT -->
+                    <div class="bg-slate-50 border border-slate-200 p-2.5 space-y-1">
+                        <div class="text-[10px] font-bold text-slate-700 uppercase">11 AYT</div>
+                        <a href="#" onclick="alert('Zeynep Kaya profil sayfasına gidiliyor')" class="font-medium text-slate-900 hover:underline block truncate">Zeynep Kaya</a>
+                        <span class="font-mono text-slate-600 block">42.0 Net</span>
+                        <a href="#" onclick="alert('AYT Deneme 2 detayına gidiliyor')" class="text-[10px] text-slate-500 hover:underline block truncate">AYT Deneme 2</a>
+                    </div>
+
+                    <!-- 10. Sınıf -->
+                    <div class="bg-slate-50 border border-slate-200 p-2.5 space-y-1">
+                        <div class="text-[10px] font-bold text-slate-700 uppercase">10. Sınıf</div>
+                        <a href="#" onclick="alert('Elif Yıldız profil sayfasına gidiliyor')" class="font-medium text-slate-900 hover:underline block truncate">Elif Yıldız</a>
+                        <span class="font-mono text-slate-600 block">82.5 Net</span>
+                        <a href="#" onclick="alert('10. Sınıf Deneme 2 detayına gidiliyor')" class="text-[10px] text-slate-500 hover:underline block truncate">10. Sınıf Deneme 2</a>
+                    </div>
+
+                    <!-- 9. Sınıf -->
+                    <div class="bg-slate-50 border border-slate-200 p-2.5 space-y-1">
+                        <div class="text-[10px] font-bold text-slate-700 uppercase">9. Sınıf</div>
+                        <a href="#" onclick="alert('Ali Can profil sayfasına gidiliyor')" class="font-medium text-slate-900 hover:underline block truncate">Ali Can</a>
+                        <span class="font-mono text-slate-600 block">76.0 Net</span>
+                        <a href="#" onclick="alert('9. Sınıf Deneme 1 detayına gidiliyor')" class="text-[10px] text-slate-500 hover:underline block truncate">9. Sınıf Deneme 1</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        function toggleSidebar() {
+            document.getElementById('mobileSidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+        }
+
+        document.addEventListener('click', function(e) {
+            const sidebar = document.getElementById('mobileSidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (sidebar.classList.contains('open') && !sidebar.contains(e.target) && e.target.id !== 'sidebarOverlay') {
+                sidebar.classList.remove('open');
+                overlay.classList.remove('open');
+            }
+        });
+    </script>
+
+</body>
+</html>

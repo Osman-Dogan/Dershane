@@ -3,6 +3,8 @@ export interface ClassInfo {
   name: string;
 }
 
+export type StudentAlan = "Sayısal" | "Eşit Ağırlık" | "Sözel";
+
 export interface Student {
   id: string;
   name: string;
@@ -14,6 +16,7 @@ export interface Student {
   veliTel: string;
   email: string;
   address: string;
+  alan?: StudentAlan;
 }
 
 export type ExamType = "TYT" | "AYT";

@@ -62,30 +62,38 @@ export async function getKarneRecords(): Promise<KarneRecord[]> {
 export async function addKarneRecords(records: Omit<KarneRecord, "id">[]): Promise<KarneRecord[]> {
   const session = getSession();
   if (!session?.schoolId) throw new Error("Okul bilgisi bulunamadı.");
+  if (records.length === 0) return [];
   const supabase = createClient();
-  const results: KarneRecord[] = [];
-  for (const r of records) {
-    const { data, error } = await supabase
-      .from("karne_records")
-      .insert({
+
+  // Öğrenci başına ayrı ayrı insert yerine tek bir toplu insert — bir sınıfın
+  // tüm karneleri (30+ öğrenci) tek seferde yazılır, tek tek beklenmez.
+  const { data: insertedRecords, error: recordsError } = await supabase
+    .from("karne_records")
+    .insert(
+      records.map((r) => ({
         school_id: session.schoolId,
         exam_id: r.examId,
         student_id: r.studentId,
         file_name: r.fileName,
         puan: r.puan ?? null,
         genel_sira: r.genelSira ?? null,
-      })
-      .select("id")
-      .single();
-    if (error || !data) throw new Error(error?.message ?? "Karne kaydedilemedi.");
-    const karneId = data.id as string;
-    if (r.topics.length > 0) {
-      await supabase
-        .from("karne_topics")
-        .insert(r.topics.map((t) => ({ karne_record_id: karneId, ders: t.ders, konu: t.konu, basari: t.basari })));
-    }
-    results.push({ id: karneId, ...r });
+      }))
+    )
+    .select("id");
+  if (recordsError || !insertedRecords || insertedRecords.length !== records.length) {
+    throw new Error(recordsError?.message ?? "Karne kaydedilemedi.");
   }
+
+  const results: KarneRecord[] = records.map((r, i) => ({ id: insertedRecords[i].id as string, ...r }));
+
+  const topicRows = results.flatMap((r) =>
+    r.topics.map((t) => ({ karne_record_id: r.id, ders: t.ders, konu: t.konu, basari: t.basari }))
+  );
+  if (topicRows.length > 0) {
+    const { error: topicsError } = await supabase.from("karne_topics").insert(topicRows);
+    if (topicsError) throw new Error(topicsError.message);
+  }
+
   window.dispatchEvent(new Event(KARNE_EVENT));
   return results;
 }

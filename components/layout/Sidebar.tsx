@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  NotebookTabs,
   Plus,
   Settings,
   UserCog,
@@ -42,6 +43,7 @@ const navItems: { href: string; label: string; icon: typeof Calendar; feature: F
   { href: "/odevler", label: "Ödev Yönetimi", icon: CheckSquare, feature: "odevler" },
   { href: "/etutler", label: "Etütler", icon: CalendarClock, feature: "etutler" },
   { href: "/ders-programi", label: "Ders Programı", icon: Calendar, feature: "dersProgrami" },
+  { href: "/ogrenci-programi", label: "Öğrenci Programı", icon: NotebookTabs, feature: "ogrenciProfil" },
   { href: "/ogretmenler", label: "Öğretmenler", icon: UserCog, feature: "ogretmenler" },
   { href: "/siniflar", label: "Sınıflar", icon: Users, feature: "siniflar" },
   { href: "/ayarlar", label: "Ayarlar", icon: Settings, feature: "ayarlar" },
@@ -165,7 +167,14 @@ export default function Sidebar() {
     };
   }, []);
 
-  const visibleNavItems = navItems.filter((item) => visibleFeatures.has(item.feature));
+  // /ogrenci-programi, ogrenciProfil özelliğini paylaşır ("own" seviyesiyle bir
+  // öğretmen de görür) ama araç yalnızca rehber/yönetici rolüne açık — ölü bir
+  // bağlantı göstermemek için burada ayrıca gizleniyor.
+  const visibleNavItems = navItems.filter(
+    (item) =>
+      visibleFeatures.has(item.feature) &&
+      (item.href !== "/ogrenci-programi" || session?.role === "rehber" || session?.role === "yonetici")
+  );
   const roleLabel =
     session?.role === "admin" ? "Sistem Yöneticisi" : session ? ROLE_LABELS[session.role] : "";
 

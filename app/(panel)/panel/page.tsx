@@ -6,7 +6,6 @@ import { AlertTriangle, Download, Trophy } from "lucide-react";
 import AccessDenied from "@/components/ui/AccessDenied";
 import DersBaslangicPaneli from "@/components/panel/DersBaslangicPaneli";
 import { usePageAccess } from "@/lib/use-access";
-import { downloadPdfReport } from "@/lib/pdf-report";
 
 const urgentTopics = [
   { ders: "Matematik", konu: "Trigonometri 2", kademe: "12. Sınıf", frekans: "42 Öğrenci (%68)", basari: "%34.2" },
@@ -34,7 +33,8 @@ export default function DashboardPage() {
   if (!acc.ready) return null;
   if (acc.level === "none") return <AccessDenied />;
 
-  function downloadReport() {
+  async function downloadReport() {
+    const { downloadPdfReport } = await import("@/lib/pdf-report");
     downloadPdfReport({
       title: "Genel Bakış Raporu",
       subtitle: "Okul genel akademik durum ve acil müdahale gerektiren metrikler",

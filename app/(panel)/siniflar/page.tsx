@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowLeft, ArrowRightLeft, BookOpen, Download, Edit3, Info, LineChart as LineChartIcon, Plus, Search, ThumbsUp, Trash2, UserPlus, UserX, Users } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, ArrowLeft, ArrowRightLeft, BookOpen, CalendarX, ChevronRight, Download, Edit3, Info, LineChart as LineChartIcon, Plus, Search, ThumbsUp, Trash2, UserPlus, UserX, Users } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import AccessDenied from "@/components/ui/AccessDenied";
 import { LineChart } from "@/components/ui/Charts";
@@ -25,12 +26,12 @@ import {
 } from "@/lib/data";
 import { getKarneRecords, KARNE_EVENT, type KarneRecord } from "@/lib/karne";
 import type { ClassInfo, Exam, ExamResult, Student } from "@/lib/types";
-import { downloadPdfReport } from "@/lib/pdf-report";
 import { DERS_OTURUMU_EVENT, getOturumlarForClass, type DersOturumu } from "@/lib/ders-oturumlari";
 import { DEVAMSIZLIK_EVENT, getDevamsizlikForClass, type DevamsizlikKaydi } from "@/lib/devamsizlik";
 
 export default function SiniflarPage() {
   const acc = usePageAccess("siniflar");
+  const router = useRouter();
   const [classes, setClasses] = useState<ClassInfo[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
@@ -39,6 +40,9 @@ export default function SiniflarPage() {
 
   useEffect(() => {
     async function load() {
+      // acc henüz çözülmeden (ready=false) filtreleme yapılırsa isOwn=false
+      // varsayılanıyla kapsam dışı veri bir an için gösterilip kaybolur.
+      if (!acc.ready) return;
       // "own": öğretmen yalnızca ders verdiği sınıfları ve o sınıfların
       // öğrencilerini görür (özet sayıları da bu kapsamla sınırlı kalır).
       const [allClasses, allStudents, allExams, karneRecords] = await Promise.all([
@@ -62,17 +66,18 @@ export default function SiniflarPage() {
       window.removeEventListener(KARNE_EVENT, load);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [acc.isOwn, acc.userId, acc.scopedClassIds.join(",")]);
+  }, [acc.ready, acc.isOwn, acc.userId, acc.scopedClassIds.join(",")]);
 
   // useSearchParams yerine window.location kullanılıyor — bkz. app/(panel)/yazililar/page.tsx
   // "own": kapsam dışı bir sınıf id'si ?class= ile de açılamaz.
   useEffect(() => {
+    if (!acc.ready) return;
     const classParam = new URLSearchParams(window.location.search).get("class");
     if (classParam) {
       if (!acc.isOwn || acc.scopedClassIds.includes(classParam)) setSelectedClassId(classParam);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [acc.isOwn, acc.scopedClassIds.join(",")]);
+  }, [acc.ready, acc.isOwn, acc.scopedClassIds.join(",")]);
 
   const [query, setQuery] = useState("");
   const [classModalOpen, setClassModalOpen] = useState(false);
@@ -90,6 +95,9 @@ export default function SiniflarPage() {
   const [transferTargetId, setTransferTargetId] = useState("");
   const [sinifDefteri, setSinifDefteri] = useState<DersOturumu[]>([]);
   const [devamsizlikKayitlari, setDevamsizlikKayitlari] = useState<DevamsizlikKaydi[]>([]);
+  const [defterDersFilter, setDefterDersFilter] = useState("");
+  const [defterRange, setDefterRange] = useState<7 | 30 | "all">(30);
+  const [defterOpenDate, setDefterOpenDate] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadDefter() {
@@ -101,6 +109,9 @@ export default function SiniflarPage() {
       setSinifDefteri(defter);
       setDevamsizlikKayitlari(devamsizlik);
     }
+    setDefterDersFilter("");
+    setDefterRange(30);
+    setDefterOpenDate(null);
     loadDefter();
     window.addEventListener(DERS_OTURUMU_EVENT, loadDefter);
     window.addEventListener(DEVAMSIZLIK_EVENT, loadDefter);
@@ -109,6 +120,47 @@ export default function SiniflarPage() {
       window.removeEventListener(DEVAMSIZLIK_EVENT, loadDefter);
     };
   }, [selectedClassId]);
+
+  const TR_GUNLER = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+
+  function gunAdi(iso: string): string {
+    const [y, m, d] = iso.split("-").map(Number);
+    return TR_GUNLER[new Date(y, m - 1, d).getDay()];
+  }
+
+  const defterDersler = useMemo(
+    () => [...new Set(sinifDefteri.map((o) => o.lesson))].sort((a, b) => a.localeCompare(b, "tr")),
+    [sinifDefteri]
+  );
+
+  const defterFiltered = useMemo(() => {
+    const now = new Date();
+    return sinifDefteri.filter((o) => {
+      if (defterDersFilter && o.lesson !== defterDersFilter) return false;
+      if (defterRange === "all") return true;
+      const [y, m, d] = o.date.split("-").map(Number);
+      const diffDays = (now.getTime() - new Date(y, m - 1, d).getTime()) / 86400000;
+      return diffDays >= -1 && diffDays <= defterRange;
+    });
+  }, [sinifDefteri, defterDersFilter, defterRange]);
+
+  const defterGroups = useMemo(() => {
+    const map = new Map<string, DersOturumu[]>();
+    for (const o of defterFiltered) {
+      const list = map.get(o.date) ?? [];
+      list.push(o);
+      map.set(o.date, list);
+    }
+    return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  }, [defterFiltered]);
+
+  useEffect(() => {
+    const dates = defterGroups.map(([date]) => date);
+    if (defterOpenDate === null || !dates.includes(defterOpenDate)) {
+      setDefterOpenDate(dates[0] ?? null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [defterGroups]);
 
   const devamsizlikOzet = useMemo(() => {
     const now = new Date();
@@ -282,8 +334,9 @@ export default function SiniflarPage() {
   const weakTopics = classTopics.filter((t) => t.basari < 50);
   const strongTopics = [...classTopics].filter((t) => t.basari >= 70).sort((a, b) => b.basari - a.basari);
 
-  function downloadClassReport() {
+  async function downloadClassReport() {
     if (!selectedClass) return;
+    const { downloadPdfReport } = await import("@/lib/pdf-report");
     downloadPdfReport({
       title: `${selectedClass.name} Sınıf Raporu`,
       subtitle: "Dershane Rehberlik & Takip Sistemi — Sınıf öğrenci listesi",
@@ -328,7 +381,7 @@ export default function SiniflarPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4">
             <div className="flex items-center gap-3">
               <button
-                onClick={() => { setSelectedClassId(null); setQuery(""); }}
+                onClick={() => { setSelectedClassId(null); setQuery(""); router.push("/siniflar"); }}
                 className="p-2.5 -m-1 border border-slate-300 hover:bg-slate-100 text-slate-600 transition-colors shrink-0"
               >
                 <ArrowLeft className="w-4 h-4" />
@@ -576,30 +629,90 @@ export default function SiniflarPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-8 bg-white border border-slate-200 p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 pb-2">
                 <div className="flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-slate-700" />
                   <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Sınıf Defteri</h2>
                 </div>
-                <span className="text-[10px] font-mono text-slate-500">{sinifDefteri.length} kayıt</span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <select
+                    value={defterDersFilter}
+                    onChange={(e) => setDefterDersFilter(e.target.value)}
+                    className="border border-slate-300 bg-white text-[11px] px-2 py-1 text-slate-700 focus:outline-none focus:border-slate-900"
+                  >
+                    <option value="">Tüm Dersler</option>
+                    {defterDersler.map((d) => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+                  <div className="flex items-center gap-1">
+                    {[
+                      { label: "Son 7 Gün", val: 7 as const },
+                      { label: "Son 30 Gün", val: 30 as const },
+                      { label: "Tüm Dönem", val: "all" as const },
+                    ].map((r) => (
+                      <button
+                        key={r.label}
+                        onClick={() => setDefterRange(r.val)}
+                        className={`border text-[11px] px-2 py-1 transition-colors ${
+                          defterRange === r.val
+                            ? "bg-slate-900 text-white border-slate-900 font-semibold"
+                            : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
+                        }`}
+                      >
+                        {r.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
-              {sinifDefteri.length > 0 ? (
-                <div className="space-y-1.5 text-xs max-h-72 overflow-y-auto scroll-area">
-                  {sinifDefteri.map((o) => (
-                    <div key={o.id} className="flex items-start justify-between border-b border-slate-100 py-1.5 last:border-0">
-                      <div>
-                        <div className="font-medium text-slate-900">{o.lesson}</div>
-                        <div className="text-[11px] text-slate-500">{o.topic || <span className="italic text-slate-400">Konu girilmedi</span>}</div>
+              {defterGroups.length > 0 ? (
+                <div className="space-y-1.5 max-h-96 overflow-y-auto scroll-area">
+                  {defterGroups.map(([date, items]) => {
+                    const isOpen = date === defterOpenDate;
+                    return (
+                      <div key={date} className="border border-slate-200">
+                        <button
+                          type="button"
+                          onClick={() => setDefterOpenDate(isOpen ? null : date)}
+                          className="w-full flex items-center justify-between px-3 py-2 bg-slate-50 hover:bg-slate-100 transition-colors text-left"
+                        >
+                          <div className="flex items-center gap-2">
+                            <ChevronRight className={`w-3.5 h-3.5 text-slate-400 transition-transform ${isOpen ? "rotate-90" : ""}`} />
+                            <span className="text-xs font-bold text-slate-900">{formatDate(date)}</span>
+                            <span className="text-[10px] text-slate-500 font-mono">{gunAdi(date)}</span>
+                          </div>
+                          <span className="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold px-2 py-0.5">
+                            {items.length} ders
+                          </span>
+                        </button>
+                        <div
+                          className="overflow-hidden transition-[max-height] duration-250 ease-in-out"
+                          style={{ maxHeight: isOpen ? `${items.length * 56 + 16}px` : "0px" }}
+                        >
+                          <div className="text-xs">
+                            {items.map((o) => (
+                              <div key={o.id} className="flex items-center justify-between px-3 py-1.5 border-t border-slate-100">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-semibold text-slate-900">{o.lesson}</span>
+                                  <span className="text-[11px] text-slate-400">({o.teacherName})</span>
+                                </div>
+                                <span className={o.topic ? "text-slate-600" : "text-slate-300 italic"}>
+                                  {o.topic ? `İşlenen Konu: ${o.topic}` : "— konu girilmedi"}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
                       </div>
-                      <div className="text-right text-[10px] text-slate-500 font-mono whitespace-nowrap pl-3">
-                        <div>{formatDate(o.date)}</div>
-                        <div>{o.teacherName}</div>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
-                <p className="text-xs text-slate-400 italic">Bu sınıf için henüz bir ders kaydı girilmemiş.</p>
+                <div className="text-center py-8 text-slate-400 text-xs">
+                  <CalendarX className="w-6 h-6 mx-auto mb-2" />
+                  Bu filtreye uyan kayıt bulunamadı.
+                </div>
               )}
             </div>
 
@@ -650,7 +763,7 @@ export default function SiniflarPage() {
               return (
                 <div
                   key={cls.id}
-                  onClick={() => setSelectedClassId(cls.id)}
+                  onClick={() => { setSelectedClassId(cls.id); router.push(`/siniflar?class=${cls.id}`); }}
                   className="bg-white border border-slate-200 p-4 cursor-pointer hover:border-slate-900 transition-all"
                 >
                   <div className="flex items-center justify-between">

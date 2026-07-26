@@ -63,6 +63,9 @@ export default function DersProgramiPage() {
 
   useEffect(() => {
     async function load() {
+      // acc henüz çözülmeden (ready=false) filtreleme yapılırsa isOwn=false
+      // varsayılanıyla kapsam dışı veri bir an için gösterilip kaybolur.
+      if (!acc.ready) return;
       const allClasses = await getClasses();
       // "own": öğretmen yalnızca kapsamındaki sınıfların programını görür.
       const cls = acc.isOwn ? allClasses.filter((c) => acc.scopedClassIds.includes(c.id)) : allClasses;
@@ -81,7 +84,7 @@ export default function DersProgramiPage() {
       window.removeEventListener(TEACHERS_EVENT, load);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [acc.isOwn, acc.userId, acc.scopedClassIds.join(",")]);
+  }, [acc.ready, acc.isOwn, acc.userId, acc.scopedClassIds.join(",")]);
 
   useEffect(() => {
     async function loadSlots() {

@@ -17,7 +17,7 @@ export interface PdfReportOptions {
   filename: string;
 }
 
-function registerTurkishFont(doc: jsPDF) {
+export function registerTurkishFont(doc: jsPDF) {
   doc.addFileToVFS("Roboto-Regular.ttf", ROBOTO_REGULAR_BASE64);
   doc.addFont("Roboto-Regular.ttf", "Roboto", "normal");
   doc.addFileToVFS("Roboto-Bold.ttf", ROBOTO_BOLD_BASE64);

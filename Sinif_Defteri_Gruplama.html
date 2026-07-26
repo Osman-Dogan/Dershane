@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dershane — Sınıf Defteri</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        * { box-shadow: none !important; border-radius: 0px !important; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f8fafc; }
+
+        .section-title {
+            font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+            color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem; margin-bottom: 0.8rem;
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+        .section-title i { width: 14px; height: 14px; }
+
+        .filter-select {
+            border: 1px solid #cbd5e1; background: white; font-size: 0.72rem; padding: 0.4rem 0.6rem;
+            color: #334155;
+        }
+        .filter-select:focus { outline: none; border-color: #0f172a; }
+
+        .range-btn { border: 1px solid #cbd5e1; background: white; font-size: 0.7rem; padding: 0.35rem 0.7rem; color: #475569; cursor: pointer; transition: 0.15s; }
+        .range-btn:hover { background: #f8fafc; }
+        .range-btn.active { background: #0f172a; color: white; border-color: #0f172a; font-weight: 600; }
+
+        .day-group { border: 1px solid #e2e8f0; }
+        .day-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0.65rem 0.9rem; cursor: pointer; background: #f8fafc; user-select: none;
+        }
+        .day-header:hover { background: #f1f5f9; }
+        .day-header .left { display: flex; align-items: center; gap: 0.6rem; }
+        .day-header .date-label { font-weight: 700; color: #0f172a; font-size: 0.78rem; }
+        .day-header .day-name { color: #64748b; font-size: 0.68rem; font-family: monospace; }
+        .day-header .count-badge {
+            background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+            font-size: 0.6rem; font-weight: 700; padding: 0.08rem 0.5rem;
+        }
+        .day-header .chevron { transition: transform 0.2s ease; color: #94a3b8; }
+        .day-group.open .chevron { transform: rotate(90deg); }
+
+        .day-body { max-height: 0; overflow: hidden; transition: max-height 0.25s ease; }
+        .day-group.open .day-body { max-height: 900px; }
+
+        .lesson-row {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0.55rem 0.9rem; border-top: 1px solid #f1f5f9; font-size: 0.75rem;
+        }
+        .lesson-row .lesson-name { font-weight: 600; color: #0f172a; }
+        .lesson-row .teacher-name { color: #94a3b8; font-size: 0.68rem; }
+        .lesson-row .topic-text { color: #475569; }
+        .lesson-row .topic-empty { color: #cbd5e1; font-style: italic; }
+
+        .empty-state { text-align: center; padding: 3rem 1rem; color: #94a3b8; font-size: 0.82rem; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-slate-50 text-slate-900">
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between select-none shrink-0">
+        <div class="space-y-4">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-black text-slate-900 tracking-wider">Dershane</span>
+                        <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Rehberlik & Takip Sistemi</p>
+                </div>
+            </div>
+            <div class="px-3">
+                <button onclick="alert('Arama çubuğu açıldı (Ctrl+K)')" class="w-full flex items-center justify-between px-2.5 py-1.5 bg-slate-50 border border-slate-300 text-xs text-slate-600 hover:bg-slate-100 transition-colors">
+                    <span class="flex items-center gap-2"><i data-lucide="search" class="w-3.5 h-3.5"></i><span>Hızlı Arama...</span></span>
+                    <span class="bg-white border border-slate-200 text-[10px] px-1 text-slate-500">Ctrl K</span>
+                </button>
+            </div>
+            <nav class="px-2 space-y-0.5 text-xs font-medium">
+                <a href="#" onclick="alert('Genel Bakış açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Genel Bakış</span></a>
+                <a href="#" onclick="alert('Denemeler açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors"><i data-lucide="graduation-cap" class="w-4 h-4"></i><span>Denemeler</span></a>
+                <a href="#" class="flex items-center gap-2.5 px-3 py-2 bg-slate-900 text-white font-bold"><i data-lucide="users" class="w-4 h-4"></i><span>Sınıflar</span></a>
+                <a href="#" onclick="alert('Ders Programı açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors"><i data-lucide="calendar-days" class="w-4 h-4"></i><span>Ders Programı</span></a>
+                <a href="#" onclick="alert('Ayarlar & Plan açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors"><i data-lucide="settings" class="w-4 h-4"></i><span>Ayarlar & Plan</span></a>
+            </nav>
+        </div>
+        <div class="p-3 border-t border-slate-200 space-y-3 bg-slate-50/50">
+            <div class="flex items-center gap-2 px-1">
+                <div class="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-xs">ÖA</div>
+                <div class="flex-1 overflow-hidden">
+                    <div class="text-xs font-bold text-slate-900 truncate">Öğr. Ahmet</div>
+                    <div class="text-[10px] text-slate-500 truncate">Rehberlik</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== ANA İÇERİK ===== -->
+    <main class="flex-1 overflow-y-auto p-6 space-y-5">
+
+        <div class="flex items-center gap-3 border-b border-slate-200 pb-4">
+            <a href="#" onclick="alert('Sınıflar listesine dönülüyor')" class="text-slate-400 hover:text-slate-900"><i data-lucide="arrow-left" class="w-4 h-4"></i></a>
+            <div>
+                <h1 class="text-lg font-bold text-slate-900 uppercase tracking-wider">12-A Sınıfı</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Sınıf Defteri — işlenen konuların tarihe göre kaydı</p>
+            </div>
+        </div>
+
+        <!-- SINIF DEFTERİ KARTI -->
+        <div class="bg-white border border-slate-200 p-4 space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-3">
+                <div class="section-title" style="border:none;margin:0;padding:0;"><i data-lucide="book-open"></i>Sınıf Defteri</div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                    <select id="dersFilter" class="filter-select" onchange="applyFilters()">
+                        <option value="">Tüm Dersler</option>
+                    </select>
+                    <div class="flex items-center gap-1">
+                        <button class="range-btn" data-range="7" onclick="setRange(7)">Son 7 Gün</button>
+                        <button class="range-btn active" data-range="30" onclick="setRange(30)">Son 30 Gün</button>
+                        <button class="range-btn" data-range="all" onclick="setRange('all')">Tüm Dönem</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="daysContainer" class="space-y-2"></div>
+            <div id="emptyState" class="hidden empty-state">
+                <i data-lucide="calendar-x" class="w-6 h-6 mx-auto mb-2"></i>
+                Bu filtreye uyan kayıt bulunamadı.
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        if (typeof lucide !== "undefined") lucide.createIcons();
+
+        // ===== ÖRNEK VERİ (gerçek uygulamada ders_oturumlari tablosundan gelecek) =====
+        const rawRecords = [
+            { date: "2026-07-20", day: "Pazartesi", ders: "Matematik", ogretmen: "Ahmet Yılmaz", konu: "Trigonometri 2" },
+            { date: "2026-07-20", day: "Pazartesi", ders: "Fizik", ogretmen: "Mehmet Demir", konu: "Elektrik ve Manyetizma" },
+            { date: "2026-07-20", day: "Pazartesi", ders: "Kimya", ogretmen: "Selin Aydın", konu: "" },
+            { date: "2026-07-20", day: "Pazartesi", ders: "Biyoloji", ogretmen: "Zeynep Kara", konu: "Hücre Bölünmesi" },
+            { date: "2026-07-20", day: "Pazartesi", ders: "Türkçe", ogretmen: "Ayşe Kaya", konu: "Paragraf" },
+            { date: "2026-07-20", day: "Pazartesi", ders: "Tarih", ogretmen: "Ali Can", konu: "İnkılap Tarihi" },
+            { date: "2026-07-20", day: "Pazartesi", ders: "Coğrafya", ogretmen: "Ali Can", konu: "" },
+
+            { date: "2026-07-18", day: "Cumartesi", ders: "Matematik", ogretmen: "Ahmet Yılmaz", konu: "Olasılık" },
+            { date: "2026-07-18", day: "Cumartesi", ders: "Fizik", ogretmen: "Mehmet Demir", konu: "Modern Fizik" },
+            { date: "2026-07-18", day: "Cumartesi", ders: "Kimya", ogretmen: "Selin Aydın", konu: "Asit-Baz" },
+
+            { date: "2026-07-17", day: "Cuma", ders: "Matematik", ogretmen: "Ahmet Yılmaz", konu: "Türev" },
+            { date: "2026-07-17", day: "Cuma", ders: "Türkçe", ogretmen: "Ayşe Kaya", konu: "Dil Bilgisi" },
+            { date: "2026-07-17", day: "Cuma", ders: "Biyoloji", ogretmen: "Zeynep Kara", konu: "Kalıtım" },
+            { date: "2026-07-17", day: "Cuma", ders: "Tarih", ogretmen: "Ali Can", konu: "" },
+
+            { date: "2026-07-15", day: "Çarşamba", ders: "Matematik", ogretmen: "Ahmet Yılmaz", konu: "İntegral" },
+            { date: "2026-07-15", day: "Çarşamba", ders: "Fizik", ogretmen: "Mehmet Demir", konu: "Optik" },
+
+            { date: "2026-07-13", day: "Pazartesi", ders: "Matematik", ogretmen: "Ahmet Yılmaz", konu: "Fonksiyonlar" },
+            { date: "2026-07-13", day: "Pazartesi", ders: "Kimya", ogretmen: "Selin Aydın", konu: "Mol Kavramı" },
+            { date: "2026-07-13", day: "Pazartesi", ders: "Coğrafya", ogretmen: "Ali Can", konu: "İklim Tipleri" },
+
+            { date: "2026-06-29", day: "Pazartesi", ders: "Matematik", ogretmen: "Ahmet Yılmaz", konu: "Limit" },
+            { date: "2026-06-29", day: "Pazartesi", ders: "Biyoloji", ogretmen: "Zeynep Kara", konu: "Sinir Sistemi" },
+
+            { date: "2026-05-25", day: "Pazartesi", ders: "Matematik", ogretmen: "Ahmet Yılmaz", konu: "Sayılar" },
+            { date: "2026-05-25", day: "Pazartesi", ders: "Fizik", ogretmen: "Mehmet Demir", konu: "Kuvvet ve Hareket" },
+        ];
+
+        const TODAY = new Date("2026-07-20"); // mockup'ın referans "bugün" tarihi
+
+        let currentRange = 30;
+        let currentDers = "";
+        let openDate = null;
+
+        (function initDersFilter() {
+            const dersler = [...new Set(rawRecords.map(r => r.ders))].sort();
+            const select = document.getElementById('dersFilter');
+            dersler.forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d; opt.textContent = d;
+                select.appendChild(opt);
+            });
+        })();
+
+        function setRange(range) {
+            currentRange = range;
+            document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector(`.range-btn[data-range="${range}"]`).classList.add('active');
+            applyFilters();
+        }
+
+        function applyFilters() {
+            currentDers = document.getElementById('dersFilter').value;
+            render();
+        }
+
+        function withinRange(dateStr) {
+            if (currentRange === 'all') return true;
+            const d = new Date(dateStr);
+            const diffDays = (TODAY - d) / (1000 * 60 * 60 * 24);
+            return diffDays >= 0 && diffDays <= currentRange;
+        }
+
+        function render() {
+            const filtered = rawRecords.filter(r =>
+                withinRange(r.date) && (!currentDers || r.ders === currentDers)
+            );
+
+            const container = document.getElementById('daysContainer');
+            const emptyState = document.getElementById('emptyState');
+
+            if (filtered.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            const groups = {};
+            filtered.forEach(r => {
+                if (!groups[r.date]) groups[r.date] = { day: r.day, items: [] };
+                groups[r.date].items.push(r);
+            });
+
+            const sortedDates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+
+            if (openDate === null || !sortedDates.includes(openDate)) {
+                openDate = sortedDates[0];
+            }
+
+            container.innerHTML = sortedDates.map(date => {
+                const group = groups[date];
+                const isOpen = date === openDate;
+                const [y, m, d] = date.split('-');
+                const label = `${d}.${m}.${y}`;
+
+                const rows = group.items.map(item => `
+                    <div class="lesson-row">
+                        <div class="flex items-center gap-2">
+                            <span class="lesson-name">${item.ders}</span>
+                            <span class="teacher-name">(${item.ogretmen})</span>
+                        </div>
+                        <span class="${item.konu ? 'topic-text' : 'topic-empty'}">
+                            ${item.konu ? 'İşlenen Konu: ' + item.konu : '— konu girilmedi'}
+                        </span>
+                    </div>
+                `).join('');
+
+                return `
+                    <div class="day-group ${isOpen ? 'open' : ''}" data-date="${date}">
+                        <div class="day-header" onclick="toggleDay('${date}')">
+                            <div class="left">
+                                <i data-lucide="chevron-right" class="w-3.5 h-3.5 chevron"></i>
+                                <span class="date-label">${label}</span>
+                                <span class="day-name">${group.day}</span>
+                            </div>
+                            <span class="count-badge">${group.items.length} ders</span>
+                        </div>
+                        <div class="day-body">${rows}</div>
+                    </div>
+                `;
+            }).join('');
+
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        }
+
+        function toggleDay(date) {
+            openDate = (openDate === date) ? null : date;
+            document.querySelectorAll('.day-group').forEach(g => {
+                g.classList.toggle('open', g.dataset.date === openDate);
+            });
+        }
+
+        render();
+    </script>
+</body>
+</html>

@@ -11,7 +11,6 @@ import { isOwnRecord } from "@/lib/permissions";
 import { getTeacherById } from "@/lib/teachers";
 import { usePageAccess } from "@/lib/use-access";
 import type { ClassInfo, Student } from "@/lib/types";
-import { downloadPdfReport } from "@/lib/pdf-report";
 import {
   addLesson,
   addWrittenExam,
@@ -219,7 +218,8 @@ export default function YazililarPage() {
     showToast(`"${name}" dersi silindi.`);
   }
 
-  function downloadReport() {
+  async function downloadReport() {
+    const { downloadPdfReport } = await import("@/lib/pdf-report");
     downloadPdfReport({
       title: "Yazılı Notları Raporu",
       subtitle: "Dershane Rehberlik & Takip Sistemi",

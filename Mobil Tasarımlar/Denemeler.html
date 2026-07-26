@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
+    <title>Dershane — Denemeler</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { brand: { DEFAULT: '#0f172a' } },
+                    borderRadius: { DEFAULT: '0px', 'none': '0px' }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * { box-shadow: none !important; border-radius: 0px !important; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f8fafc;
+        }
+
+        /* Mobil Sidebar */
+        #mobileSidebar {
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 280px;
+            z-index: 50;
+            background: white;
+            border-right: 1px solid #e2e8f0;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+        #mobileSidebar.open { transform: translateX(0); }
+
+        #sidebarOverlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15,23,42,0.3);
+            z-index: 40;
+        }
+        #sidebarOverlay.open { display: block; }
+
+        @media (min-width: 768px) {
+            #mobileSidebar { display: none; }
+            #sidebarOverlay { display: none !important; }
+        }
+
+        /* Tablo yatay kaydırma */
+        .table-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Hover efekti */
+        .hover-row:hover { background: #f8fafc; }
+
+        /* Mobil buton büyütme – sadece mobilde */
+        @media (max-width: 767px) {
+            .touch-target {
+                min-height: 44px;
+                min-width: 44px;
+                padding: 0.6rem 0.8rem;
+                font-size: 0.8rem;
+            }
+        }
+
+        /* Filtre butonları için ortak stil */
+        .filter-btn {
+            padding: 0.3rem 0.6rem;
+            font-size: 0.7rem;
+            font-weight: 500;
+            border: 1px solid #e2e8f0;
+            background: white;
+            color: #475569;
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+        .filter-btn:hover { background: #f8fafc; }
+        .filter-btn.active { background: #0f172a; color: white; border-color: #0f172a; }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row h-screen overflow-hidden bg-slate-50 text-slate-900">
+
+    <!-- ===== Mobil Sidebar (Hamburger) ===== -->
+    <div id="sidebarOverlay" onclick="toggleSidebar()"></div>
+    <div id="mobileSidebar">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+            <div>
+                <span class="font-black text-slate-900 tracking-wider">Dershane</span>
+                <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+            </div>
+            <button onclick="toggleSidebar()" class="text-slate-400 hover:text-slate-900 p-1 touch-target" aria-label="Kapat">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <nav class="space-y-0.5 text-xs font-medium">
+            <a href="#" onclick="alert('Genel Bakış')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Genel Bakış</span>
+            </a>
+            <a href="#" class="flex items-center gap-2.5 px-3 py-2 bg-slate-900 text-white font-bold">
+                <i data-lucide="graduation-cap" class="w-4 h-4"></i><span>Denemeler</span>
+            </a>
+            <a href="#" onclick="alert('Ödev Yönetimi')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                <i data-lucide="check-square" class="w-4 h-4"></i><span>Ödev Yönetimi</span>
+            </a>
+            <a href="#" onclick="alert('Ayarlar')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                <i data-lucide="settings" class="w-4 h-4"></i><span>Ayarlar & Plan</span>
+            </a>
+        </nav>
+        <div class="mt-6 border-t border-slate-200 pt-3">
+            <div class="p-2.5 bg-white border border-slate-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono text-slate-500 uppercase">Abonelik Planı</span>
+                    <span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1 font-mono font-bold">Pro</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-mono text-[11px] mb-1">
+                        <span class="text-slate-700 font-bold">42 / 100</span>
+                        <span class="text-slate-500">Öğrenci</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
+                        <div class="bg-slate-900 h-full" style="width:42%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-1 mt-3">
+                <div class="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-xs">ÖA</div>
+                <div class="flex-1 overflow-hidden">
+                    <div class="text-xs font-bold text-slate-900 truncate">Öğr. Ahmet</div>
+                    <div class="text-[10px] text-slate-500 truncate">Rehberlik</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Desktop Sidebar ===== -->
+    <aside class="hidden md:flex w-64 bg-white border-r border-slate-200 flex-col justify-between select-none shrink-0 h-screen">
+        <div class="space-y-4">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <span class="font-black text-slate-900 tracking-wider">Dershane</span>
+                    <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+                    <p class="text-[11px] text-slate-500">Rehberlik & Takip Sistemi</p>
+                </div>
+            </div>
+            <div class="px-3">
+                <button onclick="alert('Arama çubuğu açıldı (Ctrl+K)')" class="w-full flex items-center justify-between px-2.5 py-1.5 bg-slate-50 border border-slate-300 text-xs text-slate-600 hover:bg-slate-100 transition-colors">
+                    <span class="flex items-center gap-2"><i data-lucide="search" class="w-3.5 h-3.5"></i><span>Hızlı Arama...</span></span>
+                    <span class="bg-white border border-slate-200 text-[10px] px-1 text-slate-500">Ctrl K</span>
+                </button>
+            </div>
+            <nav class="px-2 space-y-0.5 text-xs font-medium">
+                <a href="#" onclick="alert('Genel Bakış')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Genel Bakış</span>
+                </a>
+                <a href="#" class="flex items-center gap-2.5 px-3 py-2 bg-slate-900 text-white font-bold">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i><span>Denemeler</span>
+                </a>
+                <a href="#" onclick="alert('Ödev Yönetimi')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="check-square" class="w-4 h-4"></i><span>Ödev Yönetimi</span>
+                </a>
+                <a href="#" onclick="alert('Ayarlar')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="settings" class="w-4 h-4"></i><span>Ayarlar & Plan</span>
+                </a>
+            </nav>
+        </div>
+        <div class="p-3 border-t border-slate-200 space-y-3 bg-slate-50/50">
+            <div class="p-2.5 bg-white border border-slate-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono text-slate-500 uppercase">Abonelik Planı</span>
+                    <span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1 font-mono font-bold">Pro</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-mono text-[11px] mb-1">
+                        <span class="text-slate-700 font-bold">42 / 100</span>
+                        <span class="text-slate-500">Öğrenci</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
+                        <div class="bg-slate-900 h-full" style="width:42%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-1">
+                <div class="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-xs">ÖA</div>
+                <div class="flex-1 overflow-hidden">
+                    <div class="text-xs font-bold text-slate-900 truncate">Öğr. Ahmet</div>
+                    <div class="text-[10px] text-slate-500 truncate">Rehberlik</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== ANA İÇERİK ===== -->
+    <main class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 md:space-y-6 w-full">
+
+        <!-- Mobil Üst Bar -->
+        <div class="flex items-center justify-between md:hidden border-b border-slate-200 pb-3">
+            <button onclick="toggleSidebar()" class="p-1 -ml-1 touch-target" aria-label="Menü">
+                <i data-lucide="menu" class="w-6 h-6 text-slate-700"></i>
+            </button>
+            <div class="flex items-center gap-2">
+                <span class="font-black text-slate-900 text-sm">Dershane</span>
+                <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+            </div>
+            <div class="w-6"></div>
+        </div>
+
+        <!-- Başlık ve Yükleme Butonu -->
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-slate-200 pb-4 gap-2">
+            <h1 class="text-lg font-bold text-slate-900 uppercase tracking-wider">Denemeler</h1>
+            <button onclick="alert('Deneme sonucu yükleme formu açıldı (modal)')" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs whitespace-nowrap touch-target">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Deneme Sonucu Yükle</span>
+                <span class="sm:hidden">Yükle</span>
+            </button>
+        </div>
+
+        <!-- Filtreler (mobilde alt alta) -->
+        <div class="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-2 text-xs">
+            <!-- Kademe Filtresi -->
+            <div class="flex flex-wrap gap-1 border border-slate-300 bg-white p-1">
+                <button onclick="alert('Tüm kademeler')" class="filter-btn active touch-target">Tümü</button>
+                <button onclick="alert('9. sınıf filtresi')" class="filter-btn touch-target">9</button>
+                <button onclick="alert('10. sınıf filtresi')" class="filter-btn touch-target">10</button>
+                <button onclick="alert('11. sınıf filtresi')" class="filter-btn touch-target">11</button>
+                <button onclick="alert('12. sınıf filtresi')" class="filter-btn touch-target">12</button>
+            </div>
+
+            <!-- Sınav Türü Filtresi -->
+            <div class="flex flex-wrap gap-1 border border-slate-300 bg-white p-1">
+                <button onclick="alert('Tüm sınav türleri')" class="filter-btn active touch-target">Tümü</button>
+                <button onclick="alert('TYT filtresi')" class="filter-btn touch-target">TYT</button>
+                <button onclick="alert('AYT filtresi')" class="filter-btn touch-target">AYT</button>
+            </div>
+
+            <!-- Arama -->
+            <div class="relative w-full sm:w-auto ml-auto">
+                <input type="text" placeholder="Deneme adı ara..." class="bg-slate-50 border border-slate-300 text-xs px-3 py-1.5 pr-8 focus:outline-none focus:border-slate-900 w-full sm:w-48" />
+                <i data-lucide="search" class="w-3.5 h-3.5 absolute right-2 top-2 text-slate-400"></i>
+            </div>
+        </div>
+
+        <!-- Deneme Listesi Tablosu (mobilde yatay kaydırma) -->
+        <div class="bg-white border border-slate-200 overflow-hidden">
+            <div class="table-wrap">
+                <table class="w-full text-left text-xs min-w-[450px]">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase">
+                            <th class="p-2 md:p-3">DENEME ADI</th>
+                            <th class="p-2 md:p-3 hidden sm:table-cell">TARİH</th>
+                            <th class="p-2 md:p-3 hidden md:table-cell">KATILIMCI</th>
+                            <th class="p-2 md:p-3">ORTALAMA NET</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        <tr class="hover-row group">
+                            <td class="p-2 md:p-3"><a href="#" onclick="alert('345 TYT Deneme 3 detayına gidiliyor')" class="font-semibold text-slate-900 hover:underline">345 TYT Deneme 3</a></td>
+                            <td class="p-2 md:p-3 text-slate-600 font-mono text-[10px] hidden sm:table-cell">12.07.2026</td>
+                            <td class="p-2 md:p-3 font-mono text-slate-700 hidden md:table-cell">32 / 34</td>
+                            <td class="p-2 md:p-3 font-mono font-bold text-slate-900">58.4</td>
+                        </tr>
+                        <tr class="hover-row group">
+                            <td class="p-2 md:p-3"><a href="#" onclick="alert('Miray AYT Deneme 2 detayına gidiliyor')" class="font-semibold text-slate-900 hover:underline">Miray AYT Deneme 2</a></td>
+                            <td class="p-2 md:p-3 text-slate-600 font-mono text-[10px] hidden sm:table-cell">05.07.2026</td>
+                            <td class="p-2 md:p-3 font-mono text-slate-700 hidden md:table-cell">28 / 30</td>
+                            <td class="p-2 md:p-3 font-mono font-bold text-slate-900">42.0</td>
+                        </tr>
+                        <tr class="hover-row group">
+                            <td class="p-2 md:p-3"><a href="#" onclick="alert('3D TYT Deneme 1 detayına gidiliyor')" class="font-semibold text-slate-900 hover:underline">3D TYT Deneme 1</a></td>
+                            <td class="p-2 md:p-3 text-slate-600 font-mono text-[10px] hidden sm:table-cell">28.06.2026</td>
+                            <td class="p-2 md:p-3 font-mono text-slate-700 hidden md:table-cell">30 / 32</td>
+                            <td class="p-2 md:p-3 font-mono font-bold text-slate-900">62.1</td>
+                        </tr>
+                        <tr class="hover-row group">
+                            <td class="p-2 md:p-3"><a href="#" onclick="alert('TÖDER TYT Deneme 4 detayına gidiliyor')" class="font-semibold text-slate-900 hover:underline">TÖDER TYT Deneme 4</a></td>
+                            <td class="p-2 md:p-3 text-slate-600 font-mono text-[10px] hidden sm:table-cell">18.06.2026</td>
+                            <td class="p-2 md:p-3 font-mono text-slate-700 hidden md:table-cell">34 / 34</td>
+                            <td class="p-2 md:p-3 font-mono font-bold text-slate-900">65.8</td>
+                        </tr>
+                        <tr class="hover-row group">
+                            <td class="p-2 md:p-3"><a href="#" onclick="alert('ÖZDEBİR AYT Deneme 1 detayına gidiliyor')" class="font-semibold text-slate-900 hover:underline">ÖZDEBİR AYT Deneme 1</a></td>
+                            <td class="p-2 md:p-3 text-slate-600 font-mono text-[10px] hidden sm:table-cell">10.06.2026</td>
+                            <td class="p-2 md:p-3 font-mono text-slate-700 hidden md:table-cell">26 / 28</td>
+                            <td class="p-2 md:p-3 font-mono font-bold text-slate-900">39.2</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Sayfalama (mobilde sadeleştirilmiş) -->
+        <div class="flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 border-t border-slate-200 pt-3 gap-2">
+            <div>Toplam <strong class="text-slate-900">5</strong> deneme</div>
+            <div class="flex items-center gap-1 font-mono">
+                <button class="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 touch-target">«</button>
+                <span class="px-2 py-1 bg-slate-900 text-white font-bold">1</span>
+                <button class="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 touch-target">2</button>
+                <button class="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 touch-target">»</button>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        function toggleSidebar() {
+            document.getElementById('mobileSidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+        }
+
+        document.addEventListener('click', function(e) {
+            const sidebar = document.getElementById('mobileSidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (sidebar.classList.contains('open') && !sidebar.contains(e.target) && e.target.id !== 'sidebarOverlay') {
+                sidebar.classList.remove('open');
+                overlay.classList.remove('open');
+            }
+        });
+    </script>
+
+</body>
+</html>

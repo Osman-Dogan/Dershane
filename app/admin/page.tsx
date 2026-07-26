@@ -16,16 +16,29 @@ import {
 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import { getSession, initSupabaseSession, logout, type Session } from "@/lib/session";
-import { getPlans, savePlans, type Plan } from "@/lib/plans";
-import { getSubscribers, saveSubscribers, type SubStatus, type Subscriber } from "@/lib/subscribers";
-import { getStudents } from "@/lib/data";
-import { downloadPdfReport } from "@/lib/pdf-report";
 import {
-  CONTACT_MESSAGES_EVENT,
-  deleteContactMessage,
-  getContactMessages,
+  addPlan,
+  deletePlan as deletePlanAdmin,
+  getPlansAdmin,
+  PLANS_ADMIN_EVENT,
+  updatePlan,
+  type Plan,
+} from "@/lib/plans-admin";
+import {
+  createSchoolSubscriber,
+  disableSchoolSubscriber,
+  getSchoolSubscribers,
+  SCHOOLS_ADMIN_EVENT,
+  updateSchoolSubscriber,
+  type SchoolSubscriber,
+  type SubStatus,
+} from "@/lib/schools-admin";
+import { getStudents } from "@/lib/data";
+import {
+  deleteContactMessageAdmin,
+  getContactMessagesAdmin,
   type ContactMessage,
-} from "@/lib/contact-messages";
+} from "@/lib/contact-messages-admin";
 
 const statusMap: Record<SubStatus, { text: string; cls: string }> = {
   active: { text: "Aktif", cls: "bg-green-50 text-green-600 border-green-200" },
@@ -33,65 +46,92 @@ const statusMap: Record<SubStatus, { text: string; cls: string }> = {
   expired: { text: "Süresi Doldu", cls: "bg-red-50 text-red-600 border-red-200" },
 };
 
-const emptySubForm = { name: "", email: "", password: "", plan: "", start: "", end: "", status: "active" as SubStatus };
+const emptySubForm = {
+  schoolName: "",
+  ownerName: "",
+  ownerEmail: "",
+  ownerPassword: "",
+  planId: "",
+  start: "",
+  end: "",
+  status: "active" as SubStatus,
+};
 const emptyPlanForm = { name: "", price: "", desc: "", recommended: false, studentLimit: "", unlimited: false };
 
-function toDateInput(ddmmyyyy: string): string {
-  const [d, m, y] = ddmmyyyy.split(".");
-  return d && m && y ? `${y}-${m}-${d}` : "";
-}
-
-function fromDateInput(yyyymmdd: string): string {
-  const [y, m, d] = yyyymmdd.split("-");
-  return y && m && d ? `${d}.${m}.${y}` : "";
+function formatDate(iso: string | null): string {
+  if (!iso) return "-";
+  const [y, m, d] = iso.split("-");
+  return y && m && d ? `${d}.${m}.${y}` : iso;
 }
 
 export default function AdminPage() {
   const router = useRouter();
   const [session, setSessionState] = useState<Session | null>(null);
   const [toast, setToast] = useState("");
+  const [loading, setLoading] = useState(true);
 
   const [totalStudents, setTotalStudents] = useState(0);
-  const [subscribers, setSubscribersState] = useState<Subscriber[]>(getSubscribers());
-  const [plans, setPlansState] = useState<Plan[]>(getPlans());
-  const [messages, setMessages] = useState<ContactMessage[]>(getContactMessages());
+  const [subscribers, setSubscribersState] = useState<SchoolSubscriber[]>([]);
+  const [plans, setPlansState] = useState<Plan[]>([]);
+  const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [page, setPage] = useState(1);
   const perPage = 5;
 
   const [subModalOpen, setSubModalOpen] = useState(false);
-  const [editingSubId, setEditingSubId] = useState<number | null>(null);
+  const [editingSubId, setEditingSubId] = useState<string | null>(null);
   const [subForm, setSubForm] = useState(emptySubForm);
 
   const [planModalOpen, setPlanModalOpen] = useState(false);
-  const [editingPlanId, setEditingPlanId] = useState<number | null>(null);
+  const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
   const [planForm, setPlanForm] = useState(emptyPlanForm);
+
+  async function reloadSubscribers() {
+    setSubscribersState(await getSchoolSubscribers());
+  }
+
+  async function reloadPlans() {
+    setPlansState(await getPlansAdmin());
+  }
+
+  async function reloadMessages() {
+    setMessages(await getContactMessagesAdmin());
+  }
 
   useEffect(() => {
     initSupabaseSession().then(() => setSessionState(getSession()));
-    getStudents().then((s) => setTotalStudents(s.length));
-    setSubscribersState(getSubscribers());
-    setPlansState(getPlans());
-    setMessages(getContactMessages());
-    const onMessagesUpdate = () => setMessages(getContactMessages());
-    window.addEventListener(CONTACT_MESSAGES_EVENT, onMessagesUpdate);
-    return () => window.removeEventListener(CONTACT_MESSAGES_EVENT, onMessagesUpdate);
+    getStudents().then((s) => setTotalStudents(s.length)); // TODO: yalnızca mevcut okulun öğrencilerini sayar (RLS kapsamlı) — okullar arası gerçek toplam değil.
+
+    Promise.all([getSchoolSubscribers(), getPlansAdmin(), getContactMessagesAdmin()]).then(
+      ([subs, pls, msgs]) => {
+        setSubscribersState(subs);
+        setPlansState(pls);
+        setMessages(msgs);
+        setLoading(false);
+      }
+    );
+
+    const onSchoolsUpdate = () => reloadSubscribers();
+    const onPlansUpdate = () => {
+      reloadPlans();
+      reloadSubscribers();
+    };
+    window.addEventListener(SCHOOLS_ADMIN_EVENT, onSchoolsUpdate);
+    window.addEventListener(PLANS_ADMIN_EVENT, onPlansUpdate);
+    return () => {
+      window.removeEventListener(SCHOOLS_ADMIN_EVENT, onSchoolsUpdate);
+      window.removeEventListener(PLANS_ADMIN_EVENT, onPlansUpdate);
+    };
   }, []);
 
-  function removeMessage(msg: ContactMessage) {
+  async function removeMessage(msg: ContactMessage) {
     if (!confirm(`${msg.name} adlı kişinin mesajını silmek istediğinize emin misiniz?`)) return;
-    deleteContactMessage(msg.id);
-    setMessages(getContactMessages());
-    showToast("Mesaj silindi.");
-  }
-
-  function updateSubscribers(next: Subscriber[]) {
-    setSubscribersState(next);
-    saveSubscribers(next);
-  }
-
-  function updatePlans(next: Plan[]) {
-    setPlansState(next);
-    savePlans(next);
+    try {
+      await deleteContactMessageAdmin(msg.id);
+      await reloadMessages();
+      showToast("Mesaj silindi.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Mesaj silinemedi.");
+    }
   }
 
   function showToast(msg: string) {
@@ -109,7 +149,7 @@ export default function AdminPage() {
   const activeSubs = subscribers.filter((s) => s.status === "active").length;
   const expiredSubs = subscribers.filter((s) => s.status === "expired").length;
   const monthlyRevenue = subscribers.reduce((sum, s) => {
-    const plan = plans.find((p) => p.name === s.plan);
+    const plan = plans.find((p) => p.id === s.planId);
     return sum + (plan?.price ?? 0);
   }, 0);
 
@@ -124,53 +164,85 @@ export default function AdminPage() {
   // ===== ABONE CRUD =====
   function openCreateSub() {
     setEditingSubId(null);
-    setSubForm({ ...emptySubForm, plan: plans[0]?.name ?? "" });
+    setSubForm({ ...emptySubForm, planId: plans[0]?.id ?? "" });
     setSubModalOpen(true);
   }
 
-  function openEditSub(sub: Subscriber) {
+  function openEditSub(sub: SchoolSubscriber) {
     setEditingSubId(sub.id);
     setSubForm({
-      name: sub.name,
-      email: sub.email,
-      password: sub.password,
-      plan: sub.plan,
-      start: toDateInput(sub.start),
-      end: toDateInput(sub.end),
+      schoolName: sub.name,
+      ownerName: sub.ownerName ?? "",
+      ownerEmail: sub.ownerEmail ?? "",
+      ownerPassword: "",
+      planId: sub.planId ?? "",
+      start: sub.subStart ?? "",
+      end: sub.subEnd ?? "",
       status: sub.status,
     });
     setSubModalOpen(true);
   }
 
-  function handleSubSubmit(e: React.FormEvent) {
+  async function handleSubSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!subForm.name.trim() || !subForm.email.trim() || !subForm.password.trim() || !subForm.plan || !subForm.start || !subForm.end) return;
+    if (!subForm.ownerName.trim() || !subForm.ownerEmail.trim() || !subForm.planId || !subForm.start || !subForm.end) return;
+    if (editingSubId === null && (!subForm.schoolName.trim() || !subForm.ownerPassword.trim())) return;
 
-    const payload = {
-      name: subForm.name.trim(),
-      email: subForm.email.trim(),
-      password: subForm.password.trim(),
-      plan: subForm.plan,
-      start: fromDateInput(subForm.start),
-      end: fromDateInput(subForm.end),
-      status: subForm.status,
-    };
-
-    if (editingSubId !== null) {
-      updateSubscribers(subscribers.map((s) => (s.id === editingSubId ? { ...s, ...payload } : s)));
-      showToast(`${payload.name} güncellendi ✓`);
-    } else {
-      const newId = subscribers.length > 0 ? Math.max(...subscribers.map((s) => s.id)) + 1 : 1;
-      updateSubscribers([...subscribers, { id: newId, ...payload }]);
-      showToast(`${payload.name} abone olarak eklendi ✓ — artık bu bilgilerle öğretmen paneline giriş yapabilir.`);
+    try {
+      if (editingSubId !== null) {
+        await updateSchoolSubscriber(editingSubId, {
+          planId: subForm.planId,
+          subStart: subForm.start,
+          subEnd: subForm.end,
+          status: subForm.status,
+          ownerName: subForm.ownerName.trim(),
+          ownerEmail: subForm.ownerEmail.trim(),
+          ...(subForm.ownerPassword.trim() ? { ownerPassword: subForm.ownerPassword.trim() } : {}),
+        });
+        showToast(`${subForm.schoolName || subForm.ownerName} güncellendi ✓`);
+      } else {
+        await createSchoolSubscriber({
+          schoolName: subForm.schoolName.trim(),
+          ownerName: subForm.ownerName.trim(),
+          ownerEmail: subForm.ownerEmail.trim(),
+          ownerPassword: subForm.ownerPassword.trim(),
+          planId: subForm.planId,
+          subStart: subForm.start,
+          subEnd: subForm.end,
+        });
+        showToast(`${subForm.schoolName} abone olarak eklendi ✓ — artık bu bilgilerle giriş yapabilir.`);
+      }
+      await reloadSubscribers();
+      setSubModalOpen(false);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "İşlem başarısız oldu.");
     }
-    setSubModalOpen(false);
   }
 
-  function deleteSub(sub: Subscriber) {
-    if (!confirm(`${sub.name} adlı aboneyi silmek istediğinize emin misiniz? Silindiğinde bu hesapla giriş yapılamaz.`)) return;
-    updateSubscribers(subscribers.filter((s) => s.id !== sub.id));
-    showToast(`${sub.name} silindi.`);
+  async function deleteSub(sub: SchoolSubscriber) {
+    if (
+      !confirm(
+        `${sub.name} adlı kurumu devre dışı bırakmak istediğinize emin misiniz? Hesap sahibi artık giriş yapamaz, ama okul verileri saklanır.`
+      )
+    )
+      return;
+    try {
+      await disableSchoolSubscriber(sub.id);
+      await reloadSubscribers();
+      showToast(`${sub.name} devre dışı bırakıldı.`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "İşlem başarısız oldu.");
+    }
+  }
+
+  async function reactivateSub(sub: SchoolSubscriber) {
+    try {
+      await updateSchoolSubscriber(sub.id, { status: "active" });
+      await reloadSubscribers();
+      showToast(`${sub.name} yeniden aktifleştirildi ✓`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "İşlem başarısız oldu.");
+    }
   }
 
   // ===== PLAN CRUD =====
@@ -193,7 +265,7 @@ export default function AdminPage() {
     setPlanModalOpen(true);
   }
 
-  function handlePlanSubmit(e: React.FormEvent) {
+  async function handlePlanSubmit(e: React.FormEvent) {
     e.preventDefault();
     const price = parseFloat(planForm.price.replace(",", "."));
     if (!planForm.name.trim() || Number.isNaN(price)) return;
@@ -208,43 +280,43 @@ export default function AdminPage() {
       studentLimit,
     };
 
-    if (editingPlanId !== null) {
-      const oldPlan = plans.find((p) => p.id === editingPlanId);
-      let nextPlans = plans.map((p) => ({
-        ...p,
-        ...(p.id === editingPlanId ? payload : {}),
-        recommended: p.id === editingPlanId ? payload.recommended : payload.recommended ? false : p.recommended,
-      }));
-      updatePlans(nextPlans);
-      if (oldPlan && oldPlan.name !== payload.name) {
-        updateSubscribers(subscribers.map((s) => (s.plan === oldPlan.name ? { ...s, plan: payload.name } : s)));
+    try {
+      if (editingPlanId !== null) {
+        await updatePlan(editingPlanId, payload);
+        if (payload.recommended) {
+          const others = plans.filter((p) => p.id !== editingPlanId && p.recommended);
+          await Promise.all(others.map((p) => updatePlan(p.id, { recommended: false })));
+        }
+        showToast(`${payload.name} planı güncellendi ✓`);
+      } else {
+        await addPlan(payload);
+        if (payload.recommended) {
+          const others = plans.filter((p) => p.recommended);
+          await Promise.all(others.map((p) => updatePlan(p.id, { recommended: false })));
+        }
+        showToast(`${payload.name} planı eklendi ✓`);
       }
-      showToast(`${payload.name} planı güncellendi ✓`);
-    } else {
-      const newId = plans.length > 0 ? Math.max(...plans.map((p) => p.id)) + 1 : 1;
-      const nextPlans = [
-        ...(payload.recommended ? plans.map((p) => ({ ...p, recommended: false })) : plans),
-        { id: newId, ...payload },
-      ];
-      updatePlans(nextPlans);
-      showToast(`${payload.name} planı eklendi ✓`);
+      await reloadPlans();
+      setPlanModalOpen(false);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "İşlem başarısız oldu.");
     }
-    setPlanModalOpen(false);
   }
 
-  function deletePlan(plan: Plan) {
-    const inUse = subscribers.filter((s) => s.plan === plan.name).length;
-    if (inUse > 0) {
-      alert(`Bu planı kullanan ${inUse} abone var. Silmeden önce bu aboneleri başka bir plana taşıyın.`);
-      return;
-    }
+  async function deletePlan(plan: Plan) {
     if (!confirm(`"${plan.name}" planını silmek istediğinize emin misiniz?`)) return;
-    updatePlans(plans.filter((p) => p.id !== plan.id));
-    showToast(`${plan.name} planı silindi.`);
+    try {
+      await deletePlanAdmin(plan.id);
+      await reloadPlans();
+      showToast(`${plan.name} planı silindi.`);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Plan silinemedi.");
+    }
   }
 
   // ===== RAPOR İNDİR (PDF) =====
-  function downloadReport() {
+  async function downloadReport() {
+    const { downloadPdfReport } = await import("@/lib/pdf-report");
     downloadPdfReport({
       title: "Abone Raporu",
       subtitle: "Dershane Admin Paneli — Tüm aboneler ve abonelik durumları",
@@ -256,8 +328,16 @@ export default function AdminPage() {
       ],
       sections: [
         {
-          columns: ["Ad Soyad", "E-posta", "Plan", "Başlangıç", "Bitiş", "Durum"],
-          rows: subscribers.map((s) => [s.name, s.email, s.plan, s.start, s.end, statusMap[s.status].text]),
+          columns: ["Okul", "Yönetici", "E-posta", "Plan", "Başlangıç", "Bitiş", "Durum"],
+          rows: subscribers.map((s) => [
+            s.name,
+            s.ownerName ?? "-",
+            s.ownerEmail ?? "-",
+            s.planName ?? "-",
+            formatDate(s.subStart),
+            formatDate(s.subEnd),
+            statusMap[s.status].text,
+          ]),
         },
       ],
       filename: "abone-raporu.pdf",
@@ -266,6 +346,14 @@ export default function AdminPage() {
 
   const inputCls = "w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900";
   const labelCls = "block text-slate-700 font-medium mb-1";
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900 p-6 flex items-center justify-center">
+        <p className="text-sm text-slate-500">Yükleniyor…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 p-6">
@@ -370,22 +458,22 @@ export default function AdminPage() {
                     <tr key={sub.id} className="hover:bg-slate-50">
                       <td className="p-2">
                         <div className="font-medium text-slate-900">{sub.name}</div>
-                        <div className="text-[10px] text-slate-500">{sub.email}</div>
-                        <div className="text-[10px] text-slate-400 font-mono">Şifre: {sub.password}</div>
+                        <div className="text-[10px] text-slate-500">{sub.ownerName ?? "-"}</div>
+                        <div className="text-[10px] text-slate-400 font-mono">{sub.ownerEmail ?? "-"}</div>
                       </td>
                       <td className="p-2">
                         <span
                           className={`text-[10px] px-1.5 py-0.5 border font-mono ${
-                            sub.plan === "Temel"
+                            sub.planName === "Temel"
                               ? "bg-slate-200 text-slate-700 border-slate-300"
                               : "bg-slate-900 text-white border-slate-900"
                           }`}
                         >
-                          {sub.plan}
+                          {sub.planName ?? "-"}
                         </span>
                       </td>
-                      <td className="p-2 font-mono text-slate-600">{sub.start}</td>
-                      <td className="p-2 font-mono text-slate-600">{sub.end}</td>
+                      <td className="p-2 font-mono text-slate-600">{formatDate(sub.subStart)}</td>
+                      <td className="p-2 font-mono text-slate-600">{formatDate(sub.subEnd)}</td>
                       <td className="p-2">
                         <span className={`text-[10px] font-semibold px-2 py-0.5 border uppercase ${status.cls}`}>{status.text}</span>
                       </td>
@@ -393,9 +481,15 @@ export default function AdminPage() {
                         <button onClick={() => openEditSub(sub)} className="text-slate-600 hover:text-slate-900 mr-2">
                           Düzenle
                         </button>
-                        <button onClick={() => deleteSub(sub)} className="text-red-600 hover:text-red-800">
-                          Sil
-                        </button>
+                        {sub.status === "expired" ? (
+                          <button onClick={() => reactivateSub(sub)} className="text-emerald-600 hover:text-emerald-800">
+                            Yeniden Aktifleştir
+                          </button>
+                        ) : (
+                          <button onClick={() => deleteSub(sub)} className="text-red-600 hover:text-red-800">
+                            Sil
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );
@@ -442,7 +536,7 @@ export default function AdminPage() {
 
               <div className="space-y-2">
                 {plans.map((plan) => {
-                  const count = subscribers.filter((s) => s.plan === plan.name).length;
+                  const count = subscribers.filter((s) => s.planId === plan.id).length;
                   return (
                     <div
                       key={plan.id}
@@ -559,14 +653,27 @@ export default function AdminPage() {
         maxWidth="max-w-md"
       >
         <form onSubmit={handleSubSubmit} className="space-y-3 text-xs">
+          {editingSubId === null && (
+            <div>
+              <label className={labelCls}>Okul/Kurum Adı *</label>
+              <input
+                type="text"
+                value={subForm.schoolName}
+                onChange={(e) => setSubForm((prev) => ({ ...prev, schoolName: e.target.value }))}
+                required
+                placeholder="Örn: Yıldız Dershanesi"
+                className={inputCls}
+              />
+            </div>
+          )}
           <div>
-            <label className={labelCls}>Ad Soyad *</label>
+            <label className={labelCls}>Ad Soyad (Yönetici) *</label>
             <input
               type="text"
-              value={subForm.name}
-              onChange={(e) => setSubForm((prev) => ({ ...prev, name: e.target.value }))}
+              value={subForm.ownerName}
+              onChange={(e) => setSubForm((prev) => ({ ...prev, ownerName: e.target.value }))}
               required
-              placeholder="Örn: Öğr. Ahmet"
+              placeholder="Örn: Ahmet Yılmaz"
               className={inputCls}
             />
           </div>
@@ -574,20 +681,27 @@ export default function AdminPage() {
             <label className={labelCls}>E-posta *</label>
             <input
               type="email"
-              value={subForm.email}
-              onChange={(e) => setSubForm((prev) => ({ ...prev, email: e.target.value }))}
+              value={subForm.ownerEmail}
+              onChange={(e) => setSubForm((prev) => ({ ...prev, ownerEmail: e.target.value }))}
               required
               placeholder="ornek@dershane.com"
               className={inputCls}
             />
           </div>
           <div>
-            <label className={labelCls}>Şifre * <span className="text-slate-400 font-normal">(bu bilgiyle öğretmen paneline giriş yapar)</span></label>
+            <label className={labelCls}>
+              Şifre {editingSubId === null && "*"}{" "}
+              <span className="text-slate-400 font-normal">
+                {editingSubId === null
+                  ? "(bu bilgiyle panele giriş yapar)"
+                  : "(değiştirmek istemiyorsanız boş bırakın)"}
+              </span>
+            </label>
             <input
               type="text"
-              value={subForm.password}
-              onChange={(e) => setSubForm((prev) => ({ ...prev, password: e.target.value }))}
-              required
+              value={subForm.ownerPassword}
+              onChange={(e) => setSubForm((prev) => ({ ...prev, ownerPassword: e.target.value }))}
+              required={editingSubId === null}
               placeholder="Örn: dershane2026"
               className={`${inputCls} font-mono`}
             />
@@ -595,14 +709,14 @@ export default function AdminPage() {
           <div>
             <label className={labelCls}>Plan *</label>
             <select
-              value={subForm.plan}
-              onChange={(e) => setSubForm((prev) => ({ ...prev, plan: e.target.value }))}
+              value={subForm.planId}
+              onChange={(e) => setSubForm((prev) => ({ ...prev, planId: e.target.value }))}
               required
               className={inputCls}
             >
               <option value="">Plan Seçiniz...</option>
               {plans.map((p) => (
-                <option key={p.id} value={p.name}>{p.name}</option>
+                <option key={p.id} value={p.id}>{p.name}</option>
               ))}
             </select>
           </div>
@@ -628,21 +742,23 @@ export default function AdminPage() {
               />
             </div>
           </div>
-          <div>
-            <label className={labelCls}>Durum *</label>
-            <select
-              value={subForm.status}
-              onChange={(e) => setSubForm((prev) => ({ ...prev, status: e.target.value as SubStatus }))}
-              className={inputCls}
-            >
-              <option value="active">Aktif</option>
-              <option value="pending">Yenileme Bekliyor</option>
-              <option value="expired">Süresi Doldu</option>
-            </select>
-            <p className="text-[10px] text-slate-400 mt-1">
-              &quot;Yenileme Bekliyor&quot; veya &quot;Süresi Doldu&quot; durumundaki hesaplar giriş ekranında engellenir. Bitiş tarihi geçtiğinde durum otomatik olarak &quot;Süresi Doldu&quot;ya döner.
-            </p>
-          </div>
+          {editingSubId !== null && (
+            <div>
+              <label className={labelCls}>Durum *</label>
+              <select
+                value={subForm.status}
+                onChange={(e) => setSubForm((prev) => ({ ...prev, status: e.target.value as SubStatus }))}
+                className={inputCls}
+              >
+                <option value="active">Aktif</option>
+                <option value="pending">Yenileme Bekliyor</option>
+                <option value="expired">Süresi Doldu</option>
+              </select>
+              <p className="text-[10px] text-slate-400 mt-1">
+                &quot;Yenileme Bekliyor&quot; veya &quot;Süresi Doldu&quot; durumundaki hesaplar giriş ekranında engellenir.
+              </p>
+            </div>
+          )}
           <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
             <button type="button" onClick={() => setSubModalOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">
               İptal

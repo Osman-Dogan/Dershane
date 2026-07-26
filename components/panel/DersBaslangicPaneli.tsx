@@ -58,14 +58,12 @@ export default function DersBaslangicPaneli() {
     if (teacherId === null || popupDers !== null) return;
     async function otomatikKontrol() {
       if (teacherId === null) return;
-      const suAnki = await ogretmeninSuAnkiDersleri(teacherId);
-      for (const d of suAnki) {
-        if (popupBugunKapatildiMi(teacherId, d.slot.id)) continue;
-        if (!(await oturumVarMi(d.slot.id, d.date))) {
-          openPopupFor(d);
-          return;
-        }
-      }
+      const suAnki = await ogretmeninSuAnkiDersleri(teacherId).then((list) =>
+        list.filter((d) => !popupBugunKapatildiMi(teacherId, d.slot.id))
+      );
+      const varMiFlags = await Promise.all(suAnki.map((d) => oturumVarMi(d.slot.id, d.date)));
+      const ilkEksik = suAnki.find((_, i) => !varMiFlags[i]);
+      if (ilkEksik) openPopupFor(ilkEksik);
     }
     otomatikKontrol();
     const interval = setInterval(otomatikKontrol, 60000);

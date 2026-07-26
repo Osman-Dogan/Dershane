@@ -17,7 +17,6 @@ import { LineChart } from "@/components/ui/Charts";
 import AccessDenied from "@/components/ui/AccessDenied";
 import { ACADEMIC_YEAR_EVENT } from "@/lib/academic-year";
 import { formatDate, getAllExams, getStudents } from "@/lib/data";
-import { downloadPdfReport } from "@/lib/pdf-report";
 import { usePageAccess } from "@/lib/use-access";
 import { TOPIC_DATA } from "@/lib/topic-performance";
 import type { Exam, Student } from "@/lib/types";
@@ -86,8 +85,9 @@ export default function KonuDetayPage() {
   const chartLabels = topic.history.map((h) => examById.get(String(h.examId))?.name ?? `#${h.examId}`);
   const chartValues = topic.history.map((h) => h.basari);
 
-  function downloadTopicReport() {
+  async function downloadTopicReport() {
     if (!student) return;
+    const { downloadPdfReport } = await import("@/lib/pdf-report");
     downloadPdfReport({
       title: `${topicName} — Konu Detay Raporu`,
       subtitle: `${student.name} — ${topic.ders} — ${st.label}`,

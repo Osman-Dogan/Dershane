@@ -8,7 +8,6 @@ import { BarChart } from "@/components/ui/Charts";
 import AccessDenied from "@/components/ui/AccessDenied";
 import { ACADEMIC_YEAR_EVENT } from "@/lib/academic-year";
 import { formatDate, getExamById, getResultsForExam, getStudents, totalNet } from "@/lib/data";
-import { downloadPdfReport } from "@/lib/pdf-report";
 import { usePageAccess } from "@/lib/use-access";
 import type { Exam } from "@/lib/types";
 
@@ -104,8 +103,9 @@ export default function SinavDetayPage() {
 
   const arrow = (key: SortKey) => (sort.key === key ? (sort.asc ? "↑" : "↓") : "↕");
 
-  function downloadResults() {
+  async function downloadResults() {
     if (!exam) return;
+    const { downloadPdfReport } = await import("@/lib/pdf-report");
     downloadPdfReport({
       title: `${exam.name} — Sonuç Raporu`,
       subtitle: `${exam.type} — ${formatDate(exam.date)}`,

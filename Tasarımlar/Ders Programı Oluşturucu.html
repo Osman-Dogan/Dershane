@@ -1,251 +1,79 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" class="light">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Dershane — Öğrenci Ders Programı</title>
+    <title>Dershane — Öğrenci Çalışma Programı</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
-    <style>
-        * {
-            box-shadow: none !important;
-            border-radius: 0px !important;
-        }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: #f8fafc;
-        }
-        .section-card {
-            background: white;
-            border: 1px solid #e2e8f0;
-            padding: 1rem 1.25rem;
-        }
-        .section-title {
-            font-size: 0.7rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: #0f172a;
-            border-bottom: 1px solid #e2e8f0;
-            padding-bottom: 0.5rem;
-            margin-bottom: 0.8rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-        .section-title i {
-            color: #3b82f6;
-        }
-        .availability-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.75rem;
-        }
-        .availability-table th {
-            text-align: left;
-            font-weight: 600;
-            color: #475569;
-            border-bottom: 2px solid #e2e8f0;
-            padding: 0.4rem 0.2rem;
-        }
-        .availability-table td {
-            padding: 0.4rem 0.2rem;
-            border-bottom: 1px solid #f1f5f9;
-            vertical-align: middle;
-        }
-        .availability-table .day-name {
-            font-weight: 600;
-            color: #0f172a;
-        }
-        .availability-table input[type="checkbox"] {
-            accent-color: #0f172a;
-            width: 1.2rem;
-            height: 1.2rem;
-            cursor: pointer;
-        }
-        .availability-table .time-input {
-            width: 90px;
-            padding: 0.25rem 0.3rem;
-            border: 1px solid #cbd5e1;
-            font-size: 0.75rem;
-            background: white;
-        }
-        .availability-table .time-input:focus {
-            outline: none;
-            border-color: #0f172a;
-        }
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 
-        /* PROGRAM TABLOSU - DÜZENLİ VE SADE */
-        .program-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.75rem;
-            table-layout: fixed;
+    <style>
+        * { box-shadow: none !important; border-radius: 0px !important; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f8fafc; }
+
+        .section-title {
+            font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+            color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem; margin-bottom: 0.8rem;
+            display: flex; align-items: center; gap: 0.5rem;
         }
-        .program-table th,
-        .program-table td {
+        .section-title i { color: #0f172a; width: 14px; height: 14px; }
+
+        .btn {
+            padding: 0.45rem 1rem;
+            font-size: 0.75rem;
+            font-weight: 500;
             border: 1px solid #e2e8f0;
-            padding: 0.3rem 0.2rem;
-            text-align: center;
-            vertical-align: middle;
             background: white;
-            height: 38px;
-            position: relative;
-            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
             white-space: nowrap;
         }
-        .program-table th {
-            background: #f8fafc;
-            font-weight: 600;
-            text-transform: uppercase;
-            font-size: 0.6rem;
-            color: #475569;
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
         }
-        .program-table .time-col {
-            font-weight: 600;
-            color: #0f172a;
-            background: #f8fafc;
-            width: 85px;
-        }
-        .program-table .time-col input {
-            width: 100%;
-            border: none;
-            background: transparent;
-            font-weight: 600;
-            font-size: 0.65rem;
-            text-align: center;
-            outline: none;
-        }
-        .program-table td input {
-            width: 100%;
-            border: none;
-            background: transparent;
-            font-size: 0.7rem;
-            text-align: center;
-            padding: 0.2rem 0;
-            outline: none;
-        }
-        .program-table td input:focus {
-            background: #f8fafc;
-        }
-        .program-table td.locked {
-            background: #f1f5f9;
-            color: #94a3b8;
-            cursor: not-allowed;
-        }
-        .program-table td.locked input {
-            background: #f1f5f9;
-            color: #94a3b8;
-            cursor: not-allowed;
-        }
-        .program-table td.drag-over {
-            background: #dbeafe;
-            border: 2px dashed #2563eb;
-        }
-        .program-table td[draggable="true"] {
-            cursor: grab;
-        }
-        .program-table td[draggable="true"]:active {
-            cursor: grabbing;
-        }
-        /* Mola / Etüt stilleri */
-        .program-table td.break-slot {
-            background: #f8fafc;
-            border-color: #cbd5e1;
-        }
-        .program-table td.break-slot input {
-            color: #475569;
-            font-weight: 600;
-        }
-        .program-table td.study-slot {
-            background: #f8fafc;
-            border-color: #cbd5e1;
-        }
-        .program-table td.study-slot input {
-            color: #475569;
-            font-weight: 600;
-        }
-        /* Not göstergesi */
-        .note-indicator {
-            position: absolute;
-            top: 2px;
-            right: 2px;
-            width: 6px;
-            height: 6px;
-            background: #3b82f6;
-            border: 1px solid #1e40af;
-        }
-        /* Ayar butonu (⚙) */
-        .settings-btn {
-            position: absolute;
-            top: 0px;
-            right: 0px;
-            font-size: 10px;
-            color: #64748b;
-            cursor: pointer;
-            padding: 0 2px;
-            background: white;
-            border: 1px solid #e2e8f0;
-            line-height: 14px;
-            display: none;
-            z-index: 2;
-        }
-        .program-table td:hover .settings-btn {
-            display: block;
-        }
-        .settings-btn:hover {
-            color: #0f172a;
+        .btn:active { transform: translateY(0px); }
+
+        .btn-primary {
+            background: #0f172a;
+            color: white;
             border-color: #0f172a;
+            font-weight: 600;
         }
+        .btn-primary:hover { background: #1e293b; border-color: #1e293b; }
+        .btn-primary:disabled { opacity: .4; cursor: not-allowed; transform: none; }
 
-        /* Gün sütunları eşit genişlik */
-        .program-table .day-col {
-            width: auto;
+        .btn-secondary {
+            background: transparent;
+            border-color: #e2e8f0;
+            color: #475569;
         }
+        .btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }
 
-        .student-select-container {
-            position: relative;
+        .btn-success {
+            background: #16a34a;
+            color: white;
+            border-color: #16a34a;
+            font-weight: 500;
         }
-        .student-select-container input {
-            padding: 0.5rem 2rem 0.5rem 0.6rem;
-            font-size: 0.8rem;
-        }
-        .student-select-container .search-icon {
-            position: absolute;
-            right: 0.6rem;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #94a3b8;
-            pointer-events: none;
-        }
-        .dropdown-list {
-            position: absolute;
-            top: 100%;
-            left: 0;
-            right: 0;
-            background: white;
-            border: 1px solid #e2e8f0;
-            max-height: 200px;
-            overflow-y: auto;
-            z-index: 10;
-            display: none;
-        }
-        .dropdown-list.show {
-            display: block;
-        }
-        .dropdown-list .item {
-            padding: 0.4rem 0.6rem;
-            cursor: pointer;
-            font-size: 0.8rem;
-            border-bottom: 1px solid #f1f5f9;
-        }
-        .dropdown-list .item:hover {
-            background: #f1f5f9;
-        }
-        .dropdown-list .item .sub {
-            color: #94a3b8;
-            font-size: 0.7rem;
+        .btn-success:hover { background: #15803d; border-color: #15803d; }
+        .btn-success:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+        .badge-alan {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            padding: 0.15rem 0.7rem;
+            font-size: 0.6rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
         }
 
         .badge-zayif {
@@ -253,230 +81,226 @@
             color: #dc2626;
             border: 1px solid #fecaca;
             padding: 0.1rem 0.6rem;
-            font-size: 0.65rem;
-            font-weight: 600;
-            display: inline-block;
-            margin: 0.1rem 0;
-            word-break: break-word;
-        }
-
-        .btn {
-            padding: 0.3rem 1rem;
-            font-size: 0.75rem;
-            font-weight: 500;
-            border: 1px solid #e2e8f0;
-            background: white;
-            cursor: pointer;
-            transition: 0.15s;
-            min-height: 32px;
-        }
-        .btn:hover {
-            background: #f8fafc;
-            border-color: #cbd5e1;
-        }
-        .btn-primary {
-            background: #0f172a;
-            color: white;
-            border-color: #0f172a;
+            font-size: 0.6rem;
             font-weight: 600;
         }
-        .btn-primary:hover {
-            background: #1e293b;
-            border-color: #1e293b;
-        }
-        .btn-primary:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-        .btn-outline {
-            background: transparent;
-            border: 1px solid #cbd5e1;
-            color: #475569;
-        }
-        .btn-outline:hover {
-            background: #f8fafc;
-            border-color: #94a3b8;
-        }
-
-        .toast {
-            position: fixed;
-            bottom: 1.5rem;
-            right: 1.5rem;
-            background: #0f172a;
-            color: white;
-            padding: 0.4rem 1.2rem;
-            font-size: 0.8rem;
-            border: 1px solid #334155;
-            z-index: 50;
-            opacity: 0;
-            transition: opacity 0.3s;
-        }
-        .toast.show {
-            opacity: 1;
-        }
-
-        .priority-list {
-            font-size: 0.75rem;
-        }
-        .priority-list li {
-            padding: 0.2rem 0;
-            border-bottom: 1px dashed #f1f5f9;
-        }
-
-        .slot-item {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.3rem;
-            background: #f1f5f9;
-            border: 1px solid #e2e8f0;
-            padding: 0.15rem 0.5rem;
-            font-size: 0.7rem;
-            white-space: nowrap;
-        }
-        .slot-item .slot-time {
-            font-weight: 500;
-            color: #0f172a;
-        }
-        .slot-item .slot-type {
-            font-size: 0.55rem;
-            text-transform: uppercase;
-            font-weight: 700;
-            padding: 0.05rem 0.3rem;
-            border: 1px solid #cbd5e1;
-            background: #f8fafc;
-        }
-        .slot-item .slot-icon {
-            cursor: pointer;
-            color: #64748b;
-            padding: 0.1rem;
-        }
-        .slot-item .slot-icon:hover {
-            color: #0f172a;
-        }
-        .slot-item .slot-icon.delete:hover {
-            color: #dc2626;
-        }
-
-        .add-row-link {
-            color: #0f172a;
-            cursor: pointer;
-            font-size: 0.7rem;
-            border: 1px solid #cbd5e1;
+        .badge-orta {
+            background: #fffbeb;
+            color: #b45309;
+            border: 1px solid #fde68a;
             padding: 0.1rem 0.6rem;
-            background: white;
+            font-size: 0.6rem;
+            font-weight: 600;
         }
-        .add-row-link:hover {
-            background: #f8fafc;
+        .badge-iyi {
+            background: #f0fdf4;
+            color: #16a34a;
+            border: 1px solid #bbf7d0;
+            padding: 0.1rem 0.6rem;
+            font-size: 0.6rem;
+            font-weight: 600;
         }
 
-        .modal-overlay {
-            background: rgba(15, 23, 42, 0.5);
-        }
-        .modal-content {
-            background: white;
-            border: 2px solid #0f172a;
-            max-width: 420px;
-            width: 100%;
-            padding: 1.5rem;
-        }
-        .modal-title {
-            font-size: 0.9rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            color: #0f172a;
-            border-bottom: 1px solid #e2e8f0;
-            padding-bottom: 0.5rem;
-            margin-bottom: 1rem;
+        /* ÖĞRENCİ BİLGİ KARTI */
+        .student-info-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 0.4rem 1rem;
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.8rem;
         }
-        .modal-close {
-            margin-left: auto;
-            cursor: pointer;
-            color: #94a3b8;
-            padding: 0.2rem;
+        .student-info-card .avatar {
+            width: 32px;
+            height: 32px;
+            background: #0f172a;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.8rem;
+            border-radius: 50%;
+            flex-shrink: 0;
         }
-        .modal-close:hover {
+        .student-info-card .info {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+        .student-info-card .info .name {
+            font-weight: 700;
             color: #0f172a;
+            font-size: 0.85rem;
         }
-        .form-input {
-            width: 100%;
-            padding: 0.4rem 0.5rem;
-            border: 1px solid #e2e8f0;
-            font-size: 0.75rem;
-            background: white;
-        }
-        .form-input:focus {
-            outline: none;
-            border-color: #0f172a;
-        }
-        .form-label {
+        .student-info-card .info .class {
+            color: #64748b;
             font-size: 0.7rem;
-            font-weight: 600;
-            color: #475569;
-            margin-bottom: 0.2rem;
-            display: block;
-            text-transform: uppercase;
-            letter-spacing: 0.025em;
+            font-family: monospace;
         }
-        .form-select {
-            width: 100%;
-            padding: 0.4rem 0.5rem;
+        .student-info-card .info .separator {
+            color: #94a3b8;
+            font-size: 0.6rem;
+        }
+
+        /* KONU KARTLARI */
+        .topic-card {
             border: 1px solid #e2e8f0;
+            padding: 0.8rem;
+            background: white;
+            transition: all 0.2s ease;
+            min-width: 200px;
+        }
+        .topic-card:hover {
+            border-color: #94a3b8;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .topic-card .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+        .topic-card .header .name {
+            font-weight: 700;
+            color: #0f172a;
             font-size: 0.75rem;
+        }
+        .topic-card .header .avg {
+            font-size: 0.65rem;
+            font-family: monospace;
+            color: #94a3b8;
+            background: #f1f5f9;
+            padding: 0.1rem 0.5rem;
+            border: 1px solid #e2e8f0;
+        }
+        .topic-card .topics {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.3rem;
+        }
+
+        /* PROGRAM TABLOSU */
+        .program-table { width: 100%; border-collapse: collapse; font-size: 0.68rem; table-layout: fixed; }
+        .program-table th, .program-table td {
+            border: 1px solid #e2e8f0; padding: 0.35rem 0.3rem; text-align: left; vertical-align: top;
+            background: white; height: 56px; position: relative;
+        }
+        .program-table th {
+            background: #f8fafc; font-weight: 700; text-transform: uppercase; font-size: 0.58rem;
+            color: #475569; text-align: center;
+            user-select: none; cursor: default;
+        }
+        .program-table .day-col {
+            width: 84px; font-weight: 700; color: #0f172a; background: #f8fafc;
+            text-align: center; vertical-align: middle; font-size: 0.65rem;
+            user-select: none; cursor: default;
+        }
+        .program-table td {
+            user-select: none;
+            cursor: default;
+        }
+        .program-table td textarea {
+            width: 100%; height: 100%; min-height: 44px; border: none; background: transparent; resize: none;
+            font-size: 0.66rem; outline: none; font-family: inherit; line-height: 1.25;
+            user-select: text;
+            pointer-events: none;
+        }
+        .program-table td textarea:focus { background: #f8fafc; }
+        .program-table td textarea:disabled { background: transparent; cursor: default; color: #1e293b; }
+        .program-table td.locked { background: #f1f5f9; }
+        .program-table td.locked textarea { color: #475569; cursor: not-allowed; }
+        .program-table td.drag-over { background: #dbeafe; outline: 2px dashed #2563eb; outline-offset: -2px; }
+        .program-table td[draggable="true"] { cursor: grab; }
+        .program-table td.selected-cell { background: #dbeafe; outline: 2px solid #2563eb; outline-offset: -2px; }
+
+        .lock-btn, .filldown-btn {
+            width: 14px; height: 14px; display: flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.8); border: 1px solid #e2e8f0; cursor: pointer; z-index: 2;
+            transition: 0.15s; position: absolute;
+            pointer-events: auto;
+        }
+        .lock-btn { top: 2px; right: 2px; }
+        .filldown-btn { bottom: 2px; right: 2px; }
+        .lock-btn:hover, .filldown-btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+        .lock-btn.active { background: #0f172a; border-color: #0f172a; }
+        .lock-btn.active svg { color: white; }
+        .lock-btn svg, .filldown-btn svg { width: 8px; height: 8px; }
+
+        .filldown-flash { animation: filldownFlash 0.5s ease; }
+        @keyframes filldownFlash { 0% { background: #dbeafe; } 100% { background: white; } }
+
+        .reminder-footer { background: #fffbeb; border: 1px solid #fde68a; padding: 0.6rem 0.9rem; font-size: 0.72rem; color: #78350f; }
+
+        .modal-overlay { background: rgba(15,23,42,0.5); }
+        .toast {
+            position: fixed; bottom: 1.5rem; right: 1.5rem; background: #0f172a; color: white;
+            padding: 0.5rem 1.1rem; font-size: 0.78rem; border: 1px solid #334155; z-index: 50;
+            opacity: 0; transform: translateY(6px); transition: opacity .2s ease, transform .2s ease;
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+
+        .student-dropdown {
+            position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #e2e8f0;
+            max-height: 220px; overflow-y: auto; z-index: 20; display: none;
+        }
+        .student-dropdown.show { display: block; }
+        .student-dropdown .item { padding: 0.45rem 0.7rem; cursor: pointer; font-size: 0.78rem; border-bottom: 1px solid #f1f5f9; }
+        .student-dropdown .item:hover { background: #f1f5f9; }
+        .student-dropdown .item .sub { color: #94a3b8; font-size: 0.68rem; }
+
+        /* Hafta seçici */
+        .week-picker {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.7rem;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+            padding: 0.2rem 0.6rem;
             background: white;
         }
-        .form-select:focus {
+        .week-picker input[type="date"] {
+            border: none;
+            background: transparent;
+            font-size: 0.7rem;
+            padding: 0.2rem 0;
             outline: none;
-            border-color: #0f172a;
+            width: 110px;
+            font-family: monospace;
+            color: #0f172a;
         }
     </style>
 </head>
 <body class="flex h-screen overflow-hidden bg-slate-50 text-slate-900">
 
-    <!-- SIDEBAR (aynı) -->
+    <!-- ===== SIDEBAR ===== -->
     <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between select-none shrink-0">
         <div class="space-y-4">
             <div class="p-4 border-b border-slate-200 flex items-center justify-between">
                 <div>
                     <div class="flex items-center gap-2">
                         <span class="font-black text-slate-900 tracking-wider">Dershane</span>
-                        <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v2.2</span>
+                        <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
                     </div>
                     <p class="text-[11px] text-slate-500">Rehberlik & Takip Sistemi</p>
                 </div>
             </div>
             <div class="px-3">
                 <button onclick="alert('Arama çubuğu açıldı (Ctrl+K)')" class="w-full flex items-center justify-between px-2.5 py-1.5 bg-slate-50 border border-slate-300 text-xs text-slate-600 hover:bg-slate-100 transition-colors">
-                    <span class="flex items-center gap-2">
-                        <i data-lucide="search" class="w-3.5 h-3.5"></i>
-                        <span>Hızlı Arama...</span>
-                    </span>
+                    <span class="flex items-center gap-2"><i data-lucide="search" class="w-3.5 h-3.5"></i><span>Hızlı Arama...</span></span>
                     <span class="bg-white border border-slate-200 text-[10px] px-1 text-slate-500">Ctrl K</span>
                 </button>
             </div>
             <nav class="px-2 space-y-0.5 text-xs font-medium">
-                <a href="#" onclick="alert('Genel Bakış açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
-                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-                    <span>Genel Bakış</span>
-                </a>
-                <a href="#" onclick="alert('Denemeler açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
-                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
-                    <span>Denemeler</span>
-                </a>
-                <a href="#" onclick="alert('Ödev Yönetimi açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
-                    <i data-lucide="check-square" class="w-4 h-4"></i>
-                    <span>Ödev Yönetimi</span>
-                </a>
-                <a href="#" class="flex items-center gap-2.5 px-3 py-2 bg-slate-900 text-white font-bold">
-                    <i data-lucide="calendar-clock" class="w-4 h-4"></i>
-                    <span>Öğrenci Programı</span>
-                </a>
-                <a href="#" onclick="alert('Ayarlar açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
-                    <i data-lucide="settings" class="w-4 h-4"></i>
-                    <span>Ayarlar</span>
-                </a>
+                <a href="#" onclick="alert('Genel Bakış açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Genel Bakış</span></a>
+                <a href="#" onclick="alert('Denemeler açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors"><i data-lucide="graduation-cap" class="w-4 h-4"></i><span>Denemeler</span></a>
+                <a href="#" onclick="alert('Ödev Yönetimi açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors"><i data-lucide="check-square" class="w-4 h-4"></i><span>Ödev Yönetimi</span></a>
+                <a href="#" class="flex items-center gap-2.5 px-3 py-2 bg-slate-900 text-white font-bold"><i data-lucide="calendar-clock" class="w-4 h-4"></i><span>Öğrenci Programı</span></a>
+                <a href="#" onclick="alert('Sınıflar açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors"><i data-lucide="users" class="w-4 h-4"></i><span>Sınıflar</span></a>
+                <a href="#" onclick="alert('Ayarlar & Plan açıldı')" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors"><i data-lucide="settings" class="w-4 h-4"></i><span>Ayarlar & Plan</span></a>
             </nav>
         </div>
         <div class="p-3 border-t border-slate-200 space-y-3 bg-slate-50/50">
@@ -486,13 +310,8 @@
                     <span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1 font-mono font-bold">Pro</span>
                 </div>
                 <div>
-                    <div class="flex justify-between font-mono text-[11px] mb-1">
-                        <span class="text-slate-700 font-bold">42 / 100</span>
-                        <span class="text-slate-500">Öğrenci Kayıtlı</span>
-                    </div>
-                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
-                        <div class="bg-slate-900 h-full" style="width: 42%;"></div>
-                    </div>
+                    <div class="flex justify-between font-mono text-[11px] mb-1"><span class="text-slate-700 font-bold">42 / 100</span><span class="text-slate-500">Öğrenci Kayıtlı</span></div>
+                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200"><div class="bg-slate-900 h-full" style="width: 42%;"></div></div>
                 </div>
             </div>
             <div class="flex items-center gap-2 px-1">
@@ -505,986 +324,557 @@
         </div>
     </aside>
 
-    <!-- ANA İÇERİK -->
-    <main class="flex-1 overflow-y-auto p-6 space-y-6">
+    <!-- ===== ANA İÇERİK ===== -->
+    <main class="flex-1 overflow-y-auto p-6 space-y-5">
 
-        <!-- Başlık -->
         <div class="flex items-center justify-between border-b border-slate-200 pb-4">
             <div>
-                <h1 class="text-lg font-bold text-slate-900 uppercase tracking-wider">Öğrenci Ders Programı</h1>
-                <p class="text-xs text-slate-500 mt-0.5">Zayıf konulara göre program oluşturun, sürükleyip düzenleyin.</p>
+                <h1 class="text-lg font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                    <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+                    Öğrenci Çalışma Programı
+                </h1>
+                <p class="text-xs text-slate-500 mt-0.5">Zayıf konulara göre otomatik haftalık program oluşturun, elle düzenleyin.</p>
             </div>
-            <a href="#" onclick="alert('Ana sayfa')" class="flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium">
-                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                <span>Kapat</span>
-            </a>
         </div>
 
-        <!-- 3 kart -->
-        <div class="grid grid-cols-3 gap-5">
-            <div class="section-card">
-                <div class="section-title"><i data-lucide="user" class="w-4 h-4"></i>Öğrenci</div>
-                <div class="student-select-container">
-                    <input type="text" id="studentSearchInput" placeholder="Ad veya no ile ara..." class="w-full border border-slate-300 p-2 text-sm" oninput="filterStudents(this.value)" />
-                    <i data-lucide="search" class="search-icon w-4 h-4"></i>
-                    <div id="studentDropdown" class="dropdown-list"></div>
+        <!-- ÖĞRENCİ SEÇİMİ -->
+        <div class="bg-white border border-slate-200 p-4">
+            <div class="section-title"><i data-lucide="user-search"></i>Öğrenci Seçimi</div>
+            <div class="flex flex-wrap items-center gap-3">
+                <!-- Arama -->
+                <div class="relative" style="width: 240px;">
+                    <input type="text" id="studentSearchInput" placeholder="Öğrenci ara..."
+                        class="w-full bg-slate-50 border border-slate-300 text-xs px-3 py-2 focus:outline-none focus:border-slate-900" />
+                    <div id="studentDropdown" class="student-dropdown"></div>
                 </div>
-                <div id="selectedStudentInfo" class="mt-3 text-xs hidden">
-                    <div class="flex items-center gap-3 bg-slate-50 p-2 border border-slate-200">
-                        <div class="w-8 h-8 bg-slate-900 text-white flex items-center justify-center font-bold text-xs">Ö</div>
-                        <div>
-                            <div class="font-bold text-slate-900" id="selectedName">-</div>
-                            <div class="text-[10px] text-slate-500"><span id="selectedClass">-</span> · No: <span id="selectedNo">-</span></div>
-                            <div class="text-[10px] text-slate-500 mt-0.5">
-                                <span id="savedStatus" class="text-emerald-600">💾 Kaydedildi</span>
-                            </div>
-                        </div>
+
+                <!-- Öğrenci kartı (gizli) -->
+                <div id="selectedStudentInfo" class="hidden student-info-card">
+                    <div class="avatar" id="infoAvatar">A</div>
+                    <div class="info">
+                        <span class="name" id="infoName">—</span>
+                        <span class="separator">·</span>
+                        <span class="class" id="infoClass">—</span>
+                        <span class="separator">·</span>
+                        <span class="badge-alan" id="infoAlan">—</span>
                     </div>
                 </div>
-            </div>
 
-            <div class="section-card">
-                <div class="section-title"><i data-lucide="clock" class="w-4 h-4"></i>Müsaitlik <span class="ml-auto text-[10px] text-slate-400 font-normal">(işaretle)</span></div>
-                <div class="text-xs">
-                    <div class="flex justify-end mb-1"><button onclick="applyAllDays()" class="text-[0.65rem] text-slate-600 underline cursor-pointer">Tümünü aktif yap</button></div>
-                    <table class="availability-table" id="availabilityTable">
-                        <thead><tr><th>Gün</th><th class="text-center">Müsait</th><th>Başlangıç</th><th>Bitiş</th></tr></thead>
-                        <tbody id="availabilityBody"></tbody>
-                    </table>
+                <!-- Hafta seçici -->
+                <div class="week-picker">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <input type="date" id="weekInput" />
                 </div>
-            </div>
 
-            <div class="section-card" id="priorityCard">
-                <div class="section-title"><i data-lucide="target" class="w-4 h-4"></i>Öncelikli Görevler <span class="ml-auto text-[10px] text-slate-400 font-normal" id="priorityCount">(0)</span></div>
-                <div id="priorityContent" class="text-xs text-slate-500"><p class="italic">Öğrenci seçin</p></div>
-            </div>
-        </div>
-
-        <!-- Butonlar -->
-        <div class="flex justify-end gap-3">
-            <button onclick="loadStudentProgram()" class="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white font-bold text-sm">
-                <i data-lucide="download" class="w-4 h-4 inline mr-1"></i> Yükle
-            </button>
-            <button id="generateBtn" onclick="generateProgram()" class="px-6 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed">
-                <i data-lucide="calendar-plus" class="w-4 h-4 inline mr-1"></i> Programı Oluştur
-            </button>
-        </div>
-
-        <!-- Program Tablosu -->
-        <div class="section-card" id="programCard">
-            <div class="section-title"><i data-lucide="calendar" class="w-4 h-4"></i>Haftalık Program <span class="ml-auto text-[10px] text-slate-400 font-normal" id="programCount">(0 ders)</span></div>
-            <div id="programContent" class="text-xs overflow-x-auto">
-                <p class="italic text-slate-500 py-2">Öğrenci seçip "Programı Oluştur"a tıklayın.</p>
-            </div>
-
-            <!-- Saat aralığı yönetimi -->
-            <div class="flex flex-wrap items-center gap-2 mt-3 pt-2 border-t border-slate-200">
-                <span class="text-[0.65rem] text-slate-500">Saat aralıkları:</span>
-                <div id="timeSlotList" class="flex flex-wrap items-center gap-1"></div>
-                <span class="add-row-link" onclick="addTimeSlot()">+ Ders aralığı</span>
-                <span class="add-row-link" onclick="addBreakSlot()">+ Mola ekle</span>
-            </div>
-
-            <div class="flex flex-wrap justify-between items-center mt-3 pt-2 border-t border-slate-200 gap-2">
-                <div class="flex gap-2">
-                    <button onclick="undoAction()" class="btn btn-outline text-xs" title="Ctrl+Z"><i data-lucide="undo-2" class="w-3.5 h-3.5 inline"></i> Geri al</button>
-                    <button onclick="clearProgram()" class="btn btn-outline text-xs"><i data-lucide="trash-2" class="w-3.5 h-3.5 inline"></i> Temizle</button>
-                </div>
-                <div>
-                    <button onclick="downloadPDF()" class="btn btn-primary text-xs" id="pdfDownloadBtn" disabled><i data-lucide="file-pdf" class="w-3.5 h-3.5 inline"></i> PDF İndir</button>
+                <!-- Butonlar -->
+                <div class="flex items-center gap-2 ml-auto flex-wrap">
+                    <button id="generateBtn" onclick="generateProgram()" class="btn btn-primary" disabled>
+                        <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>Program Oluştur
+                    </button>
+                    <button id="clearBtn" onclick="clearProgram()" class="btn btn-secondary" disabled>Temizle</button>
+                    <button id="pdfBtn" onclick="downloadPDF()" class="btn btn-success" disabled>
+                        <i data-lucide="file-down" class="w-3.5 h-3.5"></i>PDF İndir
+                    </button>
                 </div>
             </div>
         </div>
 
-        <!-- Uyarılar -->
-        <div id="warningArea" class="text-xs text-slate-500 hidden p-3 bg-amber-50 border border-amber-200"></div>
+        <!-- ZAYIF/GÜÇLÜ KONU ÖZETİ -->
+        <div id="topicSummary" class="hidden bg-white border border-slate-200 p-4">
+            <div class="section-title"><i data-lucide="activity"></i>Ders Bazlı Durum (Karne Verisine Göre)</div>
+            <div id="topicSummaryGrid" class="grid gap-3" style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));"></div>
+        </div>
+
+        <!-- PROGRAM TABLOSU -->
+        <div id="programSection" class="hidden bg-white border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+                <div class="section-title" style="border:none;margin:0;padding:0;"><i data-lucide="table-2"></i>Haftalık Program</div>
+                <span class="text-[10px] text-slate-400 font-mono">Kilit ile koruyun, sürükle-bırak ile taşıyın, <i data-lucide="arrow-down-to-line" class="w-2.5 h-2.5 inline"></i> ile alttaki günlere kopyalayın</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="program-table" id="programTable">
+                    <thead><tr id="programTableHead"></tr></thead>
+                    <tbody id="programTableBody"></tbody>
+                </table>
+            </div>
+            <div class="reminder-footer flex items-start gap-2" id="reminderFooter">
+                <i data-lucide="pin" class="w-3.5 h-3.5 mt-0.5 shrink-0"></i>
+                <span id="reminderText"></span>
+            </div>
+        </div>
+
+        <div id="emptyState" class="text-center py-16 text-slate-400 text-sm">
+            <i data-lucide="calendar-search" class="w-8 h-8 mx-auto mb-2"></i>
+            Programı oluşturmak için önce bir öğrenci seçin.
+        </div>
+
     </main>
 
-    <!-- Ders Notu Modal -->
-    <div id="noteModal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4">
-        <div class="modal-content">
-            <div class="modal-title">
-                <i data-lucide="sticky-note" class="w-4 h-4"></i>
-                Ders Notu
-                <span class="modal-close" onclick="closeNoteModal()">✕</span>
-            </div>
-            <form id="noteForm" class="space-y-3 text-xs">
-                <input type="hidden" id="noteCellId" />
-                <div>
-                    <label class="form-label">Ders Adı</label>
-                    <input type="text" id="noteSubject" class="form-input" placeholder="Örn: Trigonometri" />
-                </div>
-                <div>
-                    <label class="form-label">Konu Başlığı</label>
-                    <input type="text" id="noteTopic" class="form-input" placeholder="Konu başlığı" />
-                </div>
-                <div>
-                    <label class="form-label">Ödev / Not</label>
-                    <textarea id="noteContent" class="form-input" rows="3" placeholder="Ödev detayı veya hatırlatma..."></textarea>
-                </div>
-                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                    <button type="button" onclick="closeNoteModal()" class="btn btn-outline">İptal</button>
-                    <button type="submit" class="btn btn-primary">Kaydet</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Saat aralığı düzenleme modal -->
-    <div id="editSlotModal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4">
-        <div class="modal-content">
-            <div class="modal-title">
-                <i data-lucide="clock" class="w-4 h-4"></i>
-                Saat Aralığını Düzenle
-                <span class="modal-close" onclick="closeEditSlotModal()">✕</span>
-            </div>
-            <form id="editSlotForm" class="space-y-3 text-xs">
-                <input type="hidden" id="editSlotId" />
-                <div>
-                    <label class="form-label">Başlangıç</label>
-                    <input type="time" id="editSlotStart" class="form-input" required />
-                </div>
-                <div>
-                    <label class="form-label">Bitiş</label>
-                    <input type="time" id="editSlotEnd" class="form-input" required />
-                </div>
-                <div>
-                    <label class="form-label">Tip</label>
-                    <select id="editSlotType" class="form-select">
-                        <option value="lesson">Ders</option>
-                        <option value="break">Mola</option>
-                        <option value="study">Etüt</option>
-                    </select>
-                </div>
-                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                    <button type="button" onclick="closeEditSlotModal()" class="btn btn-outline">İptal</button>
-                    <button type="submit" class="btn btn-primary">Kaydet</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Toast -->
-    <div id="toast" class="toast">Değişiklikler kaydedildi.</div>
+    <div class="toast" id="toast"></div>
 
     <script>
-        lucide.createIcons();
+        if (typeof lucide !== "undefined") lucide.createIcons();
 
-        // ===== VERİLER =====
+        // ===== SABİT ALAN ŞABLONLARI =====
+        const ALAN_SABLONLARI = {
+            "Sayısal": ["TYT Matematik", "TYT Fizik", "TYT Kimya", "TYT Biyoloji", "AYT Matematik", "AYT Kimya", "AYT Biyoloji", "AYT Fizik", "Geometri", "Türkçe"],
+            "Eşit Ağırlık": ["TYT Matematik", "TYT Türkçe", "TYT Sosyal", "AYT Matematik", "AYT Edebiyat", "AYT Tarih", "AYT Coğrafya", "Geometri"],
+            "Sözel": ["TYT Matematik", "TYT Türkçe", "TYT Sosyal", "AYT Edebiyat", "AYT Tarih-1", "AYT Coğrafya-1", "AYT Felsefe Grubu", "AYT Din Kültürü"]
+        };
+
+        const SABIT_HATIRLATICI = {
+            "Sayısal": "TYT MAT SORUSU HER GÜN MUTLAKA ÇÖZELİM: Paragraf / Problem / Geometri",
+            "Eşit Ağırlık": "TYT TÜRKÇE SORUSU HER GÜN MUTLAKA ÇÖZELİM: Paragraf / Dil Bilgisi",
+            "Sözel": "TYT SOSYAL SORUSU HER GÜN MUTLAKA ÇÖZELİM: Tarih / Coğrafya / Vatandaşlık"
+        };
+
+        const DAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+
+        // ===== ÖRNEK ÖĞRENCİ VERİSİ =====
         const students = [
-            { id: 1, name: 'Ahmet Yılmaz', class: '12-A', schoolNo: '1042', weakSubjects: ['Trigonometri 2', 'Olasılık', 'Elektromanyetik Dalgalar', 'Magnetizma'] },
-            { id: 2, name: 'Ayşe Kaya', class: '12-A', schoolNo: '1043', weakSubjects: ['Fonksiyonlar', 'Kimya Tepkimeler', 'Organik Kimya'] },
-            { id: 3, name: 'Mehmet Demir', class: '12-B', schoolNo: '1044', weakSubjects: ['Paragraf', 'Dil Bilgisi', 'Elektrik Devreleri'] },
-            { id: 4, name: 'Zeynep Kara', class: '11-A', schoolNo: '1045', weakSubjects: ['Trigonometri 1'] },
+            { id: 1, name: "Ahmet Yılmaz", class: "12-A", alan: "Sayısal",
+              topics: {
+                "TYT Matematik": [ {konu:"Olasılık", basari:32}, {konu:"Trigonometri 2", basari:41}, {konu:"Fonksiyonlar", basari:58} ],
+                "TYT Fizik": [ {konu:"Kuvvet ve Hareket", basari:60}, {konu:"Elektrik", basari:65} ],
+                "TYT Kimya": [ {konu:"Mol Kavramı", basari:71}, {konu:"Karışımlar", basari:70} ],
+                "TYT Biyoloji": [ {konu:"Hücre", basari:55}, {konu:"Kalıtım", basari:56} ],
+                "AYT Matematik": [ {konu:"Türev", basari:24}, {konu:"İntegral", basari:31}, {konu:"Limit", basari:33} ],
+                "AYT Kimya": [ {konu:"Kimyasal Denge", basari:80} ],
+                "AYT Biyoloji": [ {konu:"Sinir Sistemi", basari:66} ],
+                "AYT Fizik": [ {konu:"Elektromanyetik Dalgalar", basari:38}, {konu:"Modern Fizik", basari:49} ],
+                "Geometri": [ {konu:"Üçgenler", basari:30}, {konu:"Çember", basari:36} ],
+                "Türkçe": [ {konu:"Paragraf", basari:74}, {konu:"Dil Bilgisi", basari:73} ]
+              } },
+            { id: 2, name: "Ayşe Kaya", class: "11-B", alan: "Eşit Ağırlık",
+              topics: {
+                "TYT Matematik": [ {konu:"Sayılar", basari:53}, {konu:"Problemler", basari:49} ],
+                "TYT Türkçe": [ {konu:"Paragraf", basari:70}, {konu:"Anlatım Bozuklukları", basari:66} ],
+                "TYT Sosyal": [ {konu:"Tarih", basari:38}, {konu:"Coğrafya", basari:42} ],
+                "AYT Matematik": [ {konu:"Fonksiyonlar", basari:35} ],
+                "AYT Edebiyat": [ {konu:"Divan Edebiyatı", basari:79}, {konu:"Cumhuriyet Dönemi", basari:76} ],
+                "AYT Tarih": [ {konu:"İnkılap Tarihi", basari:60} ],
+                "AYT Coğrafya": [ {konu:"Nüfus", basari:47}, {konu:"İklim", basari:49} ],
+                "Geometri": [ {konu:"Çokgenler", basari:28} ]
+              } },
+            { id: 3, name: "Selin Aydın", class: "10-A", alan: "Sözel",
+              topics: {
+                "TYT Matematik": [ {konu:"Denklemler", basari:45} ],
+                "TYT Türkçe": [ {konu:"Paragraf", basari:83}, {konu:"Ses Bilgisi", basari:81} ],
+                "TYT Sosyal": [ {konu:"Vatandaşlık", basari:70} ],
+                "AYT Edebiyat": [ {konu:"Tanzimat Edebiyatı", basari:88} ],
+                "AYT Tarih-1": [ {konu:"Osmanlı Kültür", basari:65} ],
+                "AYT Coğrafya-1": [ {konu:"Ekonomi", basari:58} ],
+                "AYT Felsefe Grubu": [ {konu:"Bilgi Felsefesi", basari:37}, {konu:"Din Kültürü Temel Konular", basari:43} ],
+                "AYT Din Kültürü": [ {konu:"İbadet", basari:72} ]
+              } },
+            { id: 4, name: "Cem Aydın", class: "11-B", alan: "Sayısal",
+              topics: {
+                "TYT Matematik": [ {konu:"Üslü Sayılar", basari:60} ],
+                "TYT Fizik": [ {konu:"Basınç", basari:33}, {konu:"Isı ve Sıcaklık", basari:37} ],
+                "TYT Kimya": [ {konu:"Atom Modelleri", basari:42} ],
+                "TYT Biyoloji": [ {konu:"Sistemler", basari:58} ],
+                "AYT Matematik": [ {konu:"Diziler", basari:48} ],
+                "AYT Kimya": [ {konu:"Asit-Baz", basari:39} ],
+                "AYT Biyoloji": [ {konu:"Ekoloji", basari:51} ],
+                "AYT Fizik": [ {konu:"Optik", basari:28}, {konu:"Dalgalar", basari:29} ],
+                "Geometri": [ {konu:"Analitik Geometri", basari:55} ],
+                "Türkçe": [ {konu:"Paragraf", basari:63} ]
+              } },
         ];
 
-        let selectedStudentId = null;
-        const days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
-        let availability = {};
-        let timeSlots = [];
-        let slotCounter = 1;
-        let undoStack = [];
-        let lessonNotes = {};
+        let selectedStudent = null;
+        let cellData = {};
 
-        // ===== ÖĞRENCİ SEÇİMİ =====
-        function renderStudentDropdown(filter = '') {
-            const dropdown = document.getElementById('studentDropdown');
-            dropdown.innerHTML = '';
-            const filtered = students.filter(s => s.name.toLowerCase().includes(filter.toLowerCase()) || s.schoolNo.includes(filter));
-            if (!filtered.length) { dropdown.innerHTML = '<div class="item text-slate-400">Öğrenci yok</div>'; } else {
-                filtered.forEach(s => {
-                    const div = document.createElement('div');
-                    div.className = 'item';
-                    div.innerHTML = `${s.name} <span class="sub">${s.class} · #${s.schoolNo}</span>`;
-                    div.onclick = () => selectStudent(s.id);
-                    dropdown.appendChild(div);
-                });
-            }
+        // ===== ÖĞRENCİ ARAMA =====
+        const searchInput = document.getElementById('studentSearchInput');
+        const dropdown = document.getElementById('studentDropdown');
+
+        searchInput.addEventListener('input', function() { renderDropdown(this.value); });
+        searchInput.addEventListener('focus', function() { renderDropdown(this.value); });
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.relative')) dropdown.classList.remove('show');
+        });
+
+        function renderDropdown(query) {
+            const q = query.trim().toLowerCase();
+            const filtered = students.filter(s => !q || s.name.toLowerCase().includes(q) || s.class.toLowerCase().includes(q));
+            dropdown.innerHTML = filtered.length
+                ? filtered.map(s => `
+                    <div class="item" onclick="selectStudent(${s.id})">
+                        <div class="font-medium text-slate-900">${s.name}</div>
+                        <div class="sub">${s.class} · ${s.alan}</div>
+                    </div>`).join('')
+                : `<div class="item text-slate-400">Sonuç bulunamadı</div>`;
             dropdown.classList.add('show');
         }
 
-        function filterStudents(val) { renderStudentDropdown(val); }
-
         function selectStudent(id) {
-            const student = students.find(s => s.id === id);
-            if (!student) return;
-            selectedStudentId = id;
-            document.getElementById('studentSearchInput').value = student.name + ' (' + student.class + ')';
-            document.getElementById('studentDropdown').classList.remove('show');
+            selectedStudent = students.find(s => s.id === id);
+            searchInput.value = selectedStudent.name;
+            dropdown.classList.remove('show');
+
             document.getElementById('selectedStudentInfo').classList.remove('hidden');
-            document.getElementById('selectedName').textContent = student.name;
-            document.getElementById('selectedClass').textContent = student.class;
-            document.getElementById('selectedNo').textContent = student.schoolNo;
+            document.getElementById('infoAvatar').textContent = selectedStudent.name.charAt(0).toUpperCase();
+            document.getElementById('infoName').textContent = selectedStudent.name;
+            document.getElementById('infoClass').textContent = selectedStudent.class;
+            document.getElementById('infoAlan').textContent = selectedStudent.alan;
+
             document.getElementById('generateBtn').disabled = false;
-            renderPriority(student);
-            loadStudentProgram();
-            updateSavedStatus();
+            document.getElementById('clearBtn').disabled = false;
+
+            renderTopicSummary();
+            cellData = {};
+            buildProgramTable();
+            document.getElementById('programSection').classList.remove('hidden');
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('pdfBtn').disabled = true;
+            if (typeof lucide !== "undefined") lucide.createIcons();
         }
 
-        function updateSavedStatus() {
-            const status = document.getElementById('savedStatus');
-            if (selectedStudentId) {
-                const key = `program_${selectedStudentId}`;
-                if (localStorage.getItem(key)) {
-                    status.textContent = '💾 Kaydedildi';
-                    status.className = 'text-emerald-600';
-                } else {
-                    status.textContent = '💾 Kayıt yok';
-                    status.className = 'text-amber-600';
+        function dersOrtalamasi(ders) {
+            const konular = selectedStudent.topics[ders];
+            if (!konular || !konular.length) return null;
+            const toplam = konular.reduce((s, k) => s + k.basari, 0);
+            return Math.round(toplam / konular.length);
+        }
+
+        function badgeClassFor(pct) {
+            if (pct < 45) return 'badge-zayif';
+            if (pct < 70) return 'badge-orta';
+            return 'badge-iyi';
+        }
+
+        function renderTopicSummary() {
+            const dersler = ALAN_SABLONLARI[selectedStudent.alan];
+            const grid = document.getElementById('topicSummaryGrid');
+            grid.innerHTML = dersler.map(ders => {
+                const konular = selectedStudent.topics[ders];
+                if (!konular || !konular.length) {
+                    return `
+                        <div class="topic-card">
+                            <div class="header">
+                                <span class="name">${ders}</span>
+                                <span class="avg">Veri yok</span>
+                            </div>
+                        </div>`;
                 }
-            }
+                const avg = dersOrtalamasi(ders);
+                const rozetler = konular.map(k => `<span class="${badgeClassFor(k.basari)}">${k.konu}: %${k.basari}</span>`).join(' ');
+                return `
+                    <div class="topic-card">
+                        <div class="header">
+                            <span class="name">${ders}</span>
+                            <span class="avg">Ort. %${avg}</span>
+                        </div>
+                        <div class="topics">${rozetler}</div>
+                    </div>`;
+            }).join('');
+            document.getElementById('topicSummary').classList.remove('hidden');
         }
 
-        document.addEventListener('click', function(e) {
-            const container = document.querySelector('.student-select-container');
-            if (!container.contains(e.target)) document.getElementById('studentDropdown').classList.remove('show');
-        });
-
-        // ===== MÜSAİTLİK =====
-        function renderAvailability() {
-            const tbody = document.getElementById('availabilityBody');
-            tbody.innerHTML = '';
-            days.forEach(day => {
-                if (!availability[day]) availability[day] = { active: true, start: '09:00', end: '16:00' };
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td class="day-name">${day}</td>
-                    <td class="text-center"><input type="checkbox" ${availability[day].active ? 'checked' : ''} id="cb_${day}" onchange="availability['${day}'].active=this.checked; updateLockStates();" /></td>
-                    <td><input type="time" class="time-input" value="${availability[day].start}" id="start_${day}" onchange="availability['${day}'].start=this.value; updateLockStates();" /></td>
-                    <td><input type="time" class="time-input" value="${availability[day].end}" id="end_${day}" onchange="availability['${day}'].end=this.value; updateLockStates();" /></td>
-                `;
-                tbody.appendChild(tr);
+        function selectCell(key) {
+            document.querySelectorAll('#programTableBody .cell-textarea').forEach(t => {
+                t.disabled = true;
+                t.closest('td').classList.remove('selected-cell');
             });
-        }
-
-        function applyAllDays() {
-            const firstDay = days[0];
-            if (!availability[firstDay]) availability[firstDay] = { active: true, start: '09:00', end: '16:00' };
-            const start = availability[firstDay].start,
-                end = availability[firstDay].end;
-            days.forEach(day => { availability[day] = { active: true, start, end }; });
-            renderAvailability();
-            updateLockStates();
-            showToast('Tüm günler aktif yapıldı.');
-        }
-
-        function updateLockStates() {
-            const cells = document.querySelectorAll('.program-table td[data-day]');
-            cells.forEach(td => {
-                const day = td.dataset.day;
-                const slotId = td.dataset.slot;
-                const slot = timeSlots.find(s => s.id === slotId);
-                if (!slot) return;
-                const av = availability[day];
-                if (!av || !av.active || slot.start < av.start || slot.end > av.end) {
-                    td.classList.add('locked');
-                    const inp = td.querySelector('.drag-cell');
-                    if (inp) { inp.disabled = true;
-                        inp.value = ''; }
+            const textarea = document.getElementById(`cell_${key}`);
+            if (textarea) {
+                const td = textarea.closest('td');
+                if (cellData[key]?.locked) {
+                    textarea.disabled = true;
                 } else {
-                    td.classList.remove('locked');
-                    const inp = td.querySelector('.drag-cell');
-                    if (inp) inp.disabled = false;
+                    textarea.disabled = false;
+                    textarea.focus();
                 }
-            });
-        }
-
-        // ===== ÖNCELİKLİ GÖREVLER =====
-        function renderPriority(student) {
-            const container = document.getElementById('priorityContent');
-            const count = document.getElementById('priorityCount');
-            if (!student || !student.weakSubjects || !student.weakSubjects.length) {
-                container.innerHTML = '<p class="italic text-slate-400">Zayıf konu yok.</p>';
-                count.textContent = '(0)';
-                return;
+                td.classList.add('selected-cell');
             }
-            let html = '<ul class="priority-list">';
-            student.weakSubjects.forEach(sub => {
-                html += `<li><span class="badge-zayif">${sub}</span></li>`;
-            });
-            html += '</ul>';
-            container.innerHTML = html;
-            count.textContent = `(${student.weakSubjects.length})`;
         }
 
-        // ===== SAAT ARALIKLARI =====
-        function generateSlotId() { return 's' + (slotCounter++); }
-
-        function sortTimeSlots() {
-            timeSlots.sort((a, b) => a.start.localeCompare(b.start));
-        }
-
-        function renderTimeSlotList() {
-            const container = document.getElementById('timeSlotList');
-            container.innerHTML = '';
-            timeSlots.forEach(slot => {
-                const typeLabels = { lesson: 'Ders', break: 'Mola', study: 'Etüt' };
-                const typeClass = slot.type || 'lesson';
-                const div = document.createElement('div');
-                div.className = 'slot-item';
-                div.innerHTML = `
-                    <span class="slot-time">${slot.start} - ${slot.end}</span>
-                    <span class="slot-type">${typeLabels[typeClass] || 'Ders'}</span>
-                    <i data-lucide="settings" class="slot-icon w-3.5 h-3.5" onclick="openEditSlotModal('${slot.id}')"></i>
-                    <i data-lucide="trash-2" class="slot-icon delete w-3.5 h-3.5" onclick="deleteTimeSlot('${slot.id}')"></i>
-                `;
-                container.appendChild(div);
-            });
-            lucide.createIcons();
-        }
-
-        function addTimeSlot() {
-            const newSlot = { id: generateSlotId(), start: '09:00', end: '09:45', type: 'lesson' };
-            timeSlots.push(newSlot);
-            sortTimeSlots();
-            renderTimeSlotList();
-            buildProgramTable();
-            autoSave();
-            showToast('Yeni ders aralığı eklendi.');
-        }
-
-        function addBreakSlot() {
-            const newSlot = { id: generateSlotId(), start: '09:45', end: '10:00', type: 'break' };
-            timeSlots.push(newSlot);
-            sortTimeSlots();
-            renderTimeSlotList();
-            buildProgramTable();
-            autoSave();
-            showToast('Yeni mola aralığı eklendi.');
-        }
-
-        function deleteTimeSlot(id) {
-            if (timeSlots.length <= 1) { showToast('En az bir saat aralığı olmalı.'); return; }
-            if (!confirm('Bu saat aralığını sil?')) return;
-            timeSlots = timeSlots.filter(s => s.id !== id);
-            renderTimeSlotList();
-            buildProgramTable();
-            autoSave();
-            showToast('Saat aralığı silindi.');
-        }
-
-        // ===== SAAT ARALIĞI DÜZENLEME MODAL =====
-        function openEditSlotModal(id) {
-            const slot = timeSlots.find(s => s.id === id);
-            if (!slot) return;
-            document.getElementById('editSlotId').value = id;
-            document.getElementById('editSlotStart').value = slot.start;
-            document.getElementById('editSlotEnd').value = slot.end;
-            document.getElementById('editSlotType').value = slot.type || 'lesson';
-            document.getElementById('editSlotModal').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function closeEditSlotModal() {
-            document.getElementById('editSlotModal').classList.add('hidden');
-        }
-
-        document.getElementById('editSlotForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const id = document.getElementById('editSlotId').value;
-            const start = document.getElementById('editSlotStart').value;
-            const end = document.getElementById('editSlotEnd').value;
-            const type = document.getElementById('editSlotType').value;
-            if (!start || !end) { showToast('Başlangıç ve bitiş saatleri gerekli.'); return; }
-            if (start >= end) { showToast('Bitiş saati başlangıçtan büyük olmalı.'); return; }
-            const slot = timeSlots.find(s => s.id === id);
-            if (slot) {
-                slot.start = start;
-                slot.end = end;
-                slot.type = type;
-                sortTimeSlots();
-                renderTimeSlotList();
-                buildProgramTable();
-                autoSave();
-                showToast('Saat aralığı güncellendi.');
-            }
-            closeEditSlotModal();
-        });
-
-        document.getElementById('editSlotModal').addEventListener('click', function(e) {
-            if (e.target === this) closeEditSlotModal();
-        });
-
-        // ===== DERS NOTU MODAL =====
-        function openNoteModal(cellId) {
-            const note = lessonNotes[cellId] || { subject: '', topic: '', content: '' };
-            document.getElementById('noteCellId').value = cellId;
-            document.getElementById('noteSubject').value = note.subject || '';
-            document.getElementById('noteTopic').value = note.topic || '';
-            document.getElementById('noteContent').value = note.content || '';
-            document.getElementById('noteModal').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function closeNoteModal() {
-            document.getElementById('noteModal').classList.add('hidden');
-        }
-
-        document.getElementById('noteForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const cellId = document.getElementById('noteCellId').value;
-            const subject = document.getElementById('noteSubject').value.trim();
-            const topic = document.getElementById('noteTopic').value.trim();
-            const content = document.getElementById('noteContent').value.trim();
-
-            if (subject) {
-                lessonNotes[cellId] = { subject, topic, content };
-                const inp = document.getElementById(cellId);
-                if (inp) inp.value = subject;
-                buildProgramTable();
-                updateProgramCount();
-                autoSave();
-                showToast('Ders notu kaydedildi.');
-            } else {
-                showToast('Lütfen ders adı girin.');
-                return;
-            }
-            closeNoteModal();
-        });
-
-        document.getElementById('noteModal').addEventListener('click', function(e) {
-            if (e.target === this) closeNoteModal();
-        });
-
-        // ===== PROGRAM TABLOSU (DÜZENLİ) =====
         function buildProgramTable() {
-            const container = document.getElementById('programContent');
-            if (!timeSlots.length) {
-                timeSlots = [
-                    { id: generateSlotId(), start: '09:00', end: '09:45', type: 'lesson' },
-                    { id: generateSlotId(), start: '09:45', end: '10:00', type: 'break' },
-                    { id: generateSlotId(), start: '10:00', end: '10:45', type: 'lesson' },
-                    { id: generateSlotId(), start: '10:45', end: '11:00', type: 'break' },
-                    { id: generateSlotId(), start: '11:00', end: '11:45', type: 'lesson' },
-                    { id: generateSlotId(), start: '12:30', end: '13:15', type: 'lesson' },
-                    { id: generateSlotId(), start: '13:15', end: '13:30', type: 'break' },
-                    { id: generateSlotId(), start: '13:30', end: '14:15', type: 'lesson' },
-                    { id: generateSlotId(), start: '14:15', end: '14:30', type: 'break' },
-                    { id: generateSlotId(), start: '14:30', end: '15:15', type: 'lesson' },
-                ];
-                sortTimeSlots();
-                renderTimeSlotList();
-            }
+            const dersler = ALAN_SABLONLARI[selectedStudent.alan];
+            const thead = document.getElementById('programTableHead');
+            thead.innerHTML = '<th class="day-col">GÜN</th>' + dersler.map(d => `<th>${d}</th>`).join('');
 
-            let html = `<table class="program-table"><thead><tr><th style="width:85px;">Saat</th>`;
-            days.forEach(d => { html += `<th class="day-col">${d}</th>`; });
-            html += `</tr></thead><tbody>`;
+            const tbody = document.getElementById('programTableBody');
+            tbody.innerHTML = DAYS.map(day => {
+                const cells = dersler.map(ders => {
+                    const key = `${day}_${ders}`;
+                    return `
+                        <td data-key="${key}" draggable="true"
+                            onclick="selectCell('${key}')"
+                            ondragstart="dragStart(event)" ondragover="dragOver(event)" ondrop="drop(event)" ondragleave="dragLeave(event)">
+                            <button class="lock-btn" onclick="event.stopPropagation(); toggleLock('${key}')" id="lock_${key}" title="Kilitle — otomatik oluşturmada korunur">
+                                <i data-lucide="lock" class="w-2 h-2"></i>
+                            </button>
+                            <textarea id="cell_${key}" class="cell-textarea" onchange="onCellEdit('${key}', this.value)" placeholder="—" disabled></textarea>
+                            <button class="filldown-btn" onclick="event.stopPropagation(); fillDown('${key}')" title="Bu değeri alttaki günlere kopyala">
+                                <i data-lucide="arrow-down-to-line" class="w-2 h-2"></i>
+                            </button>
+                        </td>`;
+                }).join('');
+                return `<tr><td class="day-col">${day}</td>${cells}</tr>`;
+            }).join('');
 
-            timeSlots.forEach((slot, rowIndex) => {
-                const isBreak = slot.type === 'break';
-                const isStudy = slot.type === 'study';
-                const rowClass = isBreak ? 'break-slot' : (isStudy ? 'study-slot' : '');
-                html += `<tr>`;
-                html +=
-                    `<td class="time-col" data-slot="${slot.id}"><input type="text" value="${slot.start} - ${slot.end}" readonly /></td>`;
+            if (typeof lucide !== "undefined") lucide.createIcons();
 
-                days.forEach((day, colIndex) => {
-                    const cellId = `cell_${day}_${slot.id}`;
-                    const locked = !availability[day] || !availability[day].active ||
-                        slot.start < availability[day].start || slot.end > availability[day].end;
-                    const note = lessonNotes[cellId] || {};
-                    const isBreakSlot = slot.type === 'break';
-                    const isStudySlot = slot.type === 'study';
-
-                    let additionalClass = '';
-                    if (isBreakSlot) additionalClass = 'break-slot';
-                    else if (isStudySlot) additionalClass = 'study-slot';
-
-                    html +=
-                        `<td data-day="${day}" data-slot="${slot.id}" data-row="${rowIndex}" data-col="${colIndex}" class="${locked ? 'locked ' : ''}${additionalClass}" draggable="${!locked}">`;
-
-                    let placeholder = '-';
-                    if (isBreakSlot) placeholder = '☕ Mola';
-                    else if (isStudySlot) placeholder = '📖 Etüt';
-
-                    const isDisabled = locked || isBreakSlot || isStudySlot;
-                    html +=
-                        `<input type="text" id="${cellId}" placeholder="${placeholder}" value="${isBreakSlot || isStudySlot ? '' : (lessonNotes[cellId]?.subject || '')}" class="drag-cell" ${isDisabled ? 'disabled' : ''} />`;
-
-                    if (note.content && !isBreakSlot && !isStudySlot) {
-                        html += `<span class="note-indicator" title="Not var: ${note.topic || ''}"></span>`;
+            Object.keys(cellData).forEach(k => {
+                if (cellData[k].locked) {
+                    const td = document.querySelector(`td[data-key="${k}"]`);
+                    const btn = document.getElementById(`lock_${k}`);
+                    const textarea = document.getElementById(`cell_${k}`);
+                    if (td && btn && textarea) {
+                        td.classList.add('locked');
+                        btn.classList.add('active');
+                        textarea.disabled = true;
                     }
-
-                    if (!isBreakSlot && !isStudySlot && !locked) {
-                        html +=
-                            `<span class="settings-btn" onclick="event.stopPropagation();openNoteModal('${cellId}')">⚙</span>`;
-                    }
-
-                    html += `</td>`;
-                });
-                html += `</tr>`;
-            });
-            html += `</tbody></table>`;
-            container.innerHTML = html;
-
-            attachDragEvents();
-            document.querySelectorAll('.drag-cell:not([disabled])').forEach(inp => {
-                inp.addEventListener('input', function() {
-                    const cellId = this.id;
-                    if (this.value.trim()) {
-                        if (!lessonNotes[cellId]) lessonNotes[cellId] = {};
-                        lessonNotes[cellId].subject = this.value.trim();
-                    }
-                    autoSave();
-                    checkDersDagilimi();
-                });
-                inp.addEventListener('keydown', function(e) {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                        this.blur();
-                    }
-                });
-            });
-
-            updateProgramCount();
-            document.getElementById('pdfDownloadBtn').disabled = false;
-        }
-
-        // ===== SÜRÜKLE-BIRAK =====
-        let dragData = { sourceRow: null, sourceCol: null, value: null };
-
-        function attachDragEvents() {
-            const tds = document.querySelectorAll('.program-table td[data-day]');
-
-            tds.forEach(td => {
-                td.addEventListener('dragstart', function(e) {
-                    if (this.classList.contains('locked')) {
-                        e.preventDefault();
-                        return;
-                    }
-                    const slot = timeSlots.find(s => s.id === this.dataset.slot);
-                    if (slot && (slot.type === 'break' || slot.type === 'study')) {
-                        e.preventDefault();
-                        return;
-                    }
-                    const inp = this.querySelector('.drag-cell');
-                    if (!inp) return;
-                    const val = inp.value.trim();
-                    if (!val) { e.preventDefault(); return; }
-
-                    dragData.sourceRow = this.dataset.row;
-                    dragData.sourceCol = this.dataset.col;
-                    dragData.value = val;
-                    this.style.opacity = '0.5';
-                    e.dataTransfer.effectAllowed = 'move';
-                    e.dataTransfer.setData('text/plain', val);
-                });
-
-                td.addEventListener('dragend', function() {
-                    this.style.opacity = '1';
-                    document.querySelectorAll('.program-table td').forEach(t => t.classList.remove('drag-over'));
-                });
-
-                td.addEventListener('dragover', function(e) {
-                    if (this.classList.contains('locked')) return;
-                    const slot = timeSlots.find(s => s.id === this.dataset.slot);
-                    if (slot && (slot.type === 'break' || slot.type === 'study')) return;
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = 'move';
-                    document.querySelectorAll('.program-table td').forEach(t => t.classList.remove('drag-over'));
-                    this.classList.add('drag-over');
-                });
-
-                td.addEventListener('dragleave', function() {
-                    this.classList.remove('drag-over');
-                });
-
-                td.addEventListener('drop', function(e) {
-                    if (this.classList.contains('locked')) return;
-                    const slot = timeSlots.find(s => s.id === this.dataset.slot);
-                    if (slot && (slot.type === 'break' || slot.type === 'study')) {
-                        e.preventDefault();
-                        return;
-                    }
-                    e.preventDefault();
-                    this.classList.remove('drag-over');
-
-                    const targetInput = this.querySelector('.drag-cell');
-                    if (!targetInput) return;
-
-                    const sourceVal = dragData.value;
-                    if (!sourceVal) return;
-
-                    let sourceInput = null;
-                    if (dragData.sourceRow !== null && dragData.sourceCol !== null) {
-                        const sourceTd = document.querySelector(
-                            `#programTable td[data-row="${dragData.sourceRow}"][data-col="${dragData.sourceCol}"]`);
-                        if (sourceTd) sourceInput = sourceTd.querySelector('.drag-cell');
-                    }
-                    if (!sourceInput || sourceInput === targetInput) return;
-
-                    const targetVal = targetInput.value;
-                    sourceInput.value = targetVal;
-                    targetInput.value = sourceVal;
-
-                    const sourceId = sourceInput.id;
-                    const targetId = targetInput.id;
-                    if (lessonNotes[sourceId]) {
-                        lessonNotes[targetId] = { ...lessonNotes[sourceId] };
-                        if (targetVal) {
-                            lessonNotes[sourceId] = { ...lessonNotes[sourceId], subject: targetVal };
-                        } else {
-                            delete lessonNotes[sourceId];
-                        }
-                    }
-
-                    dragData = { sourceRow: null, sourceCol: null, value: null };
-                    updateProgramCount();
-                    autoSave();
-                    checkDersDagilimi();
-                    pushHistory();
-                    buildProgramTable();
-                });
-            });
-        }
-
-        // ===== GERİ AL =====
-        function pushHistory() {
-            const data = [];
-            document.querySelectorAll('.drag-cell').forEach(inp => {
-                data.push({ id: inp.id, value: inp.value });
-            });
-            data.push({ id: '_notes', value: JSON.stringify(lessonNotes) });
-            undoStack.push(data);
-        }
-
-        function undoAction() {
-            if (undoStack.length < 2) { showToast('Geri alınacak işlem yok.'); return; }
-            undoStack.pop();
-            const prev = undoStack[undoStack.length - 1];
-            prev.forEach(item => {
-                if (item.id === '_notes') {
-                    lessonNotes = JSON.parse(item.value);
-                } else {
-                    const inp = document.getElementById(item.id);
-                    if (inp) inp.value = item.value;
+                }
+                const textarea = document.getElementById(`cell_${k}`);
+                if (textarea && cellData[k].text !== undefined) {
+                    textarea.value = cellData[k].text;
                 }
             });
-            updateProgramCount();
-            buildProgramTable();
-            autoSave();
-            showToast('Geri alındı.');
         }
 
-        // ===== OTOMATİK KAYDET =====
-        let saveTimeout = null;
-
-        function autoSave() {
-            if (saveTimeout) clearTimeout(saveTimeout);
-            saveTimeout = setTimeout(() => {
-                pushHistory();
-                saveStudentProgram();
-                showToast('Değişiklikler kaydedildi.');
-            }, 500);
+        function onCellEdit(key, value) {
+            if (!cellData[key]) cellData[key] = { text: '', locked: false };
+            cellData[key].text = value;
         }
 
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            toast.textContent = msg;
-            toast.classList.add('show');
-            clearTimeout(toast._hide);
-            toast._hide = setTimeout(() => toast.classList.remove('show'), 2000);
-        }
-
-        // ===== ÖĞRENCİ BAZLI KAYDETME =====
-        function saveStudentProgram() {
-            if (!selectedStudentId) return;
-            const programData = {
-                timeSlots: timeSlots,
-                lessonNotes: lessonNotes,
-                availability: availability
-            };
-            const key = `program_${selectedStudentId}`;
-            localStorage.setItem(key, JSON.stringify(programData));
-            updateSavedStatus();
-        }
-
-        function loadStudentProgram() {
-            if (!selectedStudentId) return;
-            const key = `program_${selectedStudentId}`;
-            const saved = localStorage.getItem(key);
-            if (saved) {
-                try {
-                    const data = JSON.parse(saved);
-                    if (data.timeSlots && data.timeSlots.length) {
-                        timeSlots = data.timeSlots;
-                        sortTimeSlots();
-                        renderTimeSlotList();
-                    }
-                    if (data.lessonNotes) {
-                        lessonNotes = data.lessonNotes;
-                    }
-                    if (data.availability) {
-                        availability = data.availability;
-                        renderAvailability();
-                    }
-                    buildProgramTable();
-                    updateSavedStatus();
-                    showToast('Program yüklendi.');
-                } catch (e) {
-                    showToast('Kayıt yüklenirken hata oluştu.');
-                }
+        function toggleLock(key) {
+            if (!cellData[key]) cellData[key] = { text: document.getElementById(`cell_${key}`).value, locked: false };
+            cellData[key].locked = !cellData[key].locked;
+            const td = document.querySelector(`td[data-key="${key}"]`);
+            const btn = document.getElementById(`lock_${key}`);
+            const textarea = document.getElementById(`cell_${key}`);
+            if (cellData[key].locked) {
+                td.classList.add('locked'); btn.classList.add('active'); textarea.disabled = true;
+                td.classList.remove('selected-cell');
+                showToast('Hücre kilitlendi — bir sonraki oluşturmada korunacak.');
             } else {
-                // Varsayılan program
-                if (timeSlots.length === 0) {
-                    timeSlots = [
-                        { id: generateSlotId(), start: '09:00', end: '09:45', type: 'lesson' },
-                        { id: generateSlotId(), start: '09:45', end: '10:00', type: 'break' },
-                        { id: generateSlotId(), start: '10:00', end: '10:45', type: 'lesson' },
-                        { id: generateSlotId(), start: '10:45', end: '11:00', type: 'break' },
-                        { id: generateSlotId(), start: '11:00', end: '11:45', type: 'lesson' },
-                        { id: generateSlotId(), start: '12:30', end: '13:15', type: 'lesson' },
-                        { id: generateSlotId(), start: '13:15', end: '13:30', type: 'break' },
-                        { id: generateSlotId(), start: '13:30', end: '14:15', type: 'lesson' },
-                        { id: generateSlotId(), start: '14:15', end: '14:30', type: 'break' },
-                        { id: generateSlotId(), start: '14:30', end: '15:15', type: 'lesson' },
-                    ];
-                    sortTimeSlots();
-                    renderTimeSlotList();
-                    buildProgramTable();
+                td.classList.remove('locked'); btn.classList.remove('active');
+                if (!td.classList.contains('selected-cell')) {
+                    textarea.disabled = true;
+                } else {
+                    textarea.disabled = false;
+                    textarea.focus();
                 }
-                updateSavedStatus();
             }
         }
 
-        // ===== PROGRAM SAYISI =====
-        function updateProgramCount() {
-            const inputs = document.querySelectorAll('.drag-cell:not([disabled])');
-            let count = 0;
-            inputs.forEach(inp => { if (inp.value.trim() !== '') count++; });
-            document.getElementById('programCount').textContent = `(${count} ders)`;
-            if (count > 0) document.getElementById('pdfDownloadBtn').disabled = false;
-            else document.getElementById('pdfDownloadBtn').disabled = true;
+        let dragSrcKey = null;
+        function dragStart(e) {
+            const key = e.currentTarget.dataset.key;
+            if (cellData[key]?.locked) { e.preventDefault(); return; }
+            dragSrcKey = key;
+            const td = e.currentTarget;
+            td.classList.remove('selected-cell');
+            const textarea = td.querySelector('.cell-textarea');
+            if (textarea) textarea.disabled = true;
         }
+        function dragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+        function dragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+        function drop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+            const targetKey = e.currentTarget.dataset.key;
+            if (!dragSrcKey || dragSrcKey === targetKey) return;
+            if (cellData[targetKey]?.locked) { showToast('Hedef hücre kilitli.'); return; }
 
-        // ===== VERİMLİ DERS DAĞILIMI =====
-        function checkDersDagilimi() {
-            const warning = document.getElementById('warningArea');
-            warning.classList.add('hidden');
-            const agirDersler = ['Matematik', 'Fizik', 'Kimya'];
-            let uyari = '';
-            days.forEach(day => {
-                let sayisalSay = 0;
-                const cells = document.querySelectorAll(`#programTable td[data-day="${day}"] .drag-cell`);
-                let dersler = [];
-                cells.forEach(inp => {
-                    const val = inp.value.trim();
-                    if (val) {
-                        dersler.push(val);
-                        if (agirDersler.some(d => val.includes(d))) sayisalSay++;
-                    }
-                });
-                if (sayisalSay >= 4) {
-                    uyari +=
-                        `<div class="text-red-600 font-medium">⚠ ${day} günü üst üste 4 ağır sayısal ders var! (${dersler.join(', ')})</div>`;
-                }
+            const srcEl = document.getElementById(`cell_${dragSrcKey}`);
+            const tgtEl = document.getElementById(`cell_${targetKey}`);
+            const tmp = srcEl.value;
+            srcEl.value = tgtEl.value;
+            tgtEl.value = tmp;
+            onCellEdit(dragSrcKey, srcEl.value);
+            onCellEdit(targetKey, tgtEl.value);
+            document.querySelectorAll('#programTableBody .selected-cell').forEach(td => {
+                td.classList.remove('selected-cell');
+                const ta = td.querySelector('.cell-textarea');
+                if (ta) ta.disabled = true;
             });
-            if (uyari) {
-                warning.innerHTML = uyari;
-                warning.classList.remove('hidden');
-            }
+            dragSrcKey = null;
         }
 
-        // ===== PROGRAM OLUŞTUR =====
+        function enZayifKonu(ders) {
+            const konular = selectedStudent.topics[ders];
+            if (!konular || !konular.length) return null;
+            return konular.reduce((min, k) => k.basari < min.basari ? k : min, konular[0]);
+        }
+
+        function yogunlukGorevi(ders, pct) {
+            const zayif = enZayifKonu(ders);
+            const konuEtiketi = zayif ? `${zayif.konu}: ` : '';
+            if (pct === null || pct === undefined) return "2 Test + 1 Video";
+            if (pct < 45) return `${konuEtiketi}3 Test + 40 Soru + 2 Video`;
+            if (pct < 70) return `${konuEtiketi}2 Test + 1 Video`;
+            return "1 Test (tekrar)";
+        }
+
+        function yogunlukAgirligi(pct) {
+            if (pct === null || pct === undefined) return 2;
+            if (pct < 45) return 3;
+            if (pct < 70) return 2;
+            return 1;
+        }
+
         function generateProgram() {
-            const student = students.find(s => s.id === selectedStudentId);
-            if (!student) { showToast('Öğrenci seçin.'); return; }
-            const availableDays = days.filter(day => availability[day] && availability[day].active);
-            if (!availableDays.length) { showToast('Hiç müsait gün yok.'); return; }
-            const weaks = student.weakSubjects || [];
-            if (!weaks.length) { showToast('Zayıf konu yok, program oluşturulamaz.'); return; }
+            const dersler = ALAN_SABLONLARI[selectedStudent.alan];
+            let dayPointer = 0;
+            dersler.forEach(ders => {
+                const pct = dersOrtalamasi(ders);
+                const gorev = yogunlukGorevi(ders, pct);
+                const kacGun = yogunlukAgirligi(pct);
 
-            const lessonSlots = timeSlots.filter(s => s.type === 'lesson');
-            if (!lessonSlots.length) { showToast('Ders aralığı bulunamadı.'); return; }
-
-            document.querySelectorAll('.drag-cell').forEach(inp => {
-                if (!inp.disabled) {
-                    const td = inp.closest('td');
-                    const slot = timeSlots.find(s => s.id === td?.dataset.slot);
-                    if (slot && slot.type === 'lesson') {
-                        inp.value = '';
-                        const cellId = inp.id;
-                        if (lessonNotes[cellId]) {
-                            lessonNotes[cellId].subject = '';
-                        }
+                for (let i = 0; i < kacGun; i++) {
+                    let attempts = 0;
+                    while (attempts < DAYS.length) {
+                        const day = DAYS[dayPointer % DAYS.length];
+                        dayPointer++;
+                        attempts++;
+                        const key = `${day}_${ders}`;
+                        if (cellData[key]?.locked) continue;
+                        const textarea = document.getElementById(`cell_${key}`);
+                        if (!textarea) continue;
+                        textarea.value = gorev;
+                        onCellEdit(key, gorev);
+                        break;
                     }
                 }
             });
 
-            let dayIndex = 0,
-                slotIndex = 0;
-            weaks.forEach(subject => {
-                const day = availableDays[dayIndex % availableDays.length];
-                const availableSlots = lessonSlots.filter(slot => {
-                    const av = availability[day];
-                    return av && av.active && slot.start >= av.start && slot.end <= av.end;
-                });
-                if (!availableSlots.length) {
-                    dayIndex++;
-                    return;
-                }
-                const slot = availableSlots[slotIndex % availableSlots.length];
-                const cellId = `cell_${day}_${slot.id}`;
-                const cell = document.getElementById(cellId);
-                if (cell) {
-                    cell.value = subject;
-                    if (!lessonNotes[cellId]) lessonNotes[cellId] = {};
-                    lessonNotes[cellId].subject = subject;
-                }
-                slotIndex++;
-                if (slotIndex % availableSlots.length === 0) dayIndex++;
-                if (dayIndex >= availableDays.length) dayIndex = 0;
-            });
-
-            updateProgramCount();
-            document.getElementById('pdfDownloadBtn').disabled = false;
-            pushHistory();
-            autoSave();
-            checkDersDagilimi();
-            buildProgramTable();
-            showToast('Program oluşturuldu.');
+            document.getElementById('reminderText').textContent = SABIT_HATIRLATICI[selectedStudent.alan];
+            document.getElementById('pdfBtn').disabled = false;
+            showToast('Program oluşturuldu ✓ (zayıf derslere daha fazla görev verildi)');
         }
 
         function clearProgram() {
-            document.querySelectorAll('.drag-cell').forEach(inp => {
-                if (!inp.disabled) {
-                    inp.value = '';
-                    const cellId = inp.id;
-                    if (lessonNotes[cellId]) {
-                        lessonNotes[cellId].subject = '';
-                    }
-                }
+            document.querySelectorAll('#programTableBody textarea').forEach(t => {
+                const key = t.id.replace('cell_', '');
+                if (!cellData[key]?.locked) { t.value = ''; onCellEdit(key, ''); }
             });
-            updateProgramCount();
-            document.getElementById('pdfDownloadBtn').disabled = true;
-            document.getElementById('warningArea').classList.add('hidden');
-            pushHistory();
-            autoSave();
-            showToast('Program temizlendi.');
+            document.getElementById('pdfBtn').disabled = true;
+            showToast('Program temizlendi (kilitli hücreler korundu).');
         }
 
-        // ===== PDF RAPORU =====
         function downloadPDF() {
-            const student = students.find(s => s.id === selectedStudentId);
-            if (!student) { showToast('Öğrenci seçin.'); return; }
-
-            let content = `═══════════════════════════════════════════════════\n`;
-            content += `  ${student.name} (${student.class}) - Haftalık Ders Programı\n`;
-            content += `  Öğrenci No: ${student.schoolNo}\n`;
-            content += `  Oluşturma Tarihi: ${new Date().toLocaleDateString('tr-TR')}\n`;
-            content += `═══════════════════════════════════════════════════\n\n`;
-
-            let header = '  Saat          ';
-            days.forEach(d => header += d.padEnd(18, ' '));
-            content += header + '\n';
-            content += '  ' + '─'.repeat(header.length - 2) + '\n';
-
-            const subjectStats = {};
-            timeSlots.forEach(slot => {
-                const isBreak = slot.type === 'break';
-                const isStudy = slot.type === 'study';
-                let row = `  ${slot.start}-${slot.end}`.padEnd(14, ' ');
-                days.forEach(day => {
-                    const cellId = `cell_${day}_${slot.id}`;
-                    const inp = document.getElementById(cellId);
-                    let val = inp?.value?.trim() || '-';
-                    if (isBreak) val = '☕ MOLA';
-                    else if (isStudy) val = '📖 ETÜT';
-                    if (!isBreak && !isStudy && val !== '-') {
-                        const mainSubject = val.split(' ')[0] || val;
-                        subjectStats[mainSubject] = (subjectStats[mainSubject] || 0) + 1;
-                    }
-                    row += val.padEnd(18, ' ');
-                });
-                content += row + '\n';
-            });
-
-            content += '\n' + '═'.repeat(60) + '\n\n';
-            content += '📊 HAFTALIK DERS ÖZETİ\n';
-            content += '─'.repeat(40) + '\n';
-            let totalLessons = 0;
-            for (const [subject, count] of Object.entries(subjectStats)) {
-                content += `  ${subject}: ${count} saat\n`;
-                totalLessons += count;
-            }
-            content += '─'.repeat(40) + '\n';
-            content += `  Toplam Ders: ${totalLessons} saat\n`;
-            content += `  Toplam Aralık: ${timeSlots.length}\n`;
-            const breakCount = timeSlots.filter(s => s.type === 'break').length;
-            content += `  Mola: ${breakCount} adet\n`;
-
-            if (student.weakSubjects && student.weakSubjects.length) {
-                content += '\n📌 ZAYIF KONULAR\n';
-                content += '─'.repeat(40) + '\n';
-                student.weakSubjects.forEach(sub => { content += `  • ${sub}\n`; });
-            }
-
-            const hasNotes = Object.values(lessonNotes).some(n => n.content);
-            if (hasNotes) {
-                content += '\n📝 DERS NOTLARI\n';
-                content += '─'.repeat(40) + '\n';
-                for (const [cellId, note] of Object.entries(lessonNotes)) {
-                    if (note.content) {
-                        const day = cellId.split('_')[1];
-                        const slotId = cellId.split('_')[2];
-                        const slot = timeSlots.find(s => s.id === slotId);
-                        content += `  ${day} ${slot?.start || ''}: ${note.subject || ''}\n`;
-                        if (note.topic) content += `    Konu: ${note.topic}\n`;
-                        content += `    Not: ${note.content}\n\n`;
-                    }
+            try {
+                if (typeof window.jspdf === 'undefined') {
+                    showToast('PDF kütüphanesi yüklenemedi. İnternet bağlantınızı kontrol edin.');
+                    return;
                 }
+                const { jsPDF } = window.jspdf;
+                if (typeof jsPDF === 'undefined') {
+                    showToast('PDF oluşturma aracı bulunamadı.');
+                    return;
+                }
+
+                const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+                const dersler = ALAN_SABLONLARI[selectedStudent.alan];
+
+                doc.setFontSize(13);
+                doc.text(`DERS ÇALIŞMA PROGRAMI — ${selectedStudent.alan.toUpperCase()}`, 14, 12);
+                doc.setFontSize(9);
+                const weekDate = document.getElementById('weekInput').value || '-';
+                doc.text(`${selectedStudent.name}  ·  ${selectedStudent.class}  ·  Hafta: ${weekDate}`, 14, 18);
+
+                const body = DAYS.map(day => {
+                    return [day, ...dersler.map(ders => {
+                        const el = document.getElementById(`cell_${day}_${ders}`);
+                        return el ? (el.value || '-') : '-';
+                    })];
+                });
+
+                if (typeof doc.autoTable !== 'function') {
+                    showToast('PDF eklentisi yüklenemedi. Sayfayı yenileyip tekrar deneyin.');
+                    return;
+                }
+
+                doc.autoTable({
+                    head: [['GÜN', ...dersler]],
+                    body: body,
+                    startY: 22,
+                    styles: { fontSize: 6.5, cellPadding: 1.5, lineColor: [226,232,240], lineWidth: 0.1 },
+                    headStyles: { fillColor: [15,23,42], textColor: 255, fontStyle: 'bold' },
+                    columnStyles: { 0: { fontStyle: 'bold', fillColor: [248,250,252] } }
+                });
+
+                const finalY = doc.lastAutoTable.finalY + 6;
+                doc.setFillColor(255, 251, 235);
+                doc.rect(14, finalY, 269, 8, 'F');
+                doc.setFontSize(8);
+                doc.setTextColor(120, 53, 15);
+                doc.text(SABIT_HATIRLATICI[selectedStudent.alan], 17, finalY + 5.5);
+
+                doc.save(`${selectedStudent.name.replace(/\s+/g,'_')}_calisma_programi.pdf`);
+                showToast('PDF indirildi ✓');
+            } catch (error) {
+                console.error('PDF hatası:', error);
+                showToast('PDF oluşturulurken bir hata oluştu. Sayfayı yenileyip tekrar deneyin.');
             }
-
-            content += '\n' + '═'.repeat(60) + '\n';
-            content += '  Dershane Öğrenci Takip Sistemi v2.2\n';
-            content += '═'.repeat(60);
-
-            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(blob);
-            link.download = `${student.name}_program_raporu.txt`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(link.href);
-            showToast('Program raporu indirildi.');
         }
 
-        // ===== BAŞLAT =====
-        days.forEach(day => { availability[day] = { active: true, start: '09:00', end: '16:00' }; });
-        renderAvailability();
+        function fillDown(key) {
+            const [gun, ...rest] = key.split('_');
+            const ders = rest.join('_');
+            const sourceValue = document.getElementById(`cell_${key}`).value.trim();
 
-        timeSlots = [
-            { id: generateSlotId(), start: '09:00', end: '09:45', type: 'lesson' },
-            { id: generateSlotId(), start: '09:45', end: '10:00', type: 'break' },
-            { id: generateSlotId(), start: '10:00', end: '10:45', type: 'lesson' },
-            { id: generateSlotId(), start: '10:45', end: '11:00', type: 'break' },
-            { id: generateSlotId(), start: '11:00', end: '11:45', type: 'lesson' },
-            { id: generateSlotId(), start: '12:30', end: '13:15', type: 'lesson' },
-            { id: generateSlotId(), start: '13:15', end: '13:30', type: 'break' },
-            { id: generateSlotId(), start: '13:30', end: '14:15', type: 'lesson' },
-            { id: generateSlotId(), start: '14:15', end: '14:30', type: 'break' },
-            { id: generateSlotId(), start: '14:30', end: '15:15', type: 'lesson' },
-        ];
-        sortTimeSlots();
-        renderTimeSlotList();
-        buildProgramTable();
+            if (!sourceValue) { showToast('Önce bu hücreye bir değer girin.'); return; }
 
-        document.getElementById('studentSearchInput').addEventListener('focus', function() { renderStudentDropdown(this
-                .value); });
-        document.getElementById('studentSearchInput').addEventListener('click', function() { renderStudentDropdown(this
-                .value); });
-        document.getElementById('generateBtn').disabled = true;
+            const gunIndex = DAYS.indexOf(gun);
+            if (gunIndex === DAYS.length - 1) { showToast('Bu zaten haftanın son günü.'); return; }
 
-        document.addEventListener('keydown', function(e) {
-            if (e.ctrlKey && e.key === 'z') {
-                e.preventDefault();
-                undoAction();
+            let dolduruldu = 0, atlandi = 0;
+            for (let i = gunIndex + 1; i < DAYS.length; i++) {
+                const targetKey = `${DAYS[i]}_${ders}`;
+                if (cellData[targetKey]?.locked) { atlandi++; continue; }
+                const targetEl = document.getElementById(`cell_${targetKey}`);
+                if (!targetEl) continue;
+                targetEl.value = sourceValue;
+                onCellEdit(targetKey, sourceValue);
+                dolduruldu++;
+                const td = targetEl.closest('td');
+                td.classList.remove('filldown-flash');
+                void td.offsetWidth;
+                td.classList.add('filldown-flash');
+            }
+
+            if (dolduruldu === 0) {
+                showToast('Alttaki tüm günler kilitli, kopyalanacak hücre yok.');
+            } else {
+                showToast(`"${ders}" için ${dolduruldu} güne kopyalandı${atlandi ? ` (${atlandi} kilitli hücre atlandı)` : ''}.`);
+            }
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+        }
+
+        (function initWeek() {
+            const today = new Date();
+            const day = today.getDay();
+            const diffToMonday = (day === 0 ? -6 : 1) - day;
+            const monday = new Date(today);
+            monday.setDate(today.getDate() + diffToMonday);
+            document.getElementById('weekInput').value = monday.toISOString().split('T')[0];
+        })();
+
+        document.addEventListener('click', function(e) {
+            const targetTd = e.target.closest('td[data-key]');
+            if (!targetTd) {
+                document.querySelectorAll('#programTableBody .selected-cell').forEach(td => {
+                    td.classList.remove('selected-cell');
+                    const ta = td.querySelector('.cell-textarea');
+                    if (ta) ta.disabled = true;
+                });
             }
         });
 
-        setInterval(() => { autoSave(); }, 30000);
-        lucide.createIcons();
+        selectStudent(1);
     </script>
 </body>
 </html>

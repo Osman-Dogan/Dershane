@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
+    <title>Dershane — Öğretmen Paneli</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { brand: { DEFAULT: '#0f172a' } },
+                    borderRadius: { DEFAULT: '0px', 'none': '0px' }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * { box-shadow: none !important; border-radius: 0px !important; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f8fafc;
+        }
+
+        /* Mobil Sidebar */
+        #mobileSidebar {
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 280px;
+            z-index: 50;
+            background: white;
+            border-right: 1px solid #e2e8f0;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+        #mobileSidebar.open { transform: translateX(0); }
+
+        #sidebarOverlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15,23,42,0.3);
+            z-index: 40;
+        }
+        #sidebarOverlay.open { display: block; }
+
+        @media (min-width: 768px) {
+            #mobileSidebar { display: none; }
+            #sidebarOverlay { display: none !important; }
+        }
+
+        .teacher-row { transition: background 0.15s; cursor: pointer; }
+        .teacher-row:hover { background: #f8fafc; }
+
+        .badge-status {
+            display: inline-block;
+            font-size: 0.55rem;
+            font-weight: 600;
+            padding: 0.1rem 0.5rem;
+            border: 1px solid;
+            text-transform: uppercase;
+        }
+        .badge-status.done { background: #f0fdf4; color: #16a34a; border-color: #bbf7d0; }
+        .badge-status.pending { background: #fffbeb; color: #d97706; border-color: #fde68a; }
+        .badge-status.late { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+        .badge-status.planlandi { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
+        .badge-status.yapildi { background: #f0fdf4; color: #16a34a; border-color: #bbf7d0; }
+        .badge-status.iptal { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+        .badge-status.ertelendi { background: #fffbeb; color: #d97706; border-color: #fde68a; }
+
+        .hover-row:hover { background: #f8fafc; }
+        .back-link:hover { background: #f1f5f9; }
+
+        .schedule-table th {
+            background: #f8fafc;
+            font-weight: 600;
+            font-family: monospace;
+            text-transform: uppercase;
+            font-size: 0.6rem;
+            color: #64748b;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 0.4rem;
+            text-align: center;
+        }
+        .schedule-table td {
+            padding: 0.4rem;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.7rem;
+            color: #334155;
+            text-align: center;
+            vertical-align: middle;
+        }
+        .schedule-table tr:hover td { background: #f8fafc; }
+        .schedule-table .empty-cell { color: #cbd5e1; font-size: 0.6rem; }
+
+        .filter-select {
+            background: white;
+            border: 1px solid #e2e8f0;
+            padding: 0.2rem 0.5rem;
+            font-size: 0.7rem;
+        }
+        .filter-select:focus { outline: none; border-color: #0f172a; }
+
+        .list-table th {
+            background: #f8fafc;
+            font-weight: 600;
+            font-family: monospace;
+            text-transform: uppercase;
+            font-size: 0.6rem;
+            color: #64748b;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 0.5rem;
+            text-align: left;
+        }
+        .list-table td {
+            padding: 0.5rem;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.75rem;
+            color: #334155;
+            vertical-align: middle;
+        }
+        .list-table tr:hover { background: #f8fafc; }
+        .list-table .clickable { cursor: pointer; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15,23,42,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 1rem;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-content {
+            background: white;
+            border: 2px solid #0f172a;
+            width: 100%;
+            max-width: 500px;
+            padding: 1.5rem;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-content .modal-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #0f172a;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 0.5rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .modal-content .modal-close {
+            margin-left: auto;
+            cursor: pointer;
+            color: #94a3b8;
+            padding: 0.2rem;
+        }
+        .modal-content .modal-close:hover { color: #0f172a; }
+
+        .form-input {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #e2e8f0;
+            background-color: white;
+            font-size: 0.75rem;
+            transition: border-color 0.15s;
+        }
+        .form-input:focus { outline: none; border-color: #0f172a; }
+        .form-label {
+            display: block;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #475569;
+            margin-bottom: 0.25rem;
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+        }
+
+        /* Mobil buton büyütme */
+        @media (max-width: 767px) {
+            .touch-target {
+                min-height: 44px;
+                min-width: 44px;
+                padding: 0.6rem 0.8rem;
+                font-size: 0.8rem;
+            }
+            .modal-content {
+                max-width: 100%;
+                margin: 0.5rem;
+                padding: 1rem;
+            }
+        }
+
+        /* Tablo yatay kaydırma */
+        .table-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Özet kartları */
+        .stat-card { transition: border-color 0.2s; }
+        .stat-card:hover { border-color: #94a3b8; }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row h-screen overflow-hidden bg-slate-50 text-slate-900">
+
+    <!-- ===== Mobil Sidebar (Hamburger) ===== -->
+    <div id="sidebarOverlay" onclick="toggleSidebar()"></div>
+    <div id="mobileSidebar">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+            <div>
+                <span class="font-black text-slate-900 tracking-wider">Dershane</span>
+                <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+            </div>
+            <button onclick="toggleSidebar()" class="text-slate-400 hover:text-slate-900 p-1 touch-target" aria-label="Kapat">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <nav class="space-y-0.5 text-xs font-medium">
+            <a href="Ana Ekran.html" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Genel Bakış</span>
+            </a>
+            <a href="Denemeler.html" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                <i data-lucide="graduation-cap" class="w-4 h-4"></i><span>Denemeler</span>
+            </a>
+            <a href="Ödevler Bölümü.html" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                <i data-lucide="check-square" class="w-4 h-4"></i><span>Ödev Yönetimi</span>
+            </a>
+            <a href="#" class="flex items-center gap-2.5 px-3 py-2 bg-slate-900 text-white font-bold">
+                <i data-lucide="users" class="w-4 h-4"></i><span>Öğretmenler</span>
+            </a>
+            <a href="Sınıflar.html" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                <i data-lucide="users" class="w-4 h-4"></i><span>Sınıflar</span>
+            </a>
+            <a href="Ayarlar.html" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                <i data-lucide="settings" class="w-4 h-4"></i><span>Ayarlar & Plan</span>
+            </a>
+        </nav>
+        <div class="mt-6 border-t border-slate-200 pt-3">
+            <div class="p-2.5 bg-white border border-slate-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono text-slate-500 uppercase">Abonelik Planı</span>
+                    <span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1 font-mono font-bold">Pro</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-mono text-[11px] mb-1">
+                        <span class="text-slate-700 font-bold">42 / 100</span>
+                        <span class="text-slate-500">Öğrenci</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
+                        <div class="bg-slate-900 h-full" style="width:42%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-1 mt-3">
+                <div class="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-xs">ÖA</div>
+                <div class="flex-1 overflow-hidden">
+                    <div class="text-xs font-bold text-slate-900 truncate">Öğr. Ahmet</div>
+                    <div class="text-[10px] text-slate-500 truncate">Rehberlik</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Desktop Sidebar (sabit) ===== -->
+    <aside class="hidden md:flex w-64 bg-white border-r border-slate-200 flex-col justify-between select-none shrink-0 h-screen">
+        <div class="space-y-4">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <span class="font-black text-slate-900 tracking-wider">Dershane</span>
+                    <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+                    <p class="text-[11px] text-slate-500">Rehberlik & Takip Sistemi</p>
+                </div>
+            </div>
+            <div class="px-3">
+                <button onclick="alert('Arama çubuğu açıldı (Ctrl+K)')" class="w-full flex items-center justify-between px-2.5 py-1.5 bg-slate-50 border border-slate-300 text-xs text-slate-600 hover:bg-slate-100 transition-colors">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        <span>Hızlı Arama...</span>
+                    </span>
+                    <span class="bg-white border border-slate-200 text-[10px] px-1 text-slate-500">Ctrl K</span>
+                </button>
+            </div>
+            <nav class="px-2 space-y-0.5 text-xs font-medium">
+                <a href="Ana Ekran.html" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Genel Bakış</span>
+                </a>
+                <a href="Denemeler.html" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i><span>Denemeler</span>
+                </a>
+                <a href="Ödevler Bölümü.html" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="check-square" class="w-4 h-4"></i><span>Ödev Yönetimi</span>
+                </a>
+                <a href="#" class="flex items-center gap-2.5 px-3 py-2 bg-slate-900 text-white font-bold">
+                    <i data-lucide="users" class="w-4 h-4"></i><span>Öğretmenler</span>
+                </a>
+                <a href="Sınıflar.html" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="users" class="w-4 h-4"></i><span>Sınıflar</span>
+                </a>
+                <a href="Ayarlar.html" class="flex items-center gap-2.5 px-3 py-2 text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="settings" class="w-4 h-4"></i><span>Ayarlar & Plan</span>
+                </a>
+            </nav>
+        </div>
+        <div class="p-3 border-t border-slate-200 space-y-3 bg-slate-50/50">
+            <div class="p-2.5 bg-white border border-slate-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono text-slate-500 uppercase">Abonelik Planı</span>
+                    <span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] px-1 font-mono font-bold">Pro</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-mono text-[11px] mb-1">
+                        <span class="text-slate-700 font-bold">42 / 100</span>
+                        <span class="text-slate-500">Öğrenci</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 border border-slate-200">
+                        <div class="bg-slate-900 h-full" style="width:42%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-1">
+                <div class="w-7 h-7 bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-xs">ÖA</div>
+                <div class="flex-1 overflow-hidden">
+                    <div class="text-xs font-bold text-slate-900 truncate">Öğr. Ahmet</div>
+                    <div class="text-[10px] text-slate-500 truncate">Rehberlik</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== ANA İÇERİK (JS ile doldurulacak) ===== -->
+    <main class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 md:space-y-6 w-full" id="mainContent">
+        <!-- İçerik dinamik -->
+    </main>
+
+    <!-- ===== YENİ ÖĞRETMEN EKLE MODAL (mobil tam ekran) ===== -->
+    <div id="addTeacherModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-title">
+                <i data-lucide="user-plus" class="w-5 h-5"></i>
+                Yeni Öğretmen Ekle
+                <span class="modal-close" onclick="closeAddTeacherModal()">✕</span>
+            </div>
+            <form id="addTeacherForm" onsubmit="addTeacher(event)" class="space-y-3 text-xs">
+                <div>
+                    <label class="form-label">Ad Soyad *</label>
+                    <input type="text" id="newTeacherName" required placeholder="Örn: Ahmet Hoca" class="form-input" />
+                </div>
+                <div>
+                    <label class="form-label">Branş *</label>
+                    <input type="text" id="newTeacherBranch" required placeholder="Örn: Matematik" class="form-input" />
+                </div>
+                <div>
+                    <label class="form-label">Telefon *</label>
+                    <input type="text" id="newTeacherPhone" required placeholder="Örn: 0532 111 22 33" class="form-input" />
+                </div>
+                <div>
+                    <label class="form-label">E-posta</label>
+                    <input type="email" id="newTeacherEmail" placeholder="ornek@dershane.com" class="form-input" />
+                </div>
+                <div class="pt-2 flex flex-wrap justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeAddTeacherModal()" class="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium touch-target">İptal</button>
+                    <button type="submit" class="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium touch-target">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // ===== Mobil Sidebar =====
+        function toggleSidebar() {
+            document.getElementById('mobileSidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+        }
+        document.addEventListener('click', function(e) {
+            const sidebar = document.getElementById('mobileSidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (sidebar.classList.contains('open') && !sidebar.contains(e.target) && e.target.id !== 'sidebarOverlay') {
+                sidebar.classList.remove('open');
+                overlay.classList.remove('open');
+            }
+        });
+
+        // =============================================
+        // 1. VERİLER
+        // =============================================
+        let teachers = [
+            { id: 1, name: 'Mustafa Hoca', branch: 'Matematik', phone: '0532 111 22 33', email: 'mustafa@dershane.com' },
+            { id: 2, name: 'Ayşe Hoca', branch: 'Fizik', phone: '0533 222 33 44', email: 'ayse@dershane.com' },
+            { id: 3, name: 'Ali Hoca', branch: 'Kimya', phone: '0534 333 44 55', email: 'ali@dershane.com' },
+            { id: 4, name: 'Zeynep Hoca', branch: 'Türkçe', phone: '0535 444 55 66', email: 'zeynep@dershane.com' },
+            { id: 5, name: 'Fatma Hoca', branch: 'Biyoloji', phone: '0536 555 66 77', email: 'fatma@dershane.com' },
+            { id: 6, name: 'Mehmet Hoca', branch: 'Tarih', phone: '0537 666 77 88', email: 'mehmet@dershane.com' },
+            { id: 7, name: 'Elif Hoca', branch: 'İngilizce', phone: '0538 777 88 99', email: 'elif@dershane.com' },
+        ];
+
+        const lessons = [
+            { id: 1, class: '9-A', day: 'Pazartesi', period: '1', name: 'Matematik', teacher: 'Mustafa Hoca' },
+            { id: 2, class: '9-A', day: 'Pazartesi', period: '2', name: 'Fizik', teacher: 'Ayşe Hoca' },
+            { id: 3, class: '9-A', day: 'Salı', period: '1', name: 'Türkçe', teacher: 'Zeynep Hoca' },
+            { id: 4, class: '12-B', day: 'Pazartesi', period: '1', name: 'Matematik', teacher: 'Mustafa Hoca' },
+            { id: 5, class: '12-B', day: 'Salı', period: '3', name: 'Kimya', teacher: 'Ali Hoca' },
+            { id: 6, class: '11-A', day: 'Çarşamba', period: '2', name: 'Biyoloji', teacher: 'Fatma Hoca' },
+            { id: 7, class: '10-A', day: 'Perşembe', period: '4', name: 'Tarih', teacher: 'Mehmet Hoca' },
+            { id: 8, class: '9-A', day: 'Cuma', period: '5', name: 'İngilizce', teacher: 'Elif Hoca' },
+            { id: 9, class: '11-B', day: 'Cuma', period: '2', name: 'Matematik', teacher: 'Mustafa Hoca' },
+            { id: 10, class: '10-B', day: 'Salı', period: '4', name: 'Fizik', teacher: 'Ayşe Hoca' },
+            { id: 11, class: '12-A', day: 'Perşembe', period: '1', name: 'Kimya', teacher: 'Ali Hoca' },
+            { id: 12, class: '9-B', day: 'Çarşamba', period: '3', name: 'Türkçe', teacher: 'Zeynep Hoca' },
+        ];
+
+        const homeworkData = [
+            { id: 1, title: 'Trigonometri Fasikülü Test 1-4', lesson: 'Matematik', class: '12-A', dueDate: '2026-07-25', type: 'class', studentIds: [], progress: { 1: true, 2: false, 3: true, 4: false } },
+            { id: 2, title: 'Magnetizma Fasikülü', lesson: 'Fizik', class: '12-B', dueDate: '2026-07-22', type: 'class', studentIds: [], progress: { 5: true, 6: false } },
+            { id: 3, title: 'Paragraf Çalışması 10 Test', lesson: 'Türkçe', class: '11-A', dueDate: '2026-07-28', type: 'student', studentIds: [7, 8], progress: { 7: true, 8: false } },
+            { id: 4, title: 'Kimyasal Tepkimeler Testi', lesson: 'Kimya', class: '12-B', dueDate: '2026-07-30', type: 'class', studentIds: [], progress: { 4: true, 5: false } },
+            { id: 5, title: 'Elektrik Devreleri Soru Bankası', lesson: 'Fizik', class: '11-A', dueDate: '2026-07-20', type: 'class', studentIds: [], progress: { 7: false, 8: false } },
+            { id: 6, title: 'Fonksiyonlar Testi', lesson: 'Matematik', class: '10-A', dueDate: '2026-07-27', type: 'class', studentIds: [], progress: { 9: true, 10: false } },
+            { id: 7, title: 'Dil Bilgisi Çalışması', lesson: 'Türkçe', class: '9-B', dueDate: '2026-07-23', type: 'class', studentIds: [], progress: { 11: false, 12: true } },
+        ];
+
+        const writtenData = [
+            { id: 1, studentId: 1, studentName: 'Ahmet Yılmaz', class: '12-A', lesson: 'Matematik', type: '1. Yazılı', date: '2026-07-15', score: 85, desc: '' },
+            { id: 2, studentId: 2, studentName: 'Ayşe Kaya', class: '12-A', lesson: 'Matematik', type: '1. Yazılı', date: '2026-07-15', score: 92, desc: '' },
+            { id: 3, studentId: 3, studentName: 'Mehmet Demir', class: '12-A', lesson: 'Matematik', type: '1. Yazılı', date: '2026-07-15', score: 78, desc: '' },
+            { id: 4, studentId: 4, studentName: 'Zeynep Kara', class: '12-B', lesson: 'Fizik', type: '1. Yazılı', date: '2026-07-16', score: 64, desc: '' },
+            { id: 5, studentId: 5, studentName: 'Ali Can', class: '12-B', lesson: 'Fizik', type: '1. Yazılı', date: '2026-07-16', score: 71, desc: '' },
+            { id: 6, studentId: 1, studentName: 'Ahmet Yılmaz', class: '12-A', lesson: 'Fizik', type: '1. Yazılı', date: '2026-07-16', score: 43, desc: 'Zayıf' },
+            { id: 7, studentId: 2, studentName: 'Ayşe Kaya', class: '12-A', lesson: 'Kimya', type: '1. Yazılı', date: '2026-07-17', score: 88, desc: '' },
+            { id: 8, studentId: 3, studentName: 'Mehmet Demir', class: '12-A', lesson: 'Türkçe', type: '2. Yazılı', date: '2026-07-19', score: 92, desc: '' },
+            { id: 9, studentId: 6, studentName: 'Elif Yıldız', class: '11-A', lesson: 'Biyoloji', type: '1. Yazılı', date: '2026-07-18', score: 76, desc: '' },
+            { id: 10, studentId: 7, studentName: 'Caner Demir', class: '11-A', lesson: 'Biyoloji', type: '1. Yazılı', date: '2026-07-18', score: 58, desc: '' },
+        ];
+
+        const etutData = [
+            { id: 1, date: '2026-07-20', start: '14:00', end: '15:30', target: '12-A, 11-B', teacher: 'Mustafa Hoca', lesson: 'Matematik', topic: 'Olasılık', status: 'planlandi', note: '' },
+            { id: 2, date: '2026-07-19', start: '10:00', end: '11:30', target: '12-A', teacher: 'Ayşe Hoca', lesson: 'Fizik', topic: 'Elektrik Devreleri', status: 'yapildi', note: 'Konu anlaşıldı.' },
+            { id: 3, date: '2026-07-18', start: '16:00', end: '17:30', target: 'Ahmet Yılmaz (12-A)', teacher: 'Ali Hoca', lesson: 'Kimya', topic: 'Kimyasal Tepkimeler', status: 'iptal', note: 'Öğrenci hastalandı.' },
+            { id: 4, date: '2026-07-22', start: '13:00', end: '14:30', target: 'Zeynep Kara (12-B), Caner Demir (11-A)', teacher: 'Zeynep Hoca', lesson: 'Türkçe', topic: 'Paragraf Soruları', status: 'ertelendi', note: '' },
+            { id: 5, date: '2026-07-24', start: '09:00', end: '10:30', target: '9-A, 10-A', teacher: 'Mustafa Hoca', lesson: 'Matematik', topic: 'Fonksiyonlar', status: 'planlandi', note: '' },
+            { id: 6, date: '2026-07-23', start: '11:00', end: '12:30', target: '12-B', teacher: 'Ali Hoca', lesson: 'Kimya', topic: 'Organik Kimya', status: 'yapildi', note: 'Başarılı geçti.' },
+            { id: 7, date: '2026-07-26', start: '10:00', end: '11:30', target: '9-A', teacher: 'Elif Hoca', lesson: 'İngilizce', topic: 'Present Tense', status: 'planlandi', note: '' },
+        ];
+
+        // =============================================
+        // 2. STATE
+        // =============================================
+        let currentView = 'list';
+        let selectedTeacherId = null;
+        let hwClassFilter = 'all';
+        let writtenClassFilter = 'all';
+        let teacherIdCounter = 8;
+
+        // =============================================
+        // 3. YARDIMCI FONKSİYONLAR
+        // =============================================
+        function getTeacherById(id) {
+            return teachers.find(t => t.id === id);
+        }
+
+        function getLessonsForTeacher(teacherName) {
+            return lessons.filter(l => l.teacher === teacherName);
+        }
+
+        function getClassesForTeacher(teacherName) {
+            const unique = new Set();
+            lessons.filter(l => l.teacher === teacherName).forEach(l => unique.add(l.class));
+            return Array.from(unique).sort();
+        }
+
+        function getHomeworkForTeacher(teacherName) {
+            const teacher = teachers.find(t => t.name === teacherName);
+            if (!teacher) return [];
+            return homeworkData.filter(hw => hw.lesson === teacher.branch);
+        }
+
+        function getWrittenForTeacher(teacherName) {
+            const teacher = teachers.find(t => t.name === teacherName);
+            if (!teacher) return [];
+            return writtenData.filter(w => w.lesson === teacher.branch);
+        }
+
+        function getEtutForTeacher(teacherName) {
+            return etutData.filter(e => e.teacher === teacherName);
+        }
+
+        function getHomeworkStatus(hw) {
+            const allStudents = [
+                { id: 1, name: 'Ahmet Yılmaz', class: '12-A' },
+                { id: 2, name: 'Ayşe Kaya', class: '12-A' },
+                { id: 3, name: 'Mehmet Demir', class: '12-A' },
+                { id: 4, name: 'Zeynep Kara', class: '12-B' },
+                { id: 5, name: 'Ali Can', class: '12-B' },
+                { id: 6, name: 'Elif Yıldız', class: '11-A' },
+                { id: 7, name: 'Caner Demir', class: '11-A' },
+                { id: 8, name: 'Selin Aydın', class: '11-B' },
+                { id: 9, name: 'Emre Şahin', class: '10-A' },
+                { id: 10, name: 'Merve Özkan', class: '10-B' },
+                { id: 11, name: 'Burak Aktaş', class: '9-B' },
+                { id: 12, name: 'Ceren Bulut', class: '9-A' },
+            ];
+            let students = [];
+            if (hw.type === 'student') {
+                students = allStudents.filter(s => hw.studentIds.includes(s.id));
+            } else {
+                students = allStudents.filter(s => s.class === hw.class);
+            }
+            if (students.length === 0) return { text: 'Öğrenci Yok', class: 'pending' };
+            const done = students.filter(s => hw.progress[s.id]).length;
+            const total = students.length;
+            if (done === total) return { text: 'Tamamlandı', class: 'done' };
+            const today = new Date();
+            const due = new Date(hw.dueDate);
+            if (due < today) return { text: 'Gecikti', class: 'late' };
+            return { text: `${done}/${total} Tamamlandı`, class: 'pending' };
+        }
+
+        // =============================================
+        // 4. MODAL FONKSİYONLARI
+        // =============================================
+        function openAddTeacherModal() {
+            document.getElementById('addTeacherModal').classList.add('active');
+            document.getElementById('addTeacherForm').reset();
+            lucide.createIcons();
+        }
+
+        function closeAddTeacherModal() {
+            document.getElementById('addTeacherModal').classList.remove('active');
+        }
+
+        function addTeacher(e) {
+            e.preventDefault();
+            const name = document.getElementById('newTeacherName').value.trim();
+            const branch = document.getElementById('newTeacherBranch').value.trim();
+            const phone = document.getElementById('newTeacherPhone').value.trim();
+            const email = document.getElementById('newTeacherEmail').value.trim();
+
+            if (!name || !branch || !phone) {
+                alert('Lütfen tüm zorunlu alanları (Ad Soyad, Branş, Telefon) doldurun.');
+                return;
+            }
+
+            const newTeacher = {
+                id: teacherIdCounter++,
+                name,
+                branch,
+                phone,
+                email: email || '-'
+            };
+
+            teachers.push(newTeacher);
+            closeAddTeacherModal();
+
+            if (currentView === 'list') {
+                renderMain();
+            } else {
+                currentView = 'list';
+                selectedTeacherId = null;
+                renderMain();
+            }
+            showToast(`"${name}" öğretmen olarak eklendi ✓`);
+        }
+
+        // =============================================
+        // 5. RENDER FONKSİYONLARI
+        // =============================================
+
+        function renderMain() {
+            const main = document.getElementById('mainContent');
+            if (currentView === 'list') {
+                renderList(main);
+            } else {
+                renderDetail(main);
+            }
+            lucide.createIcons();
+        }
+
+        // ---- LİSTE GÖRÜNÜMÜ (mobilde yatay kaydırma, sütun gizleme) ----
+        function renderList(container) {
+            container.innerHTML = `
+                <div class="space-y-4 md:space-y-6">
+                    <!-- Mobil Üst Bar -->
+                    <div class="flex items-center justify-between md:hidden border-b border-slate-200 pb-3">
+                        <button onclick="toggleSidebar()" class="p-1 -ml-1 touch-target" aria-label="Menü">
+                            <i data-lucide="menu" class="w-6 h-6 text-slate-700"></i>
+                        </button>
+                        <div class="flex items-center gap-2">
+                            <span class="font-black text-slate-900 text-sm">Dershane</span>
+                            <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+                        </div>
+                        <div class="w-6"></div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-slate-200 pb-4 gap-3">
+                        <div>
+                            <h1 class="text-lg font-bold text-slate-900 uppercase tracking-wider">Öğretmen Paneli</h1>
+                            <p class="text-xs text-slate-500 mt-0.5">Tüm öğretmenlerin listesi ve detay bilgileri.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                            <button onclick="openAddTeacherModal()" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs whitespace-nowrap touch-target flex-1 sm:flex-none">
+                                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                                <span class="hidden sm:inline">Yeni Öğretmen Ekle</span>
+                                <span class="sm:hidden">Ekle</span>
+                            </button>
+                            <span class="text-xs text-slate-500 font-mono">Toplam ${teachers.length} öğretmen</span>
+                        </div>
+                    </div>
+
+                    <!-- Tablo (mobilde yatay kaydırma) -->
+                    <div class="bg-white border border-slate-200 overflow-hidden">
+                        <div class="table-wrap">
+                            <table class="list-table w-full min-w-[600px] md:min-w-0">
+                                <thead>
+                                    <tr>
+                                        <th>Ad Soyad</th>
+                                        <th>Branş</th>
+                                        <th class="hidden sm:table-cell">Telefon</th>
+                                        <th class="hidden md:table-cell">E-posta</th>
+                                        <th class="text-center">Ders</th>
+                                        <th class="text-center hidden md:table-cell">Sınıf</th>
+                                        <th class="text-center hidden lg:table-cell">Ödev</th>
+                                        <th class="text-center hidden xl:table-cell">Yazılı</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${teachers.map(t => {
+                                        const lessonCount = getLessonsForTeacher(t.name).length;
+                                        const classCount = getClassesForTeacher(t.name).length;
+                                        const hwCount = getHomeworkForTeacher(t.name).length;
+                                        const writtenCount = getWrittenForTeacher(t.name).length;
+                                        return `
+                                            <tr class="clickable teacher-row" data-id="${t.id}">
+                                                <td class="font-medium text-slate-900">${t.name}</td>
+                                                <td class="text-slate-600">${t.branch}</td>
+                                                <td class="font-mono text-slate-600 hidden sm:table-cell">${t.phone}</td>
+                                                <td class="text-slate-600 hidden md:table-cell">${t.email}</td>
+                                                <td class="font-mono text-slate-700 text-center">${lessonCount}</td>
+                                                <td class="font-mono text-slate-700 text-center hidden md:table-cell">${classCount}</td>
+                                                <td class="font-mono text-slate-700 text-center hidden lg:table-cell">${hwCount}</td>
+                                                <td class="font-mono text-slate-700 text-center hidden xl:table-cell">${writtenCount}</td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Özet kartları (mobilde 2'li) -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 text-xs border-t border-slate-200 pt-4">
+                        <div class="stat-card bg-white border border-slate-200 p-3 text-center">
+                            <span class="text-slate-500 block">Toplam Öğretmen</span>
+                            <span class="text-2xl font-bold font-mono text-slate-900">${teachers.length}</span>
+                        </div>
+                        <div class="stat-card bg-white border border-slate-200 p-3 text-center">
+                            <span class="text-slate-500 block">Toplam Ders</span>
+                            <span class="text-2xl font-bold font-mono text-slate-900">${lessons.length}</span>
+                        </div>
+                        <div class="stat-card bg-white border border-slate-200 p-3 text-center">
+                            <span class="text-slate-500 block">Toplam Ödev</span>
+                            <span class="text-2xl font-bold font-mono text-slate-900">${homeworkData.length}</span>
+                        </div>
+                        <div class="stat-card bg-white border border-slate-200 p-3 text-center">
+                            <span class="text-slate-500 block">Toplam Etüt</span>
+                            <span class="text-2xl font-bold font-mono text-slate-900">${etutData.length}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.querySelectorAll('.teacher-row').forEach(row => {
+                row.addEventListener('click', function() {
+                    const id = parseInt(this.dataset.id);
+                    selectedTeacherId = id;
+                    currentView = 'detail';
+                    hwClassFilter = 'all';
+                    writtenClassFilter = 'all';
+                    renderMain();
+                });
+            });
+        }
+
+        // ---- DETAY GÖRÜNÜMÜ (mobilde alt alta) ----
+        function renderDetail(container) {
+            const teacher = getTeacherById(selectedTeacherId);
+            if (!teacher) {
+                currentView = 'list';
+                renderMain();
+                return;
+            }
+
+            const teacherLessons = getLessonsForTeacher(teacher.name);
+            const teacherClasses = getClassesForTeacher(teacher.name);
+            let homeworks = getHomeworkForTeacher(teacher.name);
+            let writings = getWrittenForTeacher(teacher.name);
+            const etuts = getEtutForTeacher(teacher.name);
+
+            if (hwClassFilter !== 'all') {
+                homeworks = homeworks.filter(hw => hw.class === hwClassFilter);
+            }
+            if (writtenClassFilter !== 'all') {
+                writings = writings.filter(w => w.class === writtenClassFilter);
+            }
+
+            const periods = [
+                { id: '1', label: '1. Ders', start: '08:30', end: '09:20' },
+                { id: '2', label: '2. Ders', start: '09:30', end: '10:20' },
+                { id: '3', label: '3. Ders', start: '10:30', end: '11:20' },
+                { id: '4', label: '4. Ders', start: '11:30', end: '12:20' },
+                { id: '5', label: '5. Ders', start: '13:30', end: '14:20' },
+                { id: '6', label: '6. Ders', start: '14:30', end: '15:20' },
+                { id: '7', label: '7. Ders', start: '15:30', end: '16:20' }
+            ];
+            const days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+
+            let scheduleHTML = `
+                <div class="table-wrap">
+                    <table class="schedule-table w-full min-w-[500px]">
+                        <thead><tr>
+                            <th class="min-w-[70px]">Ders Saati</th>
+                            ${days.map(d => `<th>${d}</th>`).join('')}
+                        </tr></thead>
+                        <tbody>`;
+            periods.forEach(period => {
+                scheduleHTML += `<tr><td class="font-mono text-slate-500 text-[10px]">${period.label}<br><span class="text-[8px] text-slate-400">${period.start}-${period.end}</span></td>`;
+                days.forEach(day => {
+                    const lesson = teacherLessons.find(l => l.day === day && l.period === period.id);
+                    if (lesson) {
+                        scheduleHTML += `<td><div class="font-medium text-slate-900 text-xs">${lesson.name}</div><div class="text-[9px] text-slate-500">${lesson.class}</div></td>`;
+                    } else {
+                        scheduleHTML += `<td class="empty-cell">—</td>`;
+                    }
+                });
+                scheduleHTML += `</tr>`;
+            });
+            scheduleHTML += `</tbody></table></div>`;
+
+            container.innerHTML = `
+                <div class="space-y-4 md:space-y-6">
+                    <!-- Mobil Üst Bar -->
+                    <div class="flex items-center justify-between md:hidden border-b border-slate-200 pb-3">
+                        <button onclick="toggleSidebar()" class="p-1 -ml-1 touch-target" aria-label="Menü">
+                            <i data-lucide="menu" class="w-6 h-6 text-slate-700"></i>
+                        </button>
+                        <div class="flex items-center gap-2">
+                            <span class="font-black text-slate-900 text-sm">Dershane</span>
+                            <span class="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+                        </div>
+                        <div class="w-6"></div>
+                    </div>
+
+                    <!-- Başlık ve Geri Dön -->
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-slate-200 pb-4 gap-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="goBackToList()" class="p-1.5 border border-slate-300 hover:bg-slate-100 text-slate-600 transition-colors back-link touch-target">
+                                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                            </button>
+                            <div>
+                                <h1 class="text-lg font-bold text-slate-900">${teacher.name}</h1>
+                                <p class="text-xs text-slate-500 mt-0.5">${teacher.branch} · ${teacher.phone} · ${teacher.email}</p>
+                            </div>
+                        </div>
+                        <div class="text-xs text-slate-500 font-mono">${teacherClasses.length} sınıf · ${teacherLessons.length} ders</div>
+                    </div>
+
+                    <!-- Özet Kartları (mobilde 2'li) -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                        <div class="bg-white border border-slate-200 p-3 text-center stat-card">
+                            <span class="text-slate-500 block">Ders</span>
+                            <span class="text-xl font-bold font-mono text-slate-900">${teacherLessons.length}</span>
+                        </div>
+                        <div class="bg-white border border-slate-200 p-3 text-center stat-card">
+                            <span class="text-slate-500 block">Sınıf</span>
+                            <span class="text-xl font-bold font-mono text-slate-900">${teacherClasses.length}</span>
+                        </div>
+                        <div class="bg-white border border-slate-200 p-3 text-center stat-card">
+                            <span class="text-slate-500 block">Ödev</span>
+                            <span class="text-xl font-bold font-mono text-slate-900">${getHomeworkForTeacher(teacher.name).length}</span>
+                        </div>
+                        <div class="bg-white border border-slate-200 p-3 text-center stat-card">
+                            <span class="text-slate-500 block">Etüt</span>
+                            <span class="text-xl font-bold font-mono text-slate-900">${etuts.length}</span>
+                        </div>
+                    </div>
+
+                    <!-- Ders Programı -->
+                    <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2 flex-wrap gap-2">
+                            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+                                <i data-lucide="calendar" class="w-4 h-4"></i> Verdiği Dersler
+                            </h2>
+                            <span class="text-[10px] text-slate-500 font-mono">${teacherLessons.length} ders</span>
+                        </div>
+                        ${teacherLessons.length === 0 ? '<p class="text-xs text-slate-400">Bu öğretmene henüz ders atanmamış.</p>' : scheduleHTML}
+                    </div>
+
+                    <!-- Ödevler -->
+                    <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-3">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-slate-100 pb-2 flex-wrap gap-2">
+                            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+                                <i data-lucide="check-square" class="w-4 h-4"></i> Verdiği Ödevler (${getHomeworkForTeacher(teacher.name).length})
+                            </h2>
+                            <div class="flex items-center gap-2 w-full sm:w-auto">
+                                <label class="text-[10px] text-slate-500">Sınıf:</label>
+                                <select class="filter-select flex-1 sm:flex-none" id="hwClassFilter" onchange="applyHwFilter(this.value)">
+                                    <option value="all">Tümü</option>
+                                    ${teacherClasses.map(c => `<option value="${c}">${c}</option>`).join('')}
+                                </select>
+                            </div>
+                        </div>
+                        ${homeworks.length === 0 ? '<p class="text-xs text-slate-400">Bu filtreye uygun ödev bulunamadı.</p>' : `
+                            <div class="table-wrap">
+                                <table class="w-full text-left text-xs min-w-[400px]">
+                                    <thead>
+                                        <tr class="bg-slate-50 border-y border-slate-200 font-mono text-slate-500 uppercase">
+                                            <th class="p-2">BAŞLIK</th>
+                                            <th class="p-2">SINIF</th>
+                                            <th class="p-2 hidden sm:table-cell">TESLİM</th>
+                                            <th class="p-2">DURUM</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        ${homeworks.map(hw => {
+                                            const status = getHomeworkStatus(hw);
+                                            return `
+                                                <tr class="hover-row">
+                                                    <td class="p-2 font-medium text-slate-900">${hw.title}</td>
+                                                    <td class="p-2 font-mono text-slate-600">${hw.class}</td>
+                                                    <td class="p-2 font-mono text-slate-600 hidden sm:table-cell">${new Date(hw.dueDate).toLocaleDateString('tr-TR')}</td>
+                                                    <td class="p-2"><span class="badge-status ${status.class}">${status.text}</span></td>
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        `}
+                    </div>
+
+                    <!-- Yazılılar -->
+                    <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-3">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-slate-100 pb-2 flex-wrap gap-2">
+                            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i> Yazılı Notları (${getWrittenForTeacher(teacher.name).length})
+                            </h2>
+                            <div class="flex items-center gap-2 w-full sm:w-auto">
+                                <label class="text-[10px] text-slate-500">Sınıf:</label>
+                                <select class="filter-select flex-1 sm:flex-none" id="writtenClassFilter" onchange="applyWrittenFilter(this.value)">
+                                    <option value="all">Tümü</option>
+                                    ${teacherClasses.map(c => `<option value="${c}">${c}</option>`).join('')}
+                                </select>
+                            </div>
+                        </div>
+                        ${writings.length === 0 ? '<p class="text-xs text-slate-400">Bu filtreye uygun yazılı kaydı bulunamadı.</p>' : `
+                            <div class="table-wrap">
+                                <table class="w-full text-left text-xs min-w-[450px]">
+                                    <thead>
+                                        <tr class="bg-slate-50 border-y border-slate-200 font-mono text-slate-500 uppercase">
+                                            <th class="p-2">ÖĞRENCİ</th>
+                                            <th class="p-2">SINIF</th>
+                                            <th class="p-2 hidden sm:table-cell">TÜR</th>
+                                            <th class="p-2 hidden md:table-cell">TARİH</th>
+                                            <th class="p-2 text-right">NOT</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        ${writings.map(w => {
+                                            const scoreColor = w.score >= 70 ? 'text-emerald-600' : w.score >= 50 ? 'text-amber-600' : 'text-red-600';
+                                            return `
+                                                <tr class="hover-row">
+                                                    <td class="p-2 font-medium text-slate-900">${w.studentName}</td>
+                                                    <td class="p-2 font-mono text-slate-600">${w.class}</td>
+                                                    <td class="p-2 text-slate-600 hidden sm:table-cell">${w.type}</td>
+                                                    <td class="p-2 font-mono text-slate-600 hidden md:table-cell">${new Date(w.date).toLocaleDateString('tr-TR')}</td>
+                                                    <td class="p-2 font-mono font-bold text-right ${scoreColor}">${w.score}</td>
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        `}
+                    </div>
+
+                    <!-- Etütler -->
+                    <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-3">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
+                            <i data-lucide="calendar-clock" class="w-4 h-4"></i> Etütler (${etuts.length})
+                        </h2>
+                        ${etuts.length === 0 ? '<p class="text-xs text-slate-400">Bu öğretmene ait etüt bulunamadı.</p>' : `
+                            <div class="table-wrap">
+                                <table class="w-full text-left text-xs min-w-[450px]">
+                                    <thead>
+                                        <tr class="bg-slate-50 border-y border-slate-200 font-mono text-slate-500 uppercase">
+                                            <th class="p-2">TARİH</th>
+                                            <th class="p-2">SAAT</th>
+                                            <th class="p-2">HEDEF</th>
+                                            <th class="p-2 hidden sm:table-cell">KONU</th>
+                                            <th class="p-2">DURUM</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        ${etuts.map(e => {
+                                            const statusMap = { 'planlandi': 'Planlandı', 'yapildi': 'Yapıldı', 'iptal': 'İptal', 'ertelendi': 'Ertelendi' };
+                                            return `
+                                                <tr class="hover-row">
+                                                    <td class="p-2 font-mono text-slate-600">${new Date(e.date).toLocaleDateString('tr-TR')}</td>
+                                                    <td class="p-2 font-mono text-slate-600">${e.start} - ${e.end}</td>
+                                                    <td class="p-2 text-slate-700">${e.target}</td>
+                                                    <td class="p-2 text-slate-700 hidden sm:table-cell">${e.topic}</td>
+                                                    <td class="p-2"><span class="badge-status ${e.status}">${statusMap[e.status]}</span></td>
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+
+            const hwSelect = document.getElementById('hwClassFilter');
+            const writtenSelect = document.getElementById('writtenClassFilter');
+            if (hwSelect) hwSelect.value = hwClassFilter;
+            if (writtenSelect) writtenSelect.value = writtenClassFilter;
+        }
+
+        // ---- FİLTRE UYGULAMA ----
+        function applyHwFilter(value) {
+            hwClassFilter = value;
+            renderDetail(document.getElementById('mainContent'));
+        }
+
+        function applyWrittenFilter(value) {
+            writtenClassFilter = value;
+            renderDetail(document.getElementById('mainContent'));
+        }
+
+        // ---- GERİ DÖN ----
+        function goBackToList() {
+            currentView = 'list';
+            selectedTeacherId = null;
+            renderMain();
+        }
+
+        // =============================================
+        // 6. TOAST
+        // =============================================
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2500);
+        }
+
+        // =============================================
+        // 7. BAŞLAT
+        // =============================================
+        renderMain();
+
+        // Modal arka plan kapatma
+        document.getElementById('addTeacherModal').addEventListener('click', function(e) {
+            if (e.target === this) closeAddTeacherModal();
+        });
+
+        // ESC ile listeye dön ve modal kapat
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                if (document.getElementById('addTeacherModal').classList.contains('active')) {
+                    closeAddTeacherModal();
+                } else if (currentView === 'detail') {
+                    goBackToList();
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>

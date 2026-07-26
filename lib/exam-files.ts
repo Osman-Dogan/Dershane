@@ -93,21 +93,22 @@ export async function getKarnePdfsForExam(examId: string): Promise<KarnePdfRecor
     .not("pdf_storage_path", "is", null)
     .is("deleted_at", null);
   if (error || !records) return [];
-  const results: KarnePdfRecord[] = [];
-  for (const r of records as unknown as KarneRecordWithStudent[]) {
-    if (!r.pdf_storage_path) continue;
-    const { data, error: dlErr } = await supabase.storage.from(KARNE_BUCKET).download(r.pdf_storage_path);
-    if (dlErr || !data) continue;
-    results.push({
-      id: `${examId}-${r.student_id}`,
-      examId,
-      studentId: r.student_id,
-      studentName: r.students?.name ?? "Öğrenci",
-      fileName: r.file_name ?? "karne.pdf",
-      blob: data,
-    });
-  }
-  return results;
+  const downloads = await Promise.all(
+    (records as unknown as KarneRecordWithStudent[]).map(async (r) => {
+      if (!r.pdf_storage_path) return null;
+      const { data, error: dlErr } = await supabase.storage.from(KARNE_BUCKET).download(r.pdf_storage_path);
+      if (dlErr || !data) return null;
+      return {
+        id: `${examId}-${r.student_id}`,
+        examId,
+        studentId: r.student_id,
+        studentName: r.students?.name ?? "Öğrenci",
+        fileName: r.file_name ?? "karne.pdf",
+        blob: data,
+      };
+    })
+  );
+  return downloads.filter((r): r is KarnePdfRecord => r !== null);
 }
 
 export async function deleteKarnePdfsForExam(examId: string): Promise<void> {

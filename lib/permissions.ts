@@ -67,7 +67,7 @@ export const ROLE_DEFAULTS: Record<SchoolRole, Record<FeatureKey, AccessLevel>> 
   ogretmen: {
     panel: "own",
     denemeler: "own",
-    denemeYukle: "own",
+    denemeYukle: "none",
     yazililar: "own",
     odevler: "own",
     etutler: "own",
@@ -82,7 +82,7 @@ export const ROLE_DEFAULTS: Record<SchoolRole, Record<FeatureKey, AccessLevel>> 
   rehber: {
     panel: "view",
     denemeler: "view",
-    denemeYukle: "none",
+    denemeYukle: "full",
     yazililar: "view",
     odevler: "view",
     etutler: "view",

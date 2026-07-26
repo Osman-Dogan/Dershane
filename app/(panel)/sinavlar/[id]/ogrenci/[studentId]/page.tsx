@@ -10,7 +10,6 @@ import { usePageAccess } from "@/lib/use-access";
 import { ACADEMIC_YEAR_EVENT } from "@/lib/academic-year";
 import { className, formatDate, getExamById, getResultsForExam, getStudents, totalNet } from "@/lib/data";
 import { getKarneForStudentExam, KARNE_EVENT } from "@/lib/karne";
-import { downloadPdfReport } from "@/lib/pdf-report";
 import { getKarneForExam, type KarneRow } from "@/lib/topic-performance";
 import type { Exam, ExamResult, Student } from "@/lib/types";
 
@@ -83,8 +82,9 @@ export default function OgrenciSinavPerformansiPage() {
     [uploadedKarneTopics, examId]
   );
 
-  function downloadStudentExamReport() {
+  async function downloadStudentExamReport() {
     if (!student || !exam || !myResult || !classStats) return;
+    const { downloadPdfReport } = await import("@/lib/pdf-report");
     downloadPdfReport({
       title: `${student.name} — ${exam.name}`,
       subtitle: `${className(student.classId)} · #${student.schoolNo} — ${formatDate(exam.date)}`,

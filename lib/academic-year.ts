@@ -13,6 +13,12 @@ export const DEFAULT_YEAR = "2025-2026";
 let yearsCache: string[] = [DEFAULT_YEAR];
 let activeYearCache: string = DEFAULT_YEAR;
 
+// resolveActiveAcademicYearId() eskiden her çağrıda academic_years'a ayrı bir
+// sorgu atıyordu — bu fonksiyon neredeyse her liste okumasından önce çağrıldığı
+// için (bkz. aşağıdaki yorum) her sayfa yüklemesi 2 kat ağ gidiş-dönüşü yapıyordu.
+// Bu önbellek, aktif yıl değişmediği sürece o ek sorguyu tamamen atlar.
+let activeYearIdCache: { schoolId: string; year: string; id: string | null } | null = null;
+
 export async function getYears(): Promise<string[]> {
   const session = getSession();
   if (!session?.schoolId) return yearsCache;
@@ -25,7 +31,9 @@ export async function getYears(): Promise<string[]> {
   if (error || !data || data.length === 0) return yearsCache;
   yearsCache = data.map((d) => d.label as string);
   const active = data.find((d) => d.is_active);
-  activeYearCache = active ? (active.label as string) : yearsCache[yearsCache.length - 1];
+  const nextActive = active ? (active.label as string) : yearsCache[yearsCache.length - 1];
+  if (nextActive !== activeYearCache) activeYearIdCache = null;
+  activeYearCache = nextActive;
   return yearsCache;
 }
 
@@ -44,6 +52,7 @@ export async function setActiveYear(year: string): Promise<void> {
     .eq("school_id", session.schoolId)
     .eq("label", year);
   activeYearCache = year;
+  activeYearIdCache = null;
   window.dispatchEvent(new Event(ACADEMIC_YEAR_EVENT));
 }
 
@@ -66,14 +75,20 @@ export function suggestNextYear(): string {
 // Aktif eğitim yılı etiketinin (ör. "2025-2026") academic_years.id karşılığını
 // döner — exams/homeworks/written_exams/etuts gibi tabloların FK'sı için.
 export async function resolveActiveAcademicYearId(schoolId: string): Promise<string | null> {
+  const year = getActiveYear();
+  if (activeYearIdCache && activeYearIdCache.schoolId === schoolId && activeYearIdCache.year === year) {
+    return activeYearIdCache.id;
+  }
   const supabase = createClient();
   const { data } = await supabase
     .from("academic_years")
     .select("id")
     .eq("school_id", schoolId)
-    .eq("label", getActiveYear())
+    .eq("label", year)
     .single();
-  return data?.id ?? null;
+  const id = data?.id ?? null;
+  activeYearIdCache = { schoolId, year, id };
+  return id;
 }
 
 // Oturumdaki okulun aktif eğitim yılının academic_years.id'si — yıl bazlı

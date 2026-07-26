@@ -200,8 +200,16 @@ export default function OdevlerPage() {
   const detailHw = detailId !== null ? homeworks.find((h) => h.id === detailId) : undefined;
 
   // "own": ödev atama seçicileri de kapsamdaki sınıf/öğrencilerle sınırlı.
-  const assignableClasses = acc.isOwn ? classes.filter((c) => acc.scopedClassIds.includes(c.id)) : classes;
-  const assignableStudents = acc.isOwn ? students.filter((s) => acc.scopedStudentIds.has(s.id)) : students;
+  // useMemo: büyük okullarda (100+ öğrenci) bu filtre her render'da (ör. her
+  // tuş vuruşunda) değil, yalnızca ilgili veri değiştiğinde yeniden hesaplanır.
+  const assignableClasses = useMemo(
+    () => (acc.isOwn ? classes.filter((c) => acc.scopedClassIds.includes(c.id)) : classes),
+    [classes, acc.isOwn, acc.scopedClassIds]
+  );
+  const assignableStudents = useMemo(
+    () => (acc.isOwn ? students.filter((s) => acc.scopedStudentIds.has(s.id)) : students),
+    [students, acc.isOwn, acc.scopedStudentIds]
+  );
 
   const studentsByClass = useMemo(() => {
     const q = studentSearch.toLocaleLowerCase("tr").trim();

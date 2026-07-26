@@ -18,8 +18,8 @@ import {
   Shield,
   Users,
 } from "lucide-react";
-import { getPlans, PLANS_EVENT, type Plan } from "@/lib/plans";
-import { addContactMessage } from "@/lib/contact-messages";
+import { getPlansAdmin, type Plan } from "@/lib/plans-admin";
+import { addContactMessageAdmin } from "@/lib/contact-messages-admin";
 
 const features = [
   { icon: LineChart, title: "Gelişim Takibi", desc: "Öğrenci net ortalamalarını grafiklerle izleyin." },
@@ -92,32 +92,33 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
 function LandingPage() {
   const [showGallery, setShowGallery] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [plans, setPlans] = useState<Plan[]>(getPlans());
+  const [plans, setPlans] = useState<Plan[]>([]);
   const [contactForm, setContactForm] = useState({ name: "", email: "", message: "" });
   const [contactSent, setContactSent] = useState(false);
 
   useEffect(() => {
-    setPlans(getPlans());
-    const onUpdate = () => setPlans(getPlans());
-    window.addEventListener(PLANS_EVENT, onUpdate);
-    return () => window.removeEventListener(PLANS_EVENT, onUpdate);
+    getPlansAdmin().then(setPlans);
   }, []);
 
   useEffect(() => {
     setShowGallery(new URLSearchParams(window.location.search).get("gallery") === "true");
   }, []);
 
-  function handleContactSubmit(e: React.FormEvent) {
+  async function handleContactSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!contactForm.name.trim() || !contactForm.email.trim() || !contactForm.message.trim()) return;
-    addContactMessage({
-      name: contactForm.name.trim(),
-      email: contactForm.email.trim(),
-      message: contactForm.message.trim(),
-    });
-    setContactForm({ name: "", email: "", message: "" });
-    setContactSent(true);
-    setTimeout(() => setContactSent(false), 3500);
+    try {
+      await addContactMessageAdmin({
+        name: contactForm.name.trim(),
+        email: contactForm.email.trim(),
+        message: contactForm.message.trim(),
+      });
+      setContactForm({ name: "", email: "", message: "" });
+      setContactSent(true);
+      setTimeout(() => setContactSent(false), 3500);
+    } catch {
+      // Mesaj gönderilemedi; formu koru, kullanıcı tekrar deneyebilir.
+    }
   }
 
   if (showGallery) {

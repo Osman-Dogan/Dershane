@@ -1,4 +1,4 @@
-import type { ClassInfo, Exam, ExamResult, ExamType, Student } from "./types";
+import type { ClassInfo, Exam, ExamResult, ExamType, Student, StudentAlan } from "./types";
 import { createClient } from "./supabase/client";
 import { getSession } from "./session";
 import { getActiveAcademicYearIdForSession, getActiveYear } from "./academic-year";
@@ -7,15 +7,39 @@ export const ROSTER_EVENT = "dershane-roster-changed";
 export const EXAM_EVENT = "dershane-exams-updated";
 
 // className()/classGrade() birçok yerde senkron/render-içi çağrılıyor;
-// getClasses() her sayfa yüklemesinde bu önbelleği tazeler.
-let classesCache: ClassInfo[] = [];
+// getClasses() bu önbelleği tazeler. Eskiden her çağrıda ağa gidiyordu (bu
+// değişken sadece hata durumunda yedek olarak okunuyordu) — artık TTL süresi
+// içinde ve okul değişmediği sürece ağ isteği hiç atılmaz; ROSTER_EVENT
+// (sınıf/öğrenci ekle-sil-güncelle) tetiklendiğinde önbellek anında geçersiz
+// kılınır, böylece bayatlık riski olmadan gereksiz tekrar sorgular önlenir.
+const CACHE_TTL_MS = 30000;
+interface CacheEntry<T> {
+  schoolId: string | null;
+  data: T;
+  fetchedAt: number;
+}
+let classesCache: CacheEntry<ClassInfo[]> | null = null;
+
+function isFresh<T>(entry: CacheEntry<T> | null, schoolId: string | null): boolean {
+  return entry !== null && entry.schoolId === schoolId && Date.now() - entry.fetchedAt < CACHE_TTL_MS;
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener(ROSTER_EVENT, () => {
+    classesCache = null;
+    studentsCache = null;
+  });
+}
 
 export async function getClasses(): Promise<ClassInfo[]> {
+  const schoolId = getSession()?.schoolId ?? null;
+  const cached = classesCache;
+  if (isFresh(cached, schoolId)) return cached!.data;
   const supabase = createClient();
   const { data, error } = await supabase.from("classes").select("id, name").is("deleted_at", null).order("name");
-  if (error || !data) return classesCache;
-  classesCache = data as ClassInfo[];
-  return classesCache;
+  if (error || !data) return cached?.data ?? [];
+  classesCache = { schoolId, data: data as ClassInfo[], fetchedAt: Date.now() };
+  return classesCache.data;
 }
 
 export async function addClass(name: string): Promise<ClassInfo> {
@@ -49,6 +73,7 @@ interface StudentRow {
   veli_tel: string | null;
   email: string | null;
   address: string | null;
+  alan: StudentAlan | null;
 }
 
 function rowToStudent(r: StudentRow): Student {
@@ -63,16 +88,23 @@ function rowToStudent(r: StudentRow): Student {
     veliTel: r.veli_tel ?? "",
     email: r.email ?? "",
     address: r.address ?? "",
+    alan: r.alan ?? undefined,
   };
 }
 
-const STUDENT_COLUMNS = "id, name, class_id, school_no, tc, tel, veli, veli_tel, email, address";
+const STUDENT_COLUMNS = "id, name, class_id, school_no, tc, tel, veli, veli_tel, email, address, alan";
+
+let studentsCache: CacheEntry<Student[]> | null = null;
 
 export async function getStudents(): Promise<Student[]> {
+  const schoolId = getSession()?.schoolId ?? null;
+  const cached = studentsCache;
+  if (isFresh(cached, schoolId)) return cached!.data;
   const supabase = createClient();
   const { data, error } = await supabase.from("students").select(STUDENT_COLUMNS).is("deleted_at", null).order("name");
-  if (error || !data) return [];
-  return (data as StudentRow[]).map(rowToStudent);
+  if (error || !data) return cached?.data ?? [];
+  studentsCache = { schoolId, data: (data as StudentRow[]).map(rowToStudent), fetchedAt: Date.now() };
+  return studentsCache.data;
 }
 
 export async function addStudent(data: Omit<Student, "id">): Promise<Student> {
@@ -91,6 +123,7 @@ export async function addStudent(data: Omit<Student, "id">): Promise<Student> {
       veli_tel: data.veliTel,
       email: data.email,
       address: data.address,
+      alan: data.alan ?? null,
     })
     .select(STUDENT_COLUMNS)
     .single();
@@ -111,6 +144,7 @@ export async function updateStudent(id: string, data: Partial<Omit<Student, "id"
   if (data.veliTel !== undefined) patch.veli_tel = data.veliTel;
   if (data.email !== undefined) patch.email = data.email;
   if (data.address !== undefined) patch.address = data.address;
+  if (data.alan !== undefined) patch.alan = data.alan;
   const { error } = await supabase.from("students").update(patch).eq("id", id);
   if (error) throw new Error(error.message);
   window.dispatchEvent(new Event(ROSTER_EVENT));
@@ -261,7 +295,7 @@ export async function saveUploadedExam(exam: NewExamInput, results: NewExamResul
 }
 
 export function className(classId: string): string {
-  return classesCache.find((c) => c.id === classId)?.name ?? "-";
+  return classesCache?.data.find((c) => c.id === classId)?.name ?? "-";
 }
 
 export function classGrade(classId: string): number {

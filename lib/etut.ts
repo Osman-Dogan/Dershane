@@ -121,7 +121,41 @@ export async function deleteEtut(id: string): Promise<void> {
   window.dispatchEvent(new Event(ETUT_EVENT));
 }
 
+// Öğrenci profili sayfası için: eskiden tüm yılın etütleri (tüm okul)
+// çekilip JS'te bu öğrenciye göre filtreleniyordu — bir okulun etüt kataloğu
+// büyüdükçe bu, profil sayfasının en ağır sorgusuydu. Şimdi önce sadece bu
+// öğrenciye/sınıfa ait etüt id'leri (küçük, indeksli sorgular) bulunur,
+// tam kayıtlar yalnızca o id'ler için çekilir.
 export async function getEtutlerForStudent(studentId: string, studentClassId: string): Promise<Etut[]> {
-  const all = await getEtutler();
-  return all.filter((e) => e.studentIds.includes(studentId) || e.classIds.includes(studentClassId));
+  const academicYearId = await getActiveAcademicYearIdForSession();
+  if (!academicYearId) return [];
+  const supabase = createClient();
+
+  const [byStudent, byClass] = await Promise.all([
+    supabase
+      .from("etuts")
+      .select("id, etut_students!inner(student_id)")
+      .eq("academic_year_id", academicYearId)
+      .is("deleted_at", null)
+      .eq("etut_students.student_id", studentId),
+    supabase
+      .from("etuts")
+      .select("id, etut_classes!inner(class_id)")
+      .eq("academic_year_id", academicYearId)
+      .is("deleted_at", null)
+      .eq("etut_classes.class_id", studentClassId),
+  ]);
+
+  const ids = new Set<string>();
+  for (const r of byStudent.data ?? []) ids.add(r.id as string);
+  for (const r of byClass.data ?? []) ids.add(r.id as string);
+  if (ids.size === 0) return [];
+
+  const { data, error } = await supabase
+    .from("etuts")
+    .select(ETUT_COLUMNS)
+    .in("id", [...ids])
+    .order("date", { ascending: false });
+  if (error || !data) return [];
+  return (data as unknown as EtutRow[]).map(rowToEtut);
 }

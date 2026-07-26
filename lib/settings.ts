@@ -31,6 +31,9 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 let settingsCache: Settings = DEFAULT_SETTINGS;
+let settingsCacheSchoolId: string | null = null;
+let settingsFetchedAt = 0;
+const SETTINGS_CACHE_TTL_MS = 30000;
 
 interface SettingsRow {
   kurum_adi: string | null;
@@ -74,6 +77,9 @@ export function getSettingsSync(): Settings {
 export async function getSettings(): Promise<Settings> {
   const session = getSession();
   if (!session?.schoolId) return settingsCache;
+  const fresh =
+    settingsCacheSchoolId === session.schoolId && Date.now() - settingsFetchedAt < SETTINGS_CACHE_TTL_MS;
+  if (fresh) return settingsCache;
   const supabase = createClient();
   const { data, error } = await supabase
     .from("settings")
@@ -82,6 +88,8 @@ export async function getSettings(): Promise<Settings> {
     .maybeSingle();
   if (error || !data) return settingsCache;
   settingsCache = rowToSettings(data as unknown as SettingsRow);
+  settingsCacheSchoolId = session.schoolId;
+  settingsFetchedAt = Date.now();
   return settingsCache;
 }
 
@@ -107,5 +115,7 @@ export async function saveSettings(settings: Settings): Promise<void> {
   );
   if (error) throw new Error(error.message);
   settingsCache = settings;
+  settingsCacheSchoolId = session.schoolId;
+  settingsFetchedAt = Date.now();
   window.dispatchEvent(new Event(SETTINGS_EVENT));
 }

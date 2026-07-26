@@ -34,24 +34,49 @@ function rowToHour(r: LessonHourRow): LessonHour {
 
 const HOUR_COLUMNS = "id, label, start_time, end_time, sort_order";
 
+// Ders saatleri neredeyse hiç değişmez — TTL süresi içinde ve okul
+// değişmediği sürece ağa gidilmez; kaydedince (LESSON_HOURS_EVENT) hemen
+// geçersiz kılınır.
+let hoursCache: { schoolId: string; data: LessonHour[]; fetchedAt: number } | null = null;
+const HOURS_CACHE_TTL_MS = 30000;
+if (typeof window !== "undefined") {
+  window.addEventListener(LESSON_HOURS_EVENT, () => {
+    hoursCache = null;
+  });
+}
+
 export async function getLessonHours(): Promise<LessonHour[]> {
   const session = getSession();
   if (!session?.schoolId) return [];
+  if (
+    hoursCache &&
+    hoursCache.schoolId === session.schoolId &&
+    Date.now() - hoursCache.fetchedAt < HOURS_CACHE_TTL_MS
+  ) {
+    return hoursCache.data;
+  }
   const supabase = createClient();
+  const schoolId = session.schoolId;
+
+  function remember(hours: LessonHour[]): LessonHour[] {
+    hoursCache = { schoolId, data: hours, fetchedAt: Date.now() };
+    return hours;
+  }
+
   const { data, error } = await supabase
     .from("lesson_hours")
     .select(HOUR_COLUMNS)
-    .eq("school_id", session.schoolId)
+    .eq("school_id", schoolId)
     .order("sort_order");
   if (error) return [];
-  if (data && data.length > 0) return (data as LessonHourRow[]).map(rowToHour);
+  if (data && data.length > 0) return remember((data as LessonHourRow[]).map(rowToHour));
 
   // İlk kullanım: varsayılan ders saatleri bu okul için kalıcı hale getirilir.
   const { data: inserted, error: insErr } = await supabase
     .from("lesson_hours")
     .insert(
       DEFAULT_HOURS.map((h, i) => ({
-        school_id: session.schoolId,
+        school_id: schoolId,
         label: h.label,
         start_time: h.start,
         end_time: h.end,
@@ -64,11 +89,11 @@ export async function getLessonHours(): Promise<LessonHour[]> {
     const { data: retry } = await supabase
       .from("lesson_hours")
       .select(HOUR_COLUMNS)
-      .eq("school_id", session.schoolId)
+      .eq("school_id", schoolId)
       .order("sort_order");
-    return retry ? (retry as LessonHourRow[]).map(rowToHour) : [];
+    return remember(retry ? (retry as LessonHourRow[]).map(rowToHour) : []);
   }
-  return (inserted as LessonHourRow[]).sort((a, b) => a.sort_order - b.sort_order).map(rowToHour);
+  return remember((inserted as LessonHourRow[]).sort((a, b) => a.sort_order - b.sort_order).map(rowToHour));
 }
 
 export async function saveLessonHours(hours: LessonHour[]): Promise<void> {

@@ -1,11 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
+// Bu middleware, eşleşen HER istekte (sayfa geçişleri dahil) çalışır ve her
+// seferinde iki sıralı ağ isteği yapıyordu: auth.getUser() (JWT'yi Supabase
+// Auth'a karşı doğrular — GÜVENLİK İÇİN KORUNMALI, getSession()'a
+// düşürülmemeli) ve ardından profiles.role sorgusu. Bu ikinci sorgu, sayfa
+// geçişlerinin "inanılmaz yavaş" hissettirmesinin doğrudan sebebiydi (dev
+// sunucusu loglarında proxy.ts tek başına 170-700ms tutuyordu). Rol nadiren
+// değiştiği için kısa süreli (30sn) bellek-içi önbelleğe alınır — getUser()
+// doğrulaması her istekte hâlâ gerçekten yapılır, sadece rol sorgusu atlanır.
+const ROLE_CACHE_TTL_MS = 30000;
+const roleCache = new Map<string, { role: string | null; expiresAt: number }>();
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // "/" is the public marketing site — accessible to everyone regardless of session.
   if (pathname === "/") {
+    return NextResponse.next();
+  }
+
+  // API route'lar kendi yetki kontrolünü kendi içinde yapıyor (bkz.
+  // requireSuperAdmin/requireYoneticiOrAdmin route handler'larda) — bu
+  // sayfa-navigasyonu yönlendirme mantığı fetch/JSON isteklerine uygulanırsa
+  // (ör. süper admin bir API'yi çağırdığında role==="admin" && !pathname.
+  // startsWith("/admin") koşulu tetiklenip isteği /admin'e yönlendiriyordu,
+  // API her zaman HTML döndürüyordu) her API çağrısını bozar.
+  if (pathname.startsWith("/api")) {
     return NextResponse.next();
   }
 
@@ -31,8 +52,14 @@ export async function proxy(request: NextRequest) {
 
   let role: string | null = null;
   if (user) {
-    const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
-    role = profile?.role === "super_admin" ? "admin" : profile?.role ?? null;
+    const cached = roleCache.get(user.id);
+    if (cached && cached.expiresAt > Date.now()) {
+      role = cached.role;
+    } else {
+      const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+      role = profile?.role === "super_admin" ? "admin" : profile?.role ?? null;
+      roleCache.set(user.id, { role, expiresAt: Date.now() + ROLE_CACHE_TTL_MS });
+    }
   }
 
   if (pathname === "/login") {

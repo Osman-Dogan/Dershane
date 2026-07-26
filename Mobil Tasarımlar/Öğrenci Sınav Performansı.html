@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
+    <title>Öğrenci Sınav Performansı — Dershane</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { brand: { DEFAULT: '#0f172a' } },
+                    borderRadius: { DEFAULT: '0px', 'none': '0px' }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * { box-shadow: none !important; border-radius: 0px !important; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f8fafc;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: #e2e8f0;
+            border: 1px solid #cbd5e1;
+        }
+        .progress-fill {
+            height: 100%;
+            transition: width 0.6s ease;
+        }
+
+        .grade-badge {
+            font-size: 0.6rem;
+            font-weight: 600;
+            padding: 0.1rem 0.5rem;
+            border: 1px solid;
+            text-transform: uppercase;
+        }
+        .grade-badge.high {
+            background: #f0fdf4;
+            color: #16a34a;
+            border-color: #bbf7d0;
+        }
+        .grade-badge.medium {
+            background: #fffbeb;
+            color: #d97706;
+            border-color: #fde68a;
+        }
+        .grade-badge.low {
+            background: #fef2f2;
+            color: #dc2626;
+            border-color: #fecaca;
+        }
+
+        .back-link:hover { background: #f8fafc; }
+        .stat-card { border-left: 3px solid #0f172a; }
+
+        .touch-target {
+            min-height: 44px;
+            min-width: 44px;
+            padding: 0.6rem 0.8rem;
+            font-size: 0.8rem;
+        }
+
+        .card-hover:hover {
+            border-color: #94a3b8;
+            transition: border-color 0.2s;
+        }
+
+        /* Mobil grafik yüksekliği */
+        @media (max-width: 767px) {
+            .chart-container { height: 200px; }
+        }
+        @media (min-width: 768px) {
+            .chart-container { height: 240px; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 p-4 md:p-6">
+
+    <div class="max-w-5xl mx-auto space-y-4 md:space-y-6">
+
+        <!-- ===== ÜST BİLGİ & GERİ DÖN ===== -->
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-slate-200 pb-4 gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="#" onclick="history.back()" class="flex items-center gap-1.5 text-xs text-slate-600 hover:text-slate-900 border border-slate-300 px-3 py-1.5 hover:bg-slate-50 transition-colors touch-target">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span>Geri Dön</span>
+                </a>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900">345 TYT Deneme 3</h1>
+                    <p class="text-xs text-slate-500 mt-0.5">12.07.2026</p>
+                </div>
+            </div>
+            <div class="text-left sm:text-right w-full sm:w-auto">
+                <span class="text-xs text-slate-500">Öğrenci</span>
+                <p class="text-sm font-bold text-slate-900" id="studentNameHeader">Ahmet Yılmaz</p>
+                <p class="text-[10px] text-slate-400 font-mono">12-A · #1042</p>
+            </div>
+        </div>
+
+        <!-- ===== ÖĞRENCİ BİLGİ KARTI (mobilde 2'li grid) ===== -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 text-xs">
+            <div class="stat-card bg-white border border-slate-200 p-3 md:p-4 space-y-1 card-hover">
+                <span class="text-slate-500 font-medium block">Ad Soyad</span>
+                <span class="text-base font-bold text-slate-900" id="infoName">Ahmet Yılmaz</span>
+            </div>
+            <div class="stat-card bg-white border border-slate-200 p-3 md:p-4 space-y-1 card-hover">
+                <span class="text-slate-500 font-medium block">Sınıf / No</span>
+                <span class="text-base font-bold text-slate-900" id="infoClassNo">12-A · #1042</span>
+            </div>
+            <div class="stat-card bg-white border border-slate-200 p-3 md:p-4 space-y-1 card-hover">
+                <span class="text-slate-500 font-medium block">Sınavdaki Sırası</span>
+                <span class="text-base font-bold font-mono text-slate-900" id="infoRank">1. sırada</span>
+            </div>
+            <div class="stat-card bg-white border border-slate-200 p-3 md:p-4 space-y-1 card-hover">
+                <span class="text-slate-500 font-medium block">Genel Durum</span>
+                <span class="text-base font-bold text-emerald-600" id="infoStatus">Başarılı</span>
+            </div>
+        </div>
+
+        <!-- ===== SINAV SONUÇLARI (mobilde scroll yok, düzenli) ===== -->
+        <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-3">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">Sınav Sonuçları</h2>
+            <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 md:gap-3 text-center">
+                <div class="bg-slate-50 border border-slate-200 p-2 md:p-3">
+                    <span class="text-slate-500 block text-[9px] md:text-[10px] uppercase tracking-wider">Türkçe</span>
+                    <span class="text-xl md:text-2xl font-bold font-mono text-slate-900" id="resultTurkce">32.5</span>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 p-2 md:p-3">
+                    <span class="text-slate-500 block text-[9px] md:text-[10px] uppercase tracking-wider">Matematik</span>
+                    <span class="text-xl md:text-2xl font-bold font-mono text-slate-900" id="resultMatematik">28.0</span>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 p-2 md:p-3">
+                    <span class="text-slate-500 block text-[9px] md:text-[10px] uppercase tracking-wider">Sosyal</span>
+                    <span class="text-xl md:text-2xl font-bold font-mono text-slate-900" id="resultSosyal">15.0</span>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 p-2 md:p-3">
+                    <span class="text-slate-500 block text-[9px] md:text-[10px] uppercase tracking-wider">Fen</span>
+                    <span class="text-xl md:text-2xl font-bold font-mono text-slate-900" id="resultFen">13.7</span>
+                </div>
+                <div class="bg-slate-900 border border-slate-900 p-2 md:p-3 col-span-3 sm:col-span-1">
+                    <span class="text-white block text-[9px] md:text-[10px] uppercase tracking-wider">Toplam</span>
+                    <span class="text-xl md:text-2xl font-bold font-mono text-white" id="resultToplam">89.2</span>
+                </div>
+            </div>
+            <div class="flex flex-col sm:flex-row justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-100 gap-1">
+                <span>Sınıf Ortalaması: <strong class="text-slate-900">58.4</strong></span>
+                <span>Öğrenci Farkı: <strong class="text-emerald-600">+30.8</strong></span>
+            </div>
+        </div>
+
+        <!-- ===== SINAV SONUÇ KARNESİ ===== -->
+        <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-3" id="karneContainer">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">Sınav Sonuç Karnesi</h2>
+            <div id="karneContent">
+                <!-- JS ile doldurulacak -->
+            </div>
+        </div>
+
+        <!-- ===== PERFORMANS GRAFİĞİ ===== -->
+        <div class="bg-white border border-slate-200 p-3 md:p-4 space-y-3">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">Ders Bazlı Performans</h2>
+            <div class="chart-container">
+                <canvas id="performanceChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // ===== ÖRNEK VERİLER =====
+        const studentData = {
+            id: 1,
+            name: 'Ahmet Yılmaz',
+            class: '12-A',
+            schoolNo: '1042',
+            rank: 1,
+            scores: { turkce: 32.5, matematik: 28.0, sosyal: 15.0, fen: 13.7, toplam: 89.2 },
+            classAvg: 58.4,
+            status: 'Başarılı'
+        };
+
+        const karneData = {
+            hasKarne: true,
+            dersler: [
+                { ders: 'Matematik', konu: 'Olasılık', basari: 40, durum: 'Zayıf' },
+                { ders: 'Matematik', konu: 'Trigonometri 2', basari: 42, durum: 'Zayıf' },
+                { ders: 'Fizik', konu: 'Elektromanyetik Dalgalar', basari: 28, durum: 'Zayıf' },
+                { ders: 'Türkçe', konu: 'Paragraf', basari: 85, durum: 'İyi' },
+                { ders: 'Türkçe', konu: 'Dil Bilgisi', basari: 78, durum: 'İyi' },
+            ]
+        };
+
+        // ===== BİLGİLERİ DOLDUR =====
+        document.getElementById('studentNameHeader').textContent = studentData.name;
+        document.getElementById('infoName').textContent = studentData.name;
+        document.getElementById('infoClassNo').textContent = studentData.class + ' · #' + studentData.schoolNo;
+        document.getElementById('infoRank').textContent = studentData.rank + '. sırada';
+        document.getElementById('infoStatus').textContent = studentData.status;
+        document.getElementById('infoStatus').className = 'text-base font-bold ' + (studentData.status === 'Başarılı' ? 'text-emerald-600' : 'text-red-600');
+
+        document.getElementById('resultTurkce').textContent = studentData.scores.turkce;
+        document.getElementById('resultMatematik').textContent = studentData.scores.matematik;
+        document.getElementById('resultSosyal').textContent = studentData.scores.sosyal;
+        document.getElementById('resultFen').textContent = studentData.scores.fen;
+        document.getElementById('resultToplam').textContent = studentData.scores.toplam;
+
+        // ===== KARNE BİLGİLERİ =====
+        const karneContainer = document.getElementById('karneContent');
+        if (karneData.hasKarne && karneData.dersler.length > 0) {
+            let html = '<div class="space-y-2 text-xs">';
+            karneData.dersler.forEach(item => {
+                const badgeClass = item.basari >= 70 ? 'high' : (item.basari >= 50 ? 'medium' : 'low');
+                const progressColor = item.basari >= 70 ? 'bg-emerald-500' : item.basari >= 50 ? 'bg-amber-500' : 'bg-red-500';
+                const textColor = item.basari >= 70 ? 'text-emerald-600' : item.basari >= 50 ? 'text-amber-600' : 'text-red-600';
+                html += `
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-slate-100 py-2 gap-1">
+                        <div>
+                            <span class="font-medium text-slate-900">${item.ders}</span>
+                            <span class="text-slate-500 ml-2 text-[10px]">${item.konu}</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                            <div class="flex-1 sm:w-20">
+                                <div class="progress-bar">
+                                    <div class="progress-fill ${progressColor}" style="width: ${item.basari}%;"></div>
+                                </div>
+                            </div>
+                            <span class="font-mono font-bold ${textColor} text-[10px]">%${item.basari}</span>
+                            <span class="grade-badge ${badgeClass}">${item.durum}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            karneContainer.innerHTML = html;
+            document.getElementById('karneContainer').style.display = 'block';
+        } else {
+            karneContainer.innerHTML = `<p class="text-xs text-slate-400 italic">Bu öğrenci için karne bilgisi bulunamadı.</p>`;
+        }
+
+        // ===== GRAFİK =====
+        const ctx = document.getElementById('performanceChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Türkçe', 'Matematik', 'Sosyal', 'Fen'],
+                datasets: [
+                    {
+                        label: 'Öğrenci Net',
+                        data: [studentData.scores.turkce, studentData.scores.matematik, studentData.scores.sosyal, studentData.scores.fen],
+                        backgroundColor: '#0f172a',
+                        borderColor: '#0f172a',
+                        borderWidth: 1,
+                        barPercentage: 0.5,
+                    },
+                    {
+                        label: 'Sınıf Ortalaması',
+                        data: [32.0, 24.5, 11.0, 9.5],
+                        backgroundColor: '#94a3b8',
+                        borderColor: '#94a3b8',
+                        borderWidth: 1,
+                        barPercentage: 0.5,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            font: { size: 9 },
+                            boxWidth: 12,
+                            padding: 8
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { font: { size: 9 } },
+                        grid: { color: '#e2e8f0', drawBorder: false }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 9 } }
+                    }
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>

@@ -7,7 +7,6 @@ import { getLessonHours, LESSON_HOURS_EVENT, saveLessonHours, type LessonHour } 
 import Modal from "@/components/ui/Modal";
 import AccessDenied from "@/components/ui/AccessDenied";
 import { usePageAccess } from "@/lib/use-access";
-import { downloadPdfReport } from "@/lib/pdf-report";
 
 const invoices = [
   { ay: "Haziran 2026", tutar: "₺ 699", durum: "Ödendi" },
@@ -64,7 +63,8 @@ export default function AyarlarPage() {
     setTimeout(() => setHoursSaved(false), 2500);
   }
 
-  function downloadInvoices() {
+  async function downloadInvoices() {
+    const { downloadPdfReport } = await import("@/lib/pdf-report");
     downloadPdfReport({
       title: "Fatura Geçmişi",
       subtitle: `${settings.kurumAdi || "Dershane"} — Abonelik fatura dökümü`,
