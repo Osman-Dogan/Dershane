@@ -1,6 +1,6 @@
 import { createClient } from "./supabase/client";
 import { getSession } from "./session";
-import { resolveActiveAcademicYearId } from "./academic-year";
+import { getActiveAcademicYearIdForSession, resolveActiveAcademicYearId } from "./academic-year";
 import type { WrittenExam } from "./types";
 
 export const WRITTEN_EXAMS_EVENT = "dershane-written-exams-updated";
@@ -72,10 +72,13 @@ function rowToWrittenExam(r: WrittenExamRow): WrittenExam {
 const WRITTEN_EXAM_COLUMNS = "id, student_id, lesson, exam_type, date, score, description, created_by";
 
 export async function getWrittenExams(): Promise<WrittenExam[]> {
+  const academicYearId = await getActiveAcademicYearIdForSession();
+  if (!academicYearId) return [];
   const supabase = createClient();
   const { data, error } = await supabase
     .from("written_exams")
     .select(WRITTEN_EXAM_COLUMNS)
+    .eq("academic_year_id", academicYearId)
     .is("deleted_at", null)
     .order("date", { ascending: false });
   if (error || !data) return [];
@@ -133,11 +136,14 @@ export async function deleteWrittenExam(id: string): Promise<void> {
 }
 
 export async function getWrittenExamsForStudent(studentId: string): Promise<WrittenExam[]> {
+  const academicYearId = await getActiveAcademicYearIdForSession();
+  if (!academicYearId) return [];
   const supabase = createClient();
   const { data, error } = await supabase
     .from("written_exams")
     .select(WRITTEN_EXAM_COLUMNS)
     .eq("student_id", studentId)
+    .eq("academic_year_id", academicYearId)
     .is("deleted_at", null)
     .order("date", { ascending: false });
   if (error || !data) return [];

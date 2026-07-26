@@ -1,6 +1,6 @@
 import { createClient } from "./supabase/client";
 import { getSession } from "./session";
-import { resolveActiveAcademicYearId } from "./academic-year";
+import { getActiveAcademicYearIdForSession, resolveActiveAcademicYearId } from "./academic-year";
 
 // Bir ders saatinin "işlendi" kaydı — devamsızlık girilsin girilmesin,
 // öğretmen Kaydet'e bastığında bir oturum oluşur (aynı slot+tarih için
@@ -48,8 +48,14 @@ function rowToOturum(r: DersOturumuRow): DersOturumu {
 const OTURUM_COLUMNS = "id, slot_id, date, class_id, lesson, teacher_id, teacher_name, topic, deleted_at";
 
 export async function getDersOturumlari(): Promise<DersOturumu[]> {
+  const academicYearId = await getActiveAcademicYearIdForSession();
+  if (!academicYearId) return [];
   const supabase = createClient();
-  const { data, error } = await supabase.from("ders_oturumlari").select(OTURUM_COLUMNS).is("deleted_at", null);
+  const { data, error } = await supabase
+    .from("ders_oturumlari")
+    .select(OTURUM_COLUMNS)
+    .eq("academic_year_id", academicYearId)
+    .is("deleted_at", null);
   if (error || !data) return [];
   return (data as unknown as DersOturumuRow[]).map(rowToOturum);
 }
@@ -67,11 +73,14 @@ export async function oturumVarMi(slotId: string, date: string): Promise<boolean
 }
 
 export async function getOturumForSlot(slotId: string): Promise<DersOturumu[]> {
+  const academicYearId = await getActiveAcademicYearIdForSession();
+  if (!academicYearId) return [];
   const supabase = createClient();
   const { data, error } = await supabase
     .from("ders_oturumlari")
     .select(OTURUM_COLUMNS)
     .eq("slot_id", slotId)
+    .eq("academic_year_id", academicYearId)
     .is("deleted_at", null)
     .order("date", { ascending: false });
   if (error || !data) return [];
@@ -79,11 +88,14 @@ export async function getOturumForSlot(slotId: string): Promise<DersOturumu[]> {
 }
 
 export async function getOturumlarForClass(classId: string): Promise<DersOturumu[]> {
+  const academicYearId = await getActiveAcademicYearIdForSession();
+  if (!academicYearId) return [];
   const supabase = createClient();
   const { data, error } = await supabase
     .from("ders_oturumlari")
     .select(OTURUM_COLUMNS)
     .eq("class_id", classId)
+    .eq("academic_year_id", academicYearId)
     .is("deleted_at", null)
     .order("date", { ascending: false });
   if (error || !data) return [];

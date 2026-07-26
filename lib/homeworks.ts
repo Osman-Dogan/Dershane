@@ -1,6 +1,6 @@
 import { createClient } from "./supabase/client";
 import { getSession } from "./session";
-import { resolveActiveAcademicYearId } from "./academic-year";
+import { getActiveAcademicYearIdForSession, resolveActiveAcademicYearId } from "./academic-year";
 import { className } from "./data";
 import type { Homework } from "./types";
 
@@ -40,10 +40,13 @@ function rowToHomework(r: HomeworkRow): Homework {
 }
 
 export async function getHomeworks(): Promise<Homework[]> {
+  const academicYearId = await getActiveAcademicYearIdForSession();
+  if (!academicYearId) return [];
   const supabase = createClient();
   const { data, error } = await supabase
     .from("homeworks")
     .select(HOMEWORK_COLUMNS)
+    .eq("academic_year_id", academicYearId)
     .is("deleted_at", null)
     .order("due_date", { ascending: false });
   if (error || !data) return [];
@@ -117,6 +120,8 @@ export async function deleteHomework(id: string): Promise<void> {
 // Bir öğrenciye atanmış ödevler — atama tipi (sınıf/öğrenci) fark etmeksizin
 // homework_progress kaydında o öğrencinin id'si varsa ona atanmış demektir.
 export async function getHomeworksForStudent(studentId: string): Promise<Homework[]> {
+  const academicYearId = await getActiveAcademicYearIdForSession();
+  if (!academicYearId) return [];
   const supabase = createClient();
   const { data: progressRows } = await supabase.from("homework_progress").select("homework_id").eq("student_id", studentId);
   const ids = [...new Set((progressRows ?? []).map((p) => p.homework_id as string))];
@@ -125,6 +130,7 @@ export async function getHomeworksForStudent(studentId: string): Promise<Homewor
     .from("homeworks")
     .select(HOMEWORK_COLUMNS)
     .in("id", ids)
+    .eq("academic_year_id", academicYearId)
     .is("deleted_at", null)
     .order("due_date", { ascending: false });
   if (error || !data) return [];

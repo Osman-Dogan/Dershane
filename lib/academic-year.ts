@@ -75,3 +75,13 @@ export async function resolveActiveAcademicYearId(schoolId: string): Promise<str
     .single();
   return data?.id ?? null;
 }
+
+// Oturumdaki okulun aktif eğitim yılının academic_years.id'si — yıl bazlı
+// tüm liste okumaları (denemeler, yazılılar, ödevler, etütler, ders
+// oturumları, devamsızlık, görüşme notları) bununla filtrelenir ki eski
+// localStorage'daki "her yıl kendi kutusunda" izolasyonu korunsun.
+export async function getActiveAcademicYearIdForSession(): Promise<string | null> {
+  const session = getSession();
+  if (!session?.schoolId) return null;
+  return resolveActiveAcademicYearId(session.schoolId);
+}

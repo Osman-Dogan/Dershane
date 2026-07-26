@@ -1,7 +1,7 @@
 import type { ClassInfo, Exam, ExamResult, ExamType, Student } from "./types";
 import { createClient } from "./supabase/client";
 import { getSession } from "./session";
-import { getActiveYear } from "./academic-year";
+import { getActiveAcademicYearIdForSession, getActiveYear } from "./academic-year";
 
 export const ROSTER_EVENT = "dershane-roster-changed";
 export const EXAM_EVENT = "dershane-exams-updated";
@@ -149,11 +149,16 @@ function rowToExam(r: ExamRow): Exam {
 
 const EXAM_COLUMNS = "id, name, date, type, exam_classes(class_id)";
 
+// Sadece aktif eğitim yılının denemeleri döner — eski localStorage'daki
+// "her yıl kendi kutusunda" izolasyonuyla aynı davranış.
 export async function getAllExams(): Promise<Exam[]> {
+  const academicYearId = await getActiveAcademicYearIdForSession();
+  if (!academicYearId) return [];
   const supabase = createClient();
   const { data, error } = await supabase
     .from("exams")
     .select(EXAM_COLUMNS)
+    .eq("academic_year_id", academicYearId)
     .is("deleted_at", null)
     .order("date", { ascending: false });
   if (error || !data) return [];
@@ -187,9 +192,17 @@ export async function getResultsForExam(examId: string): Promise<ExamResult[]> {
   return data.map(rowToResult);
 }
 
+// Yalnızca aktif eğitim yılındaki denemelerin sonuçları döner (exam_results'ta
+// academic_year_id yok — exams.academic_year_id üzerinden inner join ile filtrelenir).
 export async function getResultsForStudent(studentId: string): Promise<ExamResult[]> {
+  const academicYearId = await getActiveAcademicYearIdForSession();
+  if (!academicYearId) return [];
   const supabase = createClient();
-  const { data, error } = await supabase.from("exam_results").select(RESULT_COLUMNS).eq("student_id", studentId);
+  const { data, error } = await supabase
+    .from("exam_results")
+    .select(`${RESULT_COLUMNS}, exams!inner(academic_year_id)`)
+    .eq("student_id", studentId)
+    .eq("exams.academic_year_id", academicYearId);
   if (error || !data) return [];
   return data.map(rowToResult);
 }

@@ -1,6 +1,6 @@
 import { createClient } from "./supabase/client";
 import { getSession } from "./session";
-import { resolveActiveAcademicYearId } from "./academic-year";
+import { getActiveAcademicYearIdForSession, resolveActiveAcademicYearId } from "./academic-year";
 
 export interface GorusmeNotu {
   id: string;
@@ -43,11 +43,14 @@ function rowToNote(r: GorusmeNotuRow): GorusmeNotu {
 const NOTE_COLUMNS = "id, student_id, date, type, text, created_by, created_by_name, deleted_at";
 
 export async function getNotlarForStudent(studentId: string): Promise<GorusmeNotu[]> {
+  const academicYearId = await getActiveAcademicYearIdForSession();
+  if (!academicYearId) return [];
   const supabase = createClient();
   const { data, error } = await supabase
     .from("gorusme_notlari")
     .select(NOTE_COLUMNS)
     .eq("student_id", studentId)
+    .eq("academic_year_id", academicYearId)
     .is("deleted_at", null)
     .order("date", { ascending: false });
   if (error || !data) return [];

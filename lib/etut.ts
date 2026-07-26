@@ -1,6 +1,6 @@
 import { createClient } from "./supabase/client";
 import { getSession } from "./session";
-import { resolveActiveAcademicYearId } from "./academic-year";
+import { getActiveAcademicYearIdForSession, resolveActiveAcademicYearId } from "./academic-year";
 
 export type EtutStatus = "planlandi" | "yapildi" | "iptal" | "ertelendi";
 export type EtutAssignType = "classes" | "students";
@@ -58,10 +58,13 @@ function rowToEtut(r: EtutRow): Etut {
 }
 
 export async function getEtutler(): Promise<Etut[]> {
+  const academicYearId = await getActiveAcademicYearIdForSession();
+  if (!academicYearId) return [];
   const supabase = createClient();
   const { data, error } = await supabase
     .from("etuts")
     .select(ETUT_COLUMNS)
+    .eq("academic_year_id", academicYearId)
     .is("deleted_at", null)
     .order("date", { ascending: false });
   if (error || !data) return [];

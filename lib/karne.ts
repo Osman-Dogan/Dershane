@@ -1,5 +1,6 @@
 import { createClient } from "./supabase/client";
 import { getSession } from "./session";
+import { getActiveAcademicYearIdForSession } from "./academic-year";
 
 export interface KarneTopicRow {
   ders: string;
@@ -43,9 +44,17 @@ function rowToKarne(r: KarneRecordRow): KarneRecord {
 
 const KARNE_COLUMNS = "id, exam_id, student_id, file_name, puan, genel_sira, karne_topics(ders, konu, basari)";
 
+// Yalnızca aktif eğitim yılındaki denemelerin karneleri döner (karne_records'ta
+// academic_year_id yok — exams.academic_year_id üzerinden inner join ile filtrelenir).
 export async function getKarneRecords(): Promise<KarneRecord[]> {
+  const academicYearId = await getActiveAcademicYearIdForSession();
+  if (!academicYearId) return [];
   const supabase = createClient();
-  const { data, error } = await supabase.from("karne_records").select(KARNE_COLUMNS).is("deleted_at", null);
+  const { data, error } = await supabase
+    .from("karne_records")
+    .select(`${KARNE_COLUMNS}, exams!inner(academic_year_id)`)
+    .eq("exams.academic_year_id", academicYearId)
+    .is("deleted_at", null);
   if (error || !data) return [];
   return (data as unknown as KarneRecordRow[]).map(rowToKarne);
 }
@@ -106,11 +115,14 @@ export async function getKarnesForExam(examId: string): Promise<KarneRecord[]> {
 }
 
 export async function getKarnesForStudent(studentId: string): Promise<KarneRecord[]> {
+  const academicYearId = await getActiveAcademicYearIdForSession();
+  if (!academicYearId) return [];
   const supabase = createClient();
   const { data, error } = await supabase
     .from("karne_records")
-    .select(KARNE_COLUMNS)
+    .select(`${KARNE_COLUMNS}, exams!inner(academic_year_id)`)
     .eq("student_id", studentId)
+    .eq("exams.academic_year_id", academicYearId)
     .is("deleted_at", null);
   if (error || !data) return [];
   return (data as unknown as KarneRecordRow[]).map(rowToKarne);

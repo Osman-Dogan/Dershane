@@ -1,6 +1,6 @@
 import { createClient } from "./supabase/client";
 import { getSession } from "./session";
-import { resolveActiveAcademicYearId } from "./academic-year";
+import { getActiveAcademicYearIdForSession, resolveActiveAcademicYearId } from "./academic-year";
 
 // Sadece devamsız (gelmedi) işaretlenen öğrenciler için kayıt oluşturulur —
 // gelen öğrenciler için ayrıca bir "geldi" kaydı tutulmaz (istisna bazlı
@@ -55,18 +55,27 @@ const DEVAMSIZLIK_COLUMNS =
   "id, oturum_id, slot_id, date, class_id, lesson, student_id, student_name, teacher_id, teacher_name, deleted_at";
 
 export async function getDevamsizlikKayitlari(): Promise<DevamsizlikKaydi[]> {
+  const academicYearId = await getActiveAcademicYearIdForSession();
+  if (!academicYearId) return [];
   const supabase = createClient();
-  const { data, error } = await supabase.from("devamsizlik").select(DEVAMSIZLIK_COLUMNS).is("deleted_at", null);
+  const { data, error } = await supabase
+    .from("devamsizlik")
+    .select(DEVAMSIZLIK_COLUMNS)
+    .eq("academic_year_id", academicYearId)
+    .is("deleted_at", null);
   if (error || !data) return [];
   return (data as unknown as DevamsizlikRow[]).map(rowToKayit);
 }
 
 export async function getDevamsizlikForStudent(studentId: string): Promise<DevamsizlikKaydi[]> {
+  const academicYearId = await getActiveAcademicYearIdForSession();
+  if (!academicYearId) return [];
   const supabase = createClient();
   const { data, error } = await supabase
     .from("devamsizlik")
     .select(DEVAMSIZLIK_COLUMNS)
     .eq("student_id", studentId)
+    .eq("academic_year_id", academicYearId)
     .is("deleted_at", null)
     .order("date", { ascending: false });
   if (error || !data) return [];
@@ -74,11 +83,14 @@ export async function getDevamsizlikForStudent(studentId: string): Promise<Devam
 }
 
 export async function getDevamsizlikForClass(classId: string): Promise<DevamsizlikKaydi[]> {
+  const academicYearId = await getActiveAcademicYearIdForSession();
+  if (!academicYearId) return [];
   const supabase = createClient();
   const { data, error } = await supabase
     .from("devamsizlik")
     .select(DEVAMSIZLIK_COLUMNS)
     .eq("class_id", classId)
+    .eq("academic_year_id", academicYearId)
     .is("deleted_at", null)
     .order("date", { ascending: false });
   if (error || !data) return [];
