@@ -1,21 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clock, Database, Download, Mail, MapPin, Phone, RefreshCw, Save } from "lucide-react";
+import { Clock, Download, Mail, MapPin, Phone, Save } from "lucide-react";
 import { DEFAULT_SETTINGS, getSettings, saveSettings, type Settings } from "@/lib/settings";
 import { getLessonHours, LESSON_HOURS_EVENT, saveLessonHours, type LessonHour } from "@/lib/lesson-hours";
 import Modal from "@/components/ui/Modal";
 import AccessDenied from "@/components/ui/AccessDenied";
 import { usePageAccess } from "@/lib/use-access";
 import { downloadPdfReport } from "@/lib/pdf-report";
-import {
-  getSonYedekSnapshot,
-  getYedeklemeLog,
-  YEDEKLEME_EVENT,
-  yedekAl,
-  yedegiIndir,
-  type YedeklemeLogKaydi,
-} from "@/lib/yedekleme";
 
 const invoices = [
   { ay: "Haziran 2026", tutar: "₺ 699", durum: "Ödendi" },
@@ -41,10 +33,6 @@ export default function AyarlarPage() {
   const [lessonHours, setLessonHours] = useState<LessonHour[]>([]);
   const [hoursSaved, setHoursSaved] = useState(false);
 
-  const [yedekLog, setYedekLog] = useState<YedeklemeLogKaydi[]>([]);
-  const [sonYedekTarihi, setSonYedekTarihi] = useState<string | null>(null);
-  const [yedekToast, setYedekToast] = useState(false);
-
   useEffect(() => {
     getSettings().then((s) => {
       setSettings(s);
@@ -57,28 +45,6 @@ export default function AyarlarPage() {
       window.removeEventListener(LESSON_HOURS_EVENT, onHoursChange);
     };
   }, []);
-
-  useEffect(() => {
-    function loadYedek() {
-      setYedekLog(getYedeklemeLog());
-      setSonYedekTarihi(getSonYedekSnapshot()?.alinmaTarihi ?? null);
-    }
-    loadYedek();
-    window.addEventListener(YEDEKLEME_EVENT, loadYedek);
-    return () => window.removeEventListener(YEDEKLEME_EVENT, loadYedek);
-  }, []);
-
-  function simdiYedekle() {
-    yedekAl();
-    setYedekToast(true);
-    setTimeout(() => setYedekToast(false), 2500);
-  }
-
-  function yedegiIndirClick() {
-    if (!yedegiIndir()) {
-      alert("Henüz alınmış bir yedek yok. Önce \"Şimdi Yedekle\"ye tıklayın.");
-    }
-  }
 
   async function saveSchoolName() {
     const next = { ...settings, kurumAdi: kurumAdi.trim() || "Dershane" };
@@ -177,52 +143,6 @@ export default function AyarlarPage() {
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <div className="flex items-center gap-2">
-                <Database className="w-4 h-4 text-slate-700" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Veri Yedekleme</h2>
-              </div>
-              <button onClick={simdiYedekle} className="flex items-center gap-1 text-xs text-slate-600 hover:text-slate-900">
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>Şimdi Yedekle</span>
-              </button>
-            </div>
-            <p className="text-[10px] text-slate-400 -mt-1">
-              Tüm veriler günde bir kez otomatik olarak yedeklenir. Cihazınıza indirdiğiniz yedek, tarayıcı hafızasından bağımsız gerçek bir dosyadır.
-            </p>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500">Son yedek</span>
-              <span className="font-mono font-semibold text-slate-900">
-                {sonYedekTarihi ? new Date(sonYedekTarihi).toLocaleString("tr-TR") : "Henüz alınmadı"}
-              </span>
-            </div>
-            <button onClick={yedegiIndirClick} className="text-xs text-slate-600 hover:text-slate-900 flex items-center gap-1">
-              <Download className="w-3.5 h-3.5" />
-              <span>Son Yedeği İndir (.json)</span>
-            </button>
-            <div>
-              <p className="text-[10px] font-mono text-slate-500 uppercase mb-1.5">Yedekleme Günlüğü</p>
-              <div className="space-y-1 max-h-32 overflow-y-auto scroll-area">
-                {yedekLog.length === 0 && <p className="text-xs text-slate-400 italic">Henüz yedekleme kaydı yok.</p>}
-                {yedekLog.slice(0, 10).map((l) => (
-                  <div key={l.id} className="flex items-center justify-between text-[11px] border-b border-slate-50 last:border-0 py-1">
-                    <span className="font-mono text-slate-500">{new Date(l.tarih).toLocaleString("tr-TR")}</span>
-                    <span
-                      className={
-                        l.durum === "basarili"
-                          ? "text-[10px] font-semibold px-1.5 py-0.5 border uppercase bg-green-50 text-green-600 border-green-200"
-                          : "text-[10px] font-semibold px-1.5 py-0.5 border uppercase bg-red-50 text-red-600 border-red-200"
-                      }
-                      title={l.hata}
-                    >
-                      {l.durum === "basarili" ? "Başarılı" : "Başarısız"}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
         </div>
 
         <div className="space-y-6">
@@ -330,9 +250,9 @@ export default function AyarlarPage() {
         </div>
       </Modal>
 
-      {(saved || hoursSaved || yedekToast) && (
+      {(saved || hoursSaved) && (
         <div className="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50">
-          {saved ? "Kurum adı kaydedildi ✓" : yedekToast ? "Yedekleme tamamlandı ✓" : "Ders saatleri kaydedildi ✓"}
+          {saved ? "Kurum adı kaydedildi ✓" : "Ders saatleri kaydedildi ✓"}
         </div>
       )}
     </>
