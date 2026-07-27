@@ -11,12 +11,14 @@ import {
   Edit3,
   Eye,
   GraduationCap,
+  KeyRound,
   LineChart as LineChartIcon,
   MessageSquare,
   NotebookTabs,
   PlusCircle,
   Trash2,
   User,
+  UserCog,
   UserX,
 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
@@ -45,8 +47,11 @@ import {
 } from "@/lib/calisma-programi";
 import { DEVAMSIZLIK_EVENT, getDevamsizlikForStudent, type DevamsizlikKaydi } from "@/lib/devamsizlik";
 import { getTeachers, type Teacher } from "@/lib/teachers";
-import { canEdit, getAccess, type AccessLevel } from "@/lib/permissions";
+import { canEdit, generatePassword, getAccess, type AccessLevel } from "@/lib/permissions";
+import { createStudentAccount, removeStudentAccount, updateStudentAccount } from "@/lib/student-accounts";
 import { usePageAccess } from "@/lib/use-access";
+import { useConfirm } from "@/lib/use-confirm";
+import Toast from "@/components/ui/Toast";
 import { topicPillClass } from "@/lib/topic-performance";
 import { getWrittenExamsForStudent, WRITTEN_EXAMS_EVENT } from "@/lib/written-exams";
 import type { ClassInfo, Exam, ExamResult, Homework, Student, WrittenExam } from "@/lib/types";
@@ -97,17 +102,18 @@ function classifyDers(dersName: string): DersKey {
 function homeworkStatusForStudent(hw: Homework, studentId: string) {
   const done = !!hw.progress[studentId];
   if (done) {
-    return { badge: "Tamamlandı", badgeCls: "bg-emerald-50 text-emerald-700 border-emerald-200", noteCls: "text-emerald-600", note: `Tamamlandı (${formatDate(hw.dueDate)})`, done: true, late: false };
+    return { badge: "Tamamlandı", badgeCls: "bg-green-50 text-green-700 border-green-200", noteCls: "text-green-600", note: `Tamamlandı (${formatDate(hw.dueDate)})`, done: true, late: false };
   }
   const late = new Date(hw.dueDate) < new Date();
   if (late) {
-    return { badge: "Gecikti", badgeCls: "bg-red-100 text-red-800 border-red-300", noteCls: "text-red-600", note: `Gecikti (Son: ${formatDate(hw.dueDate)})`, done: false, late: true };
+    return { badge: "Gecikti", badgeCls: "bg-red-50 text-red-700 border-red-200", noteCls: "text-red-600", note: `Gecikti (Son: ${formatDate(hw.dueDate)})`, done: false, late: true };
   }
   return { badge: "Devam Ediyor", badgeCls: "bg-amber-50 text-amber-700 border-amber-200", noteCls: "text-amber-600", note: `Son Teslim: ${formatDate(hw.dueDate)}`, done: false, late: false };
 }
 
 export default function OgrenciPage() {
   const acc = usePageAccess("ogrenciProfil");
+  const { confirm, ConfirmDialog } = useConfirm();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const studentId = params.id;
@@ -146,6 +152,11 @@ export default function OgrenciPage() {
 
   const [notesLevel, setNotesLevel] = useState<AccessLevel>("none");
   const [canToggleHomework, setCanToggleHomework] = useState(false);
+
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [accountForm, setAccountForm] = useState({ email: "", password: "" });
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [settingsForm, setSettingsForm] = useState({ email: "", password: "" });
 
   useEffect(() => {
     Promise.all([getAccess("gorusmeNotlari"), getAccess("odevler")]).then(([notes, odevler]) => {
@@ -237,7 +248,7 @@ export default function OgrenciPage() {
   }
 
   async function removeNote(n: GorusmeNotu) {
-    if (!confirm("Bu görüşme notunu silmek istediğinize emin misiniz?")) return;
+    if (!(await confirm("Bu görüşme notunu silmek istediğinize emin misiniz?"))) return;
     await deleteGorusmeNotu(n.id);
     showToast("Görüşme notu silindi.");
   }
@@ -283,11 +294,76 @@ export default function OgrenciPage() {
     showToast("Öğrenci bilgileri güncellendi ✓");
   }
 
-  function handleDelete() {
+  async function handleDelete() {
     if (!student) return;
-    if (!confirm(`${student.name} adlı öğrenciyi silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`)) return;
+    if (!(await confirm(`${student.name} adlı öğrenciyi silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`))) return;
     deleteStudent(student.id);
     router.push("/siniflar");
+  }
+
+  function openAccountModal() {
+    if (!student) return;
+    setAccountForm({ email: student.email && student.email !== "-" ? student.email : "", password: generatePassword() });
+    setAccountModalOpen(true);
+  }
+
+  async function submitAccount(e: React.FormEvent) {
+    e.preventDefault();
+    if (!student) return;
+    if (!accountForm.email.trim() || !accountForm.password.trim()) {
+      alert("Lütfen e-posta ve şifre alanlarını doldurun.");
+      return;
+    }
+    try {
+      await createStudentAccount(student.id, accountForm.email.trim(), accountForm.password.trim());
+      setAccountModalOpen(false);
+      showToast(`Hesap oluşturuldu ✓ — şifre: ${accountForm.password.trim()} (bu bilgiyi öğrenciye iletin, bir daha gösterilmeyecek)`);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Hesap oluşturulamadı.");
+    }
+  }
+
+  function openAccountSettings() {
+    if (!student) return;
+    setSettingsForm({ email: student.email && student.email !== "-" ? student.email : "", password: "" });
+    setSettingsModalOpen(true);
+  }
+
+  async function submitAccountSettings(e: React.FormEvent) {
+    e.preventDefault();
+    if (!student) return;
+    const emailChanged = settingsForm.email.trim() && settingsForm.email.trim() !== student.email;
+    const newPassword = settingsForm.password.trim();
+    if (!emailChanged && !newPassword) {
+      alert("Değiştirmek için e-postayı güncelleyin veya yeni bir şifre girin.");
+      return;
+    }
+    try {
+      await updateStudentAccount(student.id, {
+        email: emailChanged ? settingsForm.email.trim() : undefined,
+        password: newPassword || undefined,
+      });
+      setSettingsModalOpen(false);
+      showToast(
+        newPassword
+          ? `Hesap güncellendi ✓ — yeni şifre: ${newPassword} (bu bilgiyi öğrenciye iletin, bir daha gösterilmeyecek)`
+          : "Hesap güncellendi ✓"
+      );
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Hesap güncellenemedi.");
+    }
+  }
+
+  async function handleRemoveAccount() {
+    if (!student) return;
+    if (!(await confirm(`${student.name} adlı öğrencinin panel hesabını kaldırmak istediğinize emin misiniz? Öğrenci kaydının kendisi silinmez, sadece giriş yapamaz hale gelir.`))) return;
+    try {
+      await removeStudentAccount(student.id);
+      setSettingsModalOpen(false);
+      showToast("Hesap kaldırıldı.");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Hesap kaldırılamadı.");
+    }
   }
 
   const examRows = useMemo(() => {
@@ -463,6 +539,23 @@ export default function OgrenciPage() {
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Sil</span>
               </button>
+              {student.hasAccount ? (
+                <button
+                  onClick={openAccountSettings}
+                  className="flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700"
+                >
+                  <UserCog className="w-3.5 h-3.5" />
+                  <span>Giriş Bilgilerini Düzenle</span>
+                </button>
+              ) : (
+                <button
+                  onClick={openAccountModal}
+                  className="flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700"
+                >
+                  <UserCog className="w-3.5 h-3.5" />
+                  <span>Hesap Oluştur</span>
+                </button>
+              )}
             </>
           )}
           <button
@@ -579,7 +672,7 @@ export default function OgrenciPage() {
                     </span>
                   </div>
                   <div className="h-1.5 bg-slate-200 border border-slate-300">
-                    <div className="h-full bg-slate-900" style={{ width: `${s.pct ?? 0}%` }}></div>
+                    <div className="h-full bg-slate-900 transition-[width] duration-300 ease-out" style={{ width: `${s.pct ?? 0}%` }}></div>
                   </div>
                   <div className="flex flex-wrap gap-1.5 mt-1.5 text-[11px]">
                     {s.topics.length === 0 && (
@@ -725,7 +818,7 @@ export default function OgrenciPage() {
                   >
                     <input
                       type="checkbox"
-                      className="mt-0.5"
+                      className="mt-0.5 accent-slate-900 transition-transform active:scale-90 duration-150"
                       checked={status.done}
                       disabled={!canToggleHomework}
                       onChange={(e) => toggleHomework(hw, e.target.checked)}
@@ -982,6 +1075,101 @@ export default function OgrenciPage() {
           <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
             <button type="button" onClick={() => setEditOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
             <button type="submit" className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Kaydet</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={accountModalOpen} onClose={() => setAccountModalOpen(false)} title="Öğrenci Paneli Hesabı Oluştur" icon={UserCog} maxWidth="max-w-md">
+        <form onSubmit={submitAccount} className="space-y-3 text-xs">
+          <div>
+            <label className="block text-slate-700 font-medium mb-1">E-posta *</label>
+            <input
+              type="text"
+              value={accountForm.email}
+              onChange={(e) => setAccountForm((f) => ({ ...f, email: e.target.value }))}
+              required
+              placeholder="ornek@ogrenci.com"
+              className="w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900"
+            />
+          </div>
+          <div>
+            <label className="block text-slate-700 font-medium mb-1">
+              Şifre * <span className="text-slate-400 font-normal">(giriş için)</span>
+            </label>
+            <div className="flex gap-1">
+              <input
+                type="text"
+                value={accountForm.password}
+                onChange={(e) => setAccountForm((f) => ({ ...f, password: e.target.value }))}
+                required
+                className="w-full bg-white border border-slate-300 p-2 font-mono focus:outline-none focus:border-slate-900"
+              />
+              <button
+                type="button"
+                onClick={() => setAccountForm((f) => ({ ...f, password: generatePassword() }))}
+                title="Şifre Oluştur"
+                className="px-2 border border-slate-300 text-slate-600 hover:bg-slate-50 shrink-0"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+          <p className="text-[10px] text-slate-400">
+            Öğrenci bu bilgilerle /login sayfasından giriş yaparak kendi panelini (Öğrenci Paneli) görüntüleyebilir.
+          </p>
+          <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
+            <button type="button" onClick={() => setAccountModalOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
+            <button type="submit" className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Hesap Oluştur</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={settingsModalOpen} onClose={() => setSettingsModalOpen(false)} title="Giriş Bilgilerini Düzenle" icon={UserCog} maxWidth="max-w-md">
+        <form onSubmit={submitAccountSettings} className="space-y-3 text-xs">
+          <div>
+            <label className="block text-slate-700 font-medium mb-1">E-posta</label>
+            <input
+              type="text"
+              value={settingsForm.email}
+              onChange={(e) => setSettingsForm((f) => ({ ...f, email: e.target.value }))}
+              placeholder="ornek@ogrenci.com"
+              className="w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900"
+            />
+          </div>
+          <div>
+            <label className="block text-slate-700 font-medium mb-1">
+              Yeni Şifre <span className="text-slate-400 font-normal">(değiştirmek istemiyorsanız boş bırakın)</span>
+            </label>
+            <div className="flex gap-1">
+              <input
+                type="text"
+                value={settingsForm.password}
+                onChange={(e) => setSettingsForm((f) => ({ ...f, password: e.target.value }))}
+                className="w-full bg-white border border-slate-300 p-2 font-mono focus:outline-none focus:border-slate-900"
+              />
+              <button
+                type="button"
+                onClick={() => setSettingsForm((f) => ({ ...f, password: generatePassword() }))}
+                title="Şifre Oluştur"
+                className="px-2 border border-slate-300 text-slate-600 hover:bg-slate-50 shrink-0"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+          <p className="text-[10px] text-slate-400">
+            Mevcut şifre burada gösterilemez — Supabase Auth şifreleri tek yönlü (hash) sakladığından hiçbir yerde
+            düz metin olarak okunamaz. Sadece yeni bir şifre belirleyebilirsiniz.
+          </p>
+          <div className="pt-2 flex items-center justify-between border-t border-slate-100">
+            <button type="button" onClick={handleRemoveAccount} className="text-red-600 hover:text-red-800 font-medium flex items-center gap-1">
+              <Trash2 className="w-3.5 h-3.5" />
+              Hesabı Kaldır
+            </button>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setSettingsModalOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
+              <button type="submit" className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Kaydet</button>
+            </div>
           </div>
         </form>
       </Modal>
@@ -1299,11 +1487,8 @@ export default function OgrenciPage() {
         </form>
       </Modal>
 
-      {toast && (
-        <div className="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50">
-          {toast}
-        </div>
-      )}
+      <Toast message={toast} />
+      {ConfirmDialog}
     </>
   );
 }

@@ -30,6 +30,20 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // PWA dosyaları (manifest, service worker, ikonlar) tarayıcı tarafından
+  // oturum olmadan da (ör. "/" marketing sayfasında henüz giriş yapmamış bir
+  // ziyaretçide) otomatik çekilir — bunlar da /login'e yönlendirilirse
+  // manifest/ikon geçersiz (HTML) döner ve PWA kurulabilirliği bozulur.
+  if (
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/sw.js" ||
+    pathname === "/icon" ||
+    pathname === "/apple-icon" ||
+    pathname.startsWith("/pwa/")
+  ) {
+    return NextResponse.next();
+  }
+
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -58,12 +72,20 @@ export async function proxy(request: NextRequest) {
     } else {
       const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
       role = profile?.role === "super_admin" ? "admin" : profile?.role ?? null;
+      // Personel profili yoksa öğrenci hesabı olabilir (bkz. 0016 migration) —
+      // bu ek sorgu sadece staff olmayan girişlerde çalışır, öğretmen/yönetici
+      // login'lerinde hiç tetiklenmez (yukarıdaki profile lookup zaten döner).
+      if (!role) {
+        const { data: student } = await supabase.from("students").select("id").eq("auth_user_id", user.id).single();
+        if (student) role = "ogrenci";
+      }
       roleCache.set(user.id, { role, expiresAt: Date.now() + ROLE_CACHE_TTL_MS });
     }
   }
 
   if (pathname === "/login") {
     if (role === "admin") return NextResponse.redirect(new URL("/admin", request.url));
+    if (role === "ogrenci") return NextResponse.redirect(new URL("/ogrenci-panel", request.url));
     if (role) return NextResponse.redirect(new URL("/panel", request.url));
     return response;
   }
@@ -73,11 +95,15 @@ export async function proxy(request: NextRequest) {
   }
 
   if (pathname.startsWith("/admin") && role !== "admin") {
-    return NextResponse.redirect(new URL("/panel", request.url));
+    return NextResponse.redirect(new URL(role === "ogrenci" ? "/ogrenci-panel" : "/panel", request.url));
   }
 
-  if (!pathname.startsWith("/admin") && role === "admin") {
-    return NextResponse.redirect(new URL("/admin", request.url));
+  if (pathname.startsWith("/ogrenci-panel") && role !== "ogrenci") {
+    return NextResponse.redirect(new URL(role === "admin" ? "/admin" : "/panel", request.url));
+  }
+
+  if (!pathname.startsWith("/admin") && !pathname.startsWith("/ogrenci-panel") && (role === "admin" || role === "ogrenci")) {
+    return NextResponse.redirect(new URL(role === "admin" ? "/admin" : "/ogrenci-panel", request.url));
   }
 
   return response;

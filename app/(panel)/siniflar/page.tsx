@@ -3,15 +3,20 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, ArrowRightLeft, BookOpen, CalendarX, ChevronRight, Download, Edit3, Info, LineChart as LineChartIcon, Plus, Search, ThumbsUp, Trash2, UserPlus, UserX, Users } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRightLeft, BookOpen, CalendarX, ChevronRight, Download, Edit3, Info, LineChart as LineChartIcon, Plus, Search, ThumbsUp, Trash2, UserCog, UserPlus, UserX, Users } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import AccessDenied from "@/components/ui/AccessDenied";
+import Toast from "@/components/ui/Toast";
 import { LineChart } from "@/components/ui/Charts";
 import { usePageAccess } from "@/lib/use-access";
+import { useConfirm } from "@/lib/use-confirm";
 import { ACADEMIC_YEAR_EVENT } from "@/lib/academic-year";
+import { generatePassword } from "@/lib/permissions";
+import { createStudentAccount, updateStudentAccount } from "@/lib/student-accounts";
 import {
   addClass,
   addStudent,
+  className,
   classGrade,
   deleteStudent,
   formatDate,
@@ -31,6 +36,7 @@ import { DEVAMSIZLIK_EVENT, getDevamsizlikForClass, type DevamsizlikKaydi } from
 
 export default function SiniflarPage() {
   const acc = usePageAccess("siniflar");
+  const { confirm, ConfirmDialog } = useConfirm();
   const router = useRouter();
   const [classes, setClasses] = useState<ClassInfo[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
@@ -98,6 +104,13 @@ export default function SiniflarPage() {
   const [defterDersFilter, setDefterDersFilter] = useState("");
   const [defterRange, setDefterRange] = useState<7 | 30 | "all">(30);
   const [defterOpenDate, setDefterOpenDate] = useState<string | null>(null);
+
+  const [bulkModalOpen, setBulkModalOpen] = useState(false);
+  const [bulkScope, setBulkScope] = useState<"class" | "all">("class");
+  const [bulkMode, setBulkMode] = useState<"create" | "reset">("create");
+  const [bulkSelected, setBulkSelected] = useState<Set<string>>(new Set());
+  const [bulkRunning, setBulkRunning] = useState(false);
+  const [bulkResults, setBulkResults] = useState<{ name: string; email: string; password: string; ok: boolean; error?: string }[] | null>(null);
 
   useEffect(() => {
     async function loadDefter() {
@@ -239,8 +252,76 @@ export default function SiniflarPage() {
     showToast(`Sınıf adı "${name}" olarak güncellendi ✓`);
   }
 
-  function handleDeleteStudent(s: Student) {
-    if (!confirm(`${s.name} adlı öğrenciyi silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`)) return;
+  function openBulkModal(mode: "create" | "reset", scope: "class" | "all" = bulkScope) {
+    setBulkMode(mode);
+    setBulkScope(scope);
+    setBulkResults(null);
+    const pool = scope === "all" ? students : classStudents;
+    const eligible = pool.filter((s) => (mode === "create" ? !s.hasAccount : s.hasAccount));
+    setBulkSelected(new Set(eligible.map((s) => s.id)));
+    setBulkModalOpen(true);
+  }
+
+  function toggleBulkSelected(id: string) {
+    setBulkSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  // "-" veya boş e-postalı öğrenciler için: gerçek bir e-postaya ulaşılamaz —
+  // kimlik bilgileri zaten öğrenciye elden/sözlü iletildiğinden, giriş için
+  // sadece benzersiz bir kullanıcı adı işlevi gören bir e-posta yeterli.
+  function emailFor(s: Student): string {
+    if (s.email && s.email !== "-") return s.email;
+    return `${s.schoolNo || s.id.slice(0, 8)}@ogrenci.local`;
+  }
+
+  async function runBulk() {
+    const pool = bulkScope === "all" ? students : classStudents;
+    const targets = pool.filter((s) => bulkSelected.has(s.id));
+    if (targets.length === 0) return;
+    setBulkRunning(true);
+    const results: { name: string; email: string; password: string; ok: boolean; error?: string }[] = [];
+    for (const s of targets) {
+      const password = generatePassword();
+      const email = emailFor(s);
+      try {
+        if (bulkMode === "create") {
+          await createStudentAccount(s.id, email, password);
+        } else {
+          await updateStudentAccount(s.id, { password });
+        }
+        results.push({ name: s.name, email, password, ok: true });
+      } catch (err) {
+        results.push({ name: s.name, email, password: "-", ok: false, error: err instanceof Error ? err.message : "Başarısız." });
+      }
+    }
+    setBulkResults(results);
+    setBulkRunning(false);
+  }
+
+  async function downloadBulkResultsPdf() {
+    if (!bulkResults) return;
+    const { downloadPdfReport } = await import("@/lib/pdf-report");
+    downloadPdfReport({
+      title: "Öğrenci Paneli Giriş Bilgileri",
+      subtitle: bulkMode === "create" ? "Yeni oluşturulan hesaplar" : "Şifresi sıfırlanan hesaplar",
+      meta: [{ label: "Kayıt Sayısı", value: String(bulkResults.length) }],
+      sections: [
+        {
+          columns: ["Ad Soyad", "E-posta", "Şifre", "Durum"],
+          rows: bulkResults.map((r) => [r.name, r.email, r.password, r.ok ? "Başarılı" : "Hata"]),
+        },
+      ],
+      filename: "ogrenci-giris-bilgileri.pdf",
+    });
+  }
+
+  async function handleDeleteStudent(s: Student) {
+    if (!(await confirm(`${s.name} adlı öğrenciyi silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`))) return;
     deleteStudent(s.id);
     showToast(`${s.name} silindi.`);
   }
@@ -377,7 +458,7 @@ export default function SiniflarPage() {
   return (
     <>
       {selectedClass ? (
-        <>
+        <div key={selectedClassId} className="animate-content-in">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4">
             <div className="flex items-center gap-3">
               <button
@@ -393,13 +474,22 @@ export default function SiniflarPage() {
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               {canManage && (
-                <button
-                  onClick={() => { setStudentForm(emptyStudentForm); setStudentModalOpen(true); }}
-                  className="flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800"
-                >
-                  <UserPlus className="w-3.5 h-3.5" />
-                  <span>Yeni Öğrenci Ekle</span>
-                </button>
+                <>
+                  <button
+                    onClick={() => { setStudentForm(emptyStudentForm); setStudentModalOpen(true); }}
+                    className="flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>Yeni Öğrenci Ekle</span>
+                  </button>
+                  <button
+                    onClick={() => openBulkModal("create", "class")}
+                    className="flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700"
+                  >
+                    <UserCog className="w-3.5 h-3.5" />
+                    <span>Öğrenci Hesapları</span>
+                  </button>
+                </>
               )}
               <button
                 onClick={downloadClassReport}
@@ -587,7 +677,7 @@ export default function SiniflarPage() {
                       <span className="font-medium text-slate-900">{t.konu}</span>
                       <div className="flex items-center gap-3">
                         <div className="w-24 h-1.5 bg-slate-200 border border-slate-300">
-                          <div className="h-full bg-red-500" style={{ width: `${t.basari}%` }} />
+                          <div className="h-full bg-red-500 transition-[width] duration-300 ease-out" style={{ width: `${t.basari}%` }} />
                         </div>
                         <span className="font-mono font-bold text-red-600">%{t.basari}</span>
                       </div>
@@ -614,7 +704,7 @@ export default function SiniflarPage() {
                       <span className="font-medium text-slate-900">{t.konu}</span>
                       <div className="flex items-center gap-3">
                         <div className="w-24 h-1.5 bg-slate-200 border border-slate-300">
-                          <div className="h-full bg-emerald-500" style={{ width: `${t.basari}%` }} />
+                          <div className="h-full bg-emerald-500 transition-[width] duration-300 ease-out" style={{ width: `${t.basari}%` }} />
                         </div>
                         <span className="font-mono font-bold text-emerald-600">%{t.basari}</span>
                       </div>
@@ -738,7 +828,7 @@ export default function SiniflarPage() {
               )}
             </div>
           </div>
-        </>
+        </div>
       ) : (
         <>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4">
@@ -747,13 +837,22 @@ export default function SiniflarPage() {
               <p className="text-xs text-slate-500 mt-0.5">Okuldaki tüm sınıfları ve öğrencileri yönetin.</p>
             </div>
             {canManage && (
-              <button
-                onClick={() => { setNewClassName(""); setClassModalOpen(true); }}
-                className="flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Yeni Sınıf Ekle</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => openBulkModal("create", "all")}
+                  className="flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700 text-xs"
+                >
+                  <UserCog className="w-3.5 h-3.5" />
+                  <span>Tüm Öğrencilere Hesap İşlemleri</span>
+                </button>
+                <button
+                  onClick={() => { setNewClassName(""); setClassModalOpen(true); }}
+                  className="flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Yeni Sınıf Ekle</span>
+                </button>
+              </div>
             )}
           </div>
 
@@ -928,11 +1027,129 @@ export default function SiniflarPage() {
         </form>
       </Modal>
 
-      {toast && (
-        <div className="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50">
-          {toast}
-        </div>
-      )}
+      {/* Toplu Öğrenci Hesabı Oluşturma / Şifre Sıfırlama */}
+      <Modal
+        open={bulkModalOpen}
+        onClose={() => setBulkModalOpen(false)}
+        title={bulkScope === "all" ? "Öğrenci Paneli Hesapları — Tüm Okul" : `Öğrenci Paneli Hesapları — ${selectedClass?.name ?? ""}`}
+        icon={UserCog}
+        maxWidth="max-w-2xl"
+      >
+        {bulkResults === null ? (
+          <div className="space-y-3 text-xs">
+            <div className="flex items-center gap-1 border border-slate-300 bg-white p-1 font-mono w-fit">
+              <button
+                onClick={() => openBulkModal("create")}
+                className={bulkMode === "create" ? "px-3 py-1 bg-slate-900 text-white font-bold" : "px-3 py-1 hover:bg-slate-100 text-slate-600"}
+              >
+                Hesap Oluştur
+              </button>
+              <button
+                onClick={() => openBulkModal("reset")}
+                className={bulkMode === "reset" ? "px-3 py-1 bg-slate-900 text-white font-bold" : "px-3 py-1 hover:bg-slate-100 text-slate-600"}
+              >
+                Şifre Sıfırla
+              </button>
+            </div>
+
+            {(() => {
+              const pool = bulkScope === "all" ? students : classStudents;
+              const eligible = pool.filter((s) => (bulkMode === "create" ? !s.hasAccount : s.hasAccount));
+              const scopeLabel = bulkScope === "all" ? "okulda" : "bu sınıfta";
+              return eligible.length === 0 ? (
+                <p className="text-slate-400 italic text-center py-6">
+                  {bulkMode === "create" ? `Hesabı olmayan öğrenci yok (${scopeLabel}).` : `Hesabı olan öğrenci yok (${scopeLabel}).`}
+                </p>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between">
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={bulkSelected.size === eligible.length}
+                        onChange={(e) => setBulkSelected(e.target.checked ? new Set(eligible.map((s) => s.id)) : new Set())}
+                      />
+                      <span className="text-slate-600">Tümünü Seç</span>
+                    </label>
+                    <span className="text-[10px] text-slate-400 font-mono">{bulkSelected.size} / {eligible.length} seçili</span>
+                  </div>
+                  <div className="border border-slate-200 divide-y divide-slate-100 max-h-72 overflow-y-auto scroll-area">
+                    {eligible.map((s) => (
+                      <label key={s.id} className="flex items-center gap-2 px-2.5 py-1.5 hover:bg-slate-50 cursor-pointer">
+                        <input type="checkbox" checked={bulkSelected.has(s.id)} onChange={() => toggleBulkSelected(s.id)} />
+                        <span className="font-medium text-slate-900">{s.name}</span>
+                        {bulkScope === "all" && <span className="text-[10px] text-slate-400 font-mono">{className(s.classId)}</span>}
+                        <span className="text-[10px] text-slate-400 font-mono ml-auto">{s.schoolNo}</span>
+                      </label>
+                    ))}
+                  </div>
+                  {bulkMode === "create" && (
+                    <p className="text-[10px] text-slate-400">
+                      E-postası kayıtlı olmayan öğrenciler için otomatik olarak <code>okulno@ogrenci.local</code> formatında bir giriş e-postası oluşturulur — bu bilgiyi de şifreyle birlikte öğrenciye iletmeniz gerekir.
+                    </p>
+                  )}
+                </>
+              );
+            })()}
+
+            <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
+              <button type="button" onClick={() => setBulkModalOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
+              <button
+                type="button"
+                onClick={runBulk}
+                disabled={bulkSelected.size === 0 || bulkRunning}
+                className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium disabled:opacity-40"
+              >
+                {bulkRunning ? "İşleniyor..." : bulkMode === "create" ? `${bulkSelected.size} Hesap Oluştur` : `${bulkSelected.size} Şifreyi Sıfırla`}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3 text-xs">
+            <p className="text-slate-500">
+              Aşağıdaki bilgileri öğrencilere iletin — bu ekran kapandıktan sonra şifreler bir daha gösterilmeyecek.
+            </p>
+            <div className="border border-slate-200 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase">
+                    <th className="p-2">AD SOYAD</th>
+                    <th className="p-2">E-POSTA</th>
+                    <th className="p-2">ŞİFRE</th>
+                    <th className="p-2 text-right">DURUM</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {bulkResults.map((r) => (
+                    <tr key={r.name + r.email}>
+                      <td className="p-2 font-medium text-slate-900">{r.name}</td>
+                      <td className="p-2 font-mono text-slate-600">{r.email}</td>
+                      <td className="p-2 font-mono text-slate-900">{r.password}</td>
+                      <td className="p-2 text-right">
+                        {r.ok ? (
+                          <span className="text-emerald-600 font-medium">✓ Başarılı</span>
+                        ) : (
+                          <span className="text-red-600 font-medium" title={r.error}>✕ Hata</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="pt-2 flex justify-between border-t border-slate-100">
+              <button onClick={downloadBulkResultsPdf} className="flex items-center gap-1.5 px-3 py-2 border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium">
+                <Download className="w-3.5 h-3.5" />
+                PDF İndir
+              </button>
+              <button onClick={() => setBulkModalOpen(false)} className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Kapat</button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Toast message={toast} />
+      {ConfirmDialog}
     </>
   );
 }

@@ -27,7 +27,6 @@ export default function DashboardPage() {
   // "own" seviyesinde veri filtrelemesi anlamlı değil — sadece sayfa erişimi
   // denetleniyor. Gerçek veriye geçildiğinde kapsam filtresi eklenmeli.
   const acc = usePageAccess("panel");
-  const [grade, setGrade] = useState("12");
   const [avgMode, setAvgMode] = useState<"deneme" | "yazili">("deneme");
 
   if (!acc.ready) return null;
@@ -68,21 +67,6 @@ export default function DashboardPage() {
           <p className="text-xs text-slate-500">Okul genel akademik durum ve acil müdahale gerektiren metrikler.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-          <div className="flex items-center gap-1 border border-slate-300 bg-white p-1 text-xs font-mono">
-            {["9", "10", "11", "12"].map((g) => (
-              <button
-                key={g}
-                onClick={() => setGrade(g)}
-                className={
-                  grade === g
-                    ? "px-3 py-2 sm:py-1 bg-slate-900 text-white font-bold"
-                    : "px-3 py-2 sm:py-1 hover:bg-slate-100 text-slate-600"
-                }
-              >
-                {g}
-              </button>
-            ))}
-          </div>
           <button
             onClick={downloadReport}
             className="flex items-center gap-1.5 px-3 py-2 sm:py-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700"
@@ -126,7 +110,7 @@ export default function DashboardPage() {
               </button>
             </div>
           </div>
-          <div className="flex items-baseline gap-2">
+          <div key={avgMode} className="flex items-baseline gap-2 animate-content-in">
             <span className="text-2xl font-bold font-mono text-slate-900">{avgMode === "deneme" ? "58.4 Net" : "72.6 Puan"}</span>
             <span className="text-emerald-600 font-mono text-[11px] font-semibold">▲ {avgMode === "deneme" ? "+3.2 Net" : "+1.8 Puan"}</span>
           </div>

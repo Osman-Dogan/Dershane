@@ -249,7 +249,7 @@ export default function OgrenciSinavPerformansiPage() {
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="w-20 h-1.5 bg-slate-200 border border-slate-300">
-                      <div className="h-full" style={{ width: `${k.basari}%`, background: barColor }}></div>
+                      <div className="h-full transition-[width] duration-300 ease-out" style={{ width: `${k.basari}%`, background: barColor }}></div>
                     </div>
                     <span className={`font-mono font-bold ${textColor}`}>%{k.basari}</span>
                     <span className={`text-[10px] font-semibold px-2 py-0.5 border uppercase ${badgeCls}`}>{k.durum}</span>

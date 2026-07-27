@@ -17,6 +17,7 @@ export interface Student {
   email: string;
   address: string;
   alan?: StudentAlan;
+  hasAccount: boolean; // auth_user_id doluysa true — öğrenci panelinde giriş yapabilir
 }
 
 export type ExamType = "TYT" | "AYT";

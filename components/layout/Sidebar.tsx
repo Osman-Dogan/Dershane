@@ -87,7 +87,7 @@ function YearSwitcher({ canStartTerm }: { canStartTerm: boolean }) {
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute left-3 right-3 mt-1 bg-white border border-slate-300 shadow-sm z-20 text-xs">
+          <div className="absolute left-3 right-3 mt-1 bg-white border border-slate-300 z-20 text-xs animate-dropdown-in">
             <div className="max-h-40 overflow-y-auto">
               {[...years]
                 .sort()
@@ -176,7 +176,13 @@ export default function Sidebar() {
       (item.href !== "/ogrenci-programi" || session?.role === "rehber" || session?.role === "yonetici")
   );
   const roleLabel =
-    session?.role === "admin" ? "Sistem Yöneticisi" : session ? ROLE_LABELS[session.role] : "";
+    session?.role === "admin"
+      ? "Sistem Yöneticisi"
+      : session?.role === "ogrenci"
+        ? "Öğrenci"
+        : session
+          ? ROLE_LABELS[session.role]
+          : "";
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);

@@ -21,7 +21,9 @@ import {
 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import AccessDenied from "@/components/ui/AccessDenied";
+import Toast from "@/components/ui/Toast";
 import { usePageAccess } from "@/lib/use-access";
+import { useConfirm } from "@/lib/use-confirm";
 import { getSession } from "@/lib/session";
 import { className as classLabelFor, getStudents, ROSTER_EVENT } from "@/lib/data";
 import { getKarnesForStudent } from "@/lib/karne";
@@ -71,6 +73,7 @@ function formatSavedAt(iso: string): string {
 export default function OgrenciProgramiPage() {
   const acc = usePageAccess("ogrenciProfil");
   const session = getSession();
+  const { confirm, ConfirmDialog } = useConfirm();
 
   const [students, setStudents] = useState<Student[]>([]);
   const [query, setQuery] = useState("");
@@ -295,9 +298,9 @@ export default function OgrenciProgramiPage() {
     }
   }
 
-  function requestLoadWeek(rec: CalismaProgrami) {
+  async function requestLoadWeek(rec: CalismaProgrami) {
     if (saveState === "dirty") {
-      if (!confirm("Kaydedilmemiş değişiklikler kaybolacak. Devam edilsin mi?")) return;
+      if (!(await confirm("Kaydedilmemiş değişiklikler kaybolacak. Devam edilsin mi?"))) return;
     }
     setCells(rec.cells);
     setWeekStart(rec.weekStart);
@@ -331,7 +334,7 @@ export default function OgrenciProgramiPage() {
   const saveBtnLabel = saveState === "saved" ? "Kaydedildi" : saveState === "dirty" ? "Değişiklikleri Kaydet" : "Programı Kaydet";
   const saveBtnCls =
     saveState === "saved"
-      ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+      ? "border-green-200 bg-green-50 text-green-700 hover:bg-green-100"
       : saveState === "dirty"
       ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
       : "border-slate-900 bg-white text-slate-900 hover:bg-slate-50";
@@ -394,7 +397,7 @@ export default function OgrenciProgramiPage() {
               className="w-full bg-slate-50 border border-slate-300 text-xs px-3 py-2 focus:outline-none focus:border-slate-900"
             />
             {dropdownOpen && (
-              <div className="absolute top-full left-0 right-0 bg-white border border-slate-200 max-h-56 overflow-y-auto z-20">
+              <div className="absolute top-full left-0 right-0 bg-white border border-slate-200 max-h-56 overflow-y-auto z-20 animate-dropdown-in">
                 {filteredStudents.length === 0 && (
                   <div className="px-3 py-2 text-xs text-slate-400">Sonuç bulunamadı</div>
                 )}
@@ -432,7 +435,7 @@ export default function OgrenciProgramiPage() {
                 {selectedStudent.alan ?? "—"}
               </span>
               {saveState === "saved" && (
-                <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold px-2 py-0.5 flex items-center gap-1">
+                <span className="bg-green-50 text-green-700 border border-green-200 text-[10px] font-semibold px-2 py-0.5 flex items-center gap-1">
                   <Check className="w-2.5 h-2.5" />Profilde Görünüyor
                 </span>
               )}
@@ -641,9 +644,8 @@ export default function OgrenciProgramiPage() {
         </div>
       </Modal>
 
-      {toast && (
-        <div className="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50">{toast}</div>
-      )}
+      <Toast message={toast} />
+      {ConfirmDialog}
     </>
   );
 }

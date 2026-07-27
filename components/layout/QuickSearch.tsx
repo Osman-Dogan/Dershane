@@ -317,13 +317,13 @@ export default function QuickSearch() {
 
       {open && (
         <div
-          className="fixed inset-0 flex items-start justify-center z-50 p-4 pt-24"
+          className="fixed inset-0 flex items-start justify-center z-50 p-4 pt-24 animate-modal-overlay"
           style={{ background: "rgba(15, 23, 42, 0.4)" }}
           onClick={(e) => {
             if (e.target === e.currentTarget) setOpen(false);
           }}
         >
-          <div className="bg-white border-2 border-slate-900 w-full max-w-xl max-h-[70vh] flex flex-col">
+          <div className="bg-white border-2 border-slate-900 w-full max-w-xl max-h-[70vh] flex flex-col animate-modal-panel">
             <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2.5">
               <Search className="w-4 h-4 text-slate-400 shrink-0" />
               <input

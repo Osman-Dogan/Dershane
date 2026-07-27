@@ -1,4 +1,5 @@
 import { createClient } from "./supabase/client";
+import { getSession } from "./session";
 
 // Okul içi roller. "admin" (SaaS sahibi, /admin paneli) bu sistemin dışındadır
 // ve lib/session.ts'te ayrı bir değer olarak yaşar.
@@ -97,13 +98,72 @@ export const ROLE_DEFAULTS: Record<SchoolRole, Record<FeatureKey, AccessLevel>> 
   yonetici: ALL_FULL,
 };
 
+// Sayfa geçişlerinde her seferinde RPC'ye gidip görünmez ama algılanabilir bir
+// gecikme (ve dolayısıyla usePageAccess tarafında kısa bir boş/flash an)
+// yaratmamak için, getClasses()/getStudents() (lib/data.ts) ile aynı TTL
+// önbellek desenini burada da uyguluyoruz. Oturum (userId) değişmediği ve TTL
+// dolmadığı sürece ağa hiç gidilmez; getCachedAccess senkron okunabildiği için
+// usePageAccess ilk render'da bile (varsa) önbellekten "ready: true" başlayabilir.
+const ACCESS_CACHE_TTL_MS = 30000;
+interface AccessCacheEntry {
+  userId: string | null;
+  fetchedAt: number;
+  level: AccessLevel;
+}
+const accessCache = new Map<FeatureKey, AccessCacheEntry>();
+
+interface ScopeCacheEntry<T> {
+  userId: string | null;
+  fetchedAt: number;
+  data: T;
+}
+let scopedClassIdsCache: ScopeCacheEntry<string[]> | null = null;
+let scopedStudentIdsCache: ScopeCacheEntry<Set<string>> | null = null;
+
+function isScopeFresh<T>(entry: ScopeCacheEntry<T> | null, userId: string | null): boolean {
+  return entry !== null && entry.userId === userId && Date.now() - entry.fetchedAt < ACCESS_CACHE_TTL_MS;
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("dershane-roster-changed", () => {
+    accessCache.clear();
+    scopedClassIdsCache = null;
+    scopedStudentIdsCache = null;
+  });
+}
+
+// Herhangi bir ağ isteği beklemeden, varsa önbellekteki değeri senkron döndürür.
+// usePageAccess'in lazy state initializer'ı bunu ilk render'da kullanır.
+export function getCachedAccess(feature: FeatureKey): AccessLevel | null {
+  const userId = getSession()?.userId ?? null;
+  const entry = accessCache.get(feature);
+  if (entry && entry.userId === userId && Date.now() - entry.fetchedAt < ACCESS_CACHE_TTL_MS) {
+    return entry.level;
+  }
+  return null;
+}
+
+export function getCachedScopedClassIds(): string[] | null {
+  const userId = getSession()?.userId ?? null;
+  return isScopeFresh(scopedClassIdsCache, userId) ? scopedClassIdsCache!.data : null;
+}
+
+export function getCachedScopedStudentIds(): Set<string> | null {
+  const userId = getSession()?.userId ?? null;
+  return isScopeFresh(scopedStudentIdsCache, userId) ? scopedStudentIdsCache!.data : null;
+}
+
 // Geçerli oturumun bir özelliğe erişim seviyesi. Postgres'teki get_access()
 // RPC'sini çağırır (auth.uid() üzerinden) — bu, RLS politikalarının
 // kullandığı AYNI mantık, tek bir yerde tanımlı.
 export async function getAccess(feature: FeatureKey): Promise<AccessLevel> {
+  const userId = getSession()?.userId ?? null;
+  const cached = getCachedAccess(feature);
+  if (cached !== null) return cached;
   const supabase = createClient();
   const { data, error } = await supabase.rpc("get_access", { p_feature: feature });
   if (error || !data) return "none";
+  accessCache.set(feature, { userId, fetchedAt: Date.now(), level: data as AccessLevel });
   return data as AccessLevel;
 }
 
@@ -114,17 +174,23 @@ export function canEdit(level: AccessLevel): boolean {
 // Öğretmenin "kendi" sınıfları/öğrencileri — Postgres'teki scoped_class_ids()/
 // scoped_student_ids() RPC'lerinin (teacher_classes ∪ ders_programi.teacher_id) karşılığı.
 export async function getScopedClassIds(): Promise<string[]> {
+  const userId = getSession()?.userId ?? null;
+  if (isScopeFresh(scopedClassIdsCache, userId)) return scopedClassIdsCache!.data;
   const supabase = createClient();
   const { data, error } = await supabase.rpc("scoped_class_ids");
-  if (error || !data) return [];
-  return data as string[];
+  if (error || !data) return scopedClassIdsCache?.data ?? [];
+  scopedClassIdsCache = { userId, fetchedAt: Date.now(), data: data as string[] };
+  return scopedClassIdsCache.data;
 }
 
 export async function getScopedStudentIds(): Promise<Set<string>> {
+  const userId = getSession()?.userId ?? null;
+  if (isScopeFresh(scopedStudentIdsCache, userId)) return scopedStudentIdsCache!.data;
   const supabase = createClient();
   const { data, error } = await supabase.rpc("scoped_student_ids");
-  if (error || !data) return new Set();
-  return new Set(data as string[]);
+  if (error || !data) return scopedStudentIdsCache?.data ?? new Set();
+  scopedStudentIdsCache = { userId, fetchedAt: Date.now(), data: new Set(data as string[]) };
+  return scopedStudentIdsCache.data;
 }
 
 // createdBy alanı olmayan eski (legacy) kayıtlar için: kaydın öğretmene

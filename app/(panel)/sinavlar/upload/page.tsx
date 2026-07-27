@@ -235,7 +235,7 @@ export default function DenemYuklePage() {
               <ArrowLeft className="w-4 h-4" />
             </Link>
             <Upload className="w-4 h-4 text-slate-900" />
-            <h1 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Deneme Sonucu Yükle</h1>
+            <h1 className="text-lg font-bold text-slate-900 uppercase tracking-wider">Deneme Sonucu Yükle</h1>
           </div>
           <Link href="/sinavlar" className="text-slate-400 hover:text-slate-900 p-1">
             <X className="w-4 h-4" />

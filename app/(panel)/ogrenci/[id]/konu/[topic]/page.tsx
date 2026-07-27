@@ -174,7 +174,7 @@ export default function KonuDetayPage() {
             </span>
           </div>
           <div className="h-2 bg-slate-200 border border-slate-300">
-            <div className="h-full" style={{ width: `${topic.successPct}%`, background: st.bar }}></div>
+            <div className="h-full transition-[width] duration-300 ease-out" style={{ width: `${topic.successPct}%`, background: st.bar }}></div>
           </div>
         </div>
         <div className="bg-white border border-slate-200 border-l-[3px] p-4 space-y-1" style={{ borderLeftColor: st.bar }}>

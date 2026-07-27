@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { CheckSquare, Plus, Search, Trash2, Users } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import AccessDenied from "@/components/ui/AccessDenied";
@@ -10,6 +11,8 @@ import { addHomework, deleteHomework, getHomeworks, HOMEWORK_EVENT, updateHomewo
 import { isOwnRecord } from "@/lib/permissions";
 import { getTeacherById } from "@/lib/teachers";
 import { usePageAccess } from "@/lib/use-access";
+import { useConfirm } from "@/lib/use-confirm";
+import Toast from "@/components/ui/Toast";
 import type { ClassInfo, Homework, Student } from "@/lib/types";
 
 const LESSONS = ["Matematik", "Fizik", "Kimya", "Biyoloji", "Türkçe", "Edebiyat", "Tarih", "Coğrafya", "İngilizce"];
@@ -36,6 +39,7 @@ const emptyForm = { title: "", lesson: "", dueDate: new Date().toISOString().spl
 
 export default function OdevlerPage() {
   const acc = usePageAccess("odevler");
+  const { confirm, ConfirmDialog } = useConfirm();
   const [myBranch, setMyBranch] = useState("");
   const [classes, setClasses] = useState<ClassInfo[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
@@ -192,7 +196,7 @@ export default function OdevlerPage() {
   }
 
   async function removeHomework(id: string) {
-    if (!confirm("Bu ödevi silmek istediğinize emin misiniz?")) return;
+    if (!(await confirm("Bu ödevi silmek istediğinize emin misiniz?"))) return;
     await deleteHomework(id);
     showToast("Ödev silindi.");
   }
@@ -323,11 +327,11 @@ export default function OdevlerPage() {
                     </td>
                     <td className="p-3 text-right whitespace-nowrap">
                       <button onClick={() => openDetail(hw.id)} className="text-slate-600 hover:text-slate-900 p-1" title="Öğrenci listesini aç">
-                        <Users className="w-4 h-4" />
+                        <Users className="w-3.5 h-3.5" />
                       </button>
                       {acc.editable && (
                         <button onClick={() => removeHomework(hw.id)} className="text-red-600 hover:text-red-800 p-1 ml-1" title="Ödevi sil">
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </td>
@@ -491,11 +495,12 @@ export default function OdevlerPage() {
                   <div key={s.id} className="flex items-center gap-2 p-1.5 hover:bg-slate-50 border-b border-slate-100">
                     <input
                       type="checkbox"
+                      className="accent-slate-900 transition-transform active:scale-90 duration-150"
                       checked={!!progressDraft[s.id]}
                       disabled={!acc.editable}
                       onChange={(e) => setProgressDraft((prev) => ({ ...prev, [s.id]: e.target.checked }))}
                     />
-                    <span className="text-slate-700 font-medium">{s.name}</span>
+                    <Link href={`/ogrenci/${s.id}`} className="text-slate-700 font-medium hover:underline">{s.name}</Link>
                     <span className="text-[10px] text-slate-400 font-mono ml-auto">{className(s.classId)}</span>
                   </div>
                 ))}
@@ -512,11 +517,8 @@ export default function OdevlerPage() {
         )}
       </Modal>
 
-      {toast && (
-        <div className="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50">
-          {toast}
-        </div>
-      )}
+      <Toast message={toast} />
+      {ConfirmDialog}
     </>
   );
 }

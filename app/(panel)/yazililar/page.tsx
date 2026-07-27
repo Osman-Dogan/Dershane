@@ -5,11 +5,13 @@ import Link from "next/link";
 import { BookOpen, Download, Plus, Search, X } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import AccessDenied from "@/components/ui/AccessDenied";
+import Toast from "@/components/ui/Toast";
 import { ACADEMIC_YEAR_EVENT } from "@/lib/academic-year";
 import { getClasses, className, formatDate, getStudents } from "@/lib/data";
 import { isOwnRecord } from "@/lib/permissions";
-import { getTeacherById } from "@/lib/teachers";
+import { getTeacherById, getTeachers, type Teacher } from "@/lib/teachers";
 import { usePageAccess } from "@/lib/use-access";
+import { useConfirm } from "@/lib/use-confirm";
 import type { ClassInfo, Student } from "@/lib/types";
 import {
   addLesson,
@@ -31,12 +33,16 @@ const emptyForm = { studentId: "", lesson: "", examType: "", date: new Date().to
 
 export default function YazililarPage() {
   const acc = usePageAccess("yazililar");
+  const { confirm, ConfirmDialog } = useConfirm();
+  const ogretmenlerAcc = usePageAccess("ogretmenler");
+  const canViewTeacherProfile = ogretmenlerAcc.level !== "none";
   const [classes, setClasses] = useState<ClassInfo[]>([]);
   const [allStudents, setAllStudents] = useState<Student[]>([]);
   // "own": öğrenci seçici de kapsamdaki öğrencilerle sınırlı.
   const students = acc.isOwn ? allStudents.filter((s) => acc.scopedStudentIds.has(s.id)) : allStudents;
   const [myBranch, setMyBranch] = useState("");
   const [writtenExams, setWrittenExams] = useState<WrittenExam[]>([]);
+  const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [lessons, setLessons] = useState<string[]>([]);
   const [filterLesson, setFilterLesson] = useState("all");
   const [filterClass, setFilterClass] = useState("all");
@@ -74,6 +80,10 @@ export default function YazililarPage() {
   }, []);
 
   useEffect(() => {
+    getTeachers().then(setTeachers);
+  }, []);
+
+  useEffect(() => {
     if (acc.userId === null) return;
     getTeacherById(acc.userId).then((t) => setMyBranch(t?.branch ?? ""));
   }, [acc.userId]);
@@ -106,16 +116,19 @@ export default function YazililarPage() {
     return visible
       .map((w) => {
         const student = allStudents.find((s) => s.id === w.studentId);
+        const teacher = w.createdBy ? teachers.find((t) => t.id === w.createdBy) : undefined;
         return {
           ...w,
           studentName: student?.name ?? "Öğrenci",
           classId: student?.classId ?? "",
           className: student ? className(student.classId) : "-",
+          teacherId: teacher?.id,
+          teacherName: teacher?.name ?? "-",
         };
       })
       .sort((a, b) => b.date.localeCompare(a.date));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [writtenExams, acc.isOwn, acc.userId, myBranch]);
+  }, [writtenExams, acc.isOwn, acc.userId, myBranch, teachers]);
 
   const filtered = useMemo(() => {
     let data = rows;
@@ -191,7 +204,7 @@ export default function YazililarPage() {
   }
 
   async function remove(w: WrittenExam) {
-    if (!confirm(`${students.find((s) => s.id === w.studentId)?.name ?? "Bu"} öğrencisinin ${w.lesson} yazılı kaydını silmek istediğinize emin misiniz?`)) return;
+    if (!(await confirm(`${students.find((s) => s.id === w.studentId)?.name ?? "Bu"} öğrencisinin ${w.lesson} yazılı kaydını silmek istediğinize emin misiniz?`))) return;
     await deleteWrittenExam(w.id);
     showToast("Yazılı kaydı silindi.");
   }
@@ -213,7 +226,7 @@ export default function YazililarPage() {
       alert(`"${name}" dersi kullanımda olduğu için silinemez. Önce bu dersteki yazılı kayıtlarını silin.`);
       return;
     }
-    if (!confirm(`"${name}" dersini silmek istediğinize emin misiniz?`)) return;
+    if (!(await confirm(`"${name}" dersini silmek istediğinize emin misiniz?`))) return;
     await removeLesson(name);
     showToast(`"${name}" dersi silindi.`);
   }
@@ -342,13 +355,14 @@ export default function YazililarPage() {
                 <th className="p-3">YAZILI TÜRÜ</th>
                 <th className="p-3">TARİH</th>
                 <th className="p-3">NOT</th>
+                <th className="p-3">GİREN ÖĞRETMEN</th>
                 <th className="p-3 text-right">İŞLEM</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {pageData.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="p-4 text-center text-slate-500">Hiç yazılı kaydı bulunamadı.</td>
+                  <td colSpan={8} className="p-4 text-center text-slate-500">Hiç yazılı kaydı bulunamadı.</td>
                 </tr>
               )}
               {pageData.map((w) => {
@@ -363,6 +377,13 @@ export default function YazililarPage() {
                     <td className="p-3 text-slate-600">{w.examType}</td>
                     <td className="p-3 text-slate-600 font-mono">{formatDate(w.date)}</td>
                     <td className={`p-3 font-mono font-bold ${scoreColor}`}>{w.score}</td>
+                    <td className="p-3 text-slate-600">
+                      {w.teacherId && canViewTeacherProfile ? (
+                        <Link href={`/ogretmenler?teacher=${w.teacherId}`} className="hover:underline">{w.teacherName}</Link>
+                      ) : (
+                        w.teacherName
+                      )}
+                    </td>
                     <td className="p-3 text-right">
                       {acc.editable ? (
                         <>
@@ -525,9 +546,8 @@ export default function YazililarPage() {
         </div>
       </Modal>
 
-      {toast && (
-        <div className="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50">{toast}</div>
-      )}
+      <Toast message={toast} />
+      {ConfirmDialog}
     </>
   );
 }

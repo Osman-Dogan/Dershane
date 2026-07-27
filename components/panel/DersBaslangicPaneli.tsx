@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Clock, Play, Save } from "lucide-react";
 import Modal from "@/components/ui/Modal";
+import Toast from "@/components/ui/Toast";
 import { getSession } from "@/lib/session";
 import { getStudents, ROSTER_EVENT } from "@/lib/data";
 import type { Student } from "@/lib/types";
@@ -238,9 +239,7 @@ export default function DersBaslangicPaneli() {
         )}
       </Modal>
 
-      {toast && (
-        <div className="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50">{toast}</div>
-      )}
+      <Toast message={toast} />
     </>
   );
 }

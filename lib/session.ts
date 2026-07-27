@@ -4,12 +4,16 @@ import { createClient } from "./supabase/client";
 export interface Session {
   email: string;
   name: string;
-  // Okul rolleri + SaaS sahibi ("admin", /admin paneline gider).
-  role: SchoolRole | "admin";
-  // profiles.id (= auth.uid()). super_admin için de doludur.
+  // Okul rolleri + SaaS sahibi ("admin", /admin paneline gider) + öğrenci
+  // ("ogrenci", /ogrenci-panel'e gider — profiles'ta hiç satırı yoktur).
+  role: SchoolRole | "admin" | "ogrenci";
+  // profiles.id ya da öğrenci için auth.uid() (= students.auth_user_id).
   userId: string;
   // super_admin için null (hiçbir okula bağlı değil).
   schoolId: string | null;
+  // Sadece role==="ogrenci" iken dolu — students.id (RLS/lib fonksiyonlarının
+  // beklediği student_id bu, userId/auth.uid() değil).
+  studentId: string | null;
 }
 
 // getSession() geriye dönük uyumluluk için senkron kalmalı (20+ çağrı
@@ -31,14 +35,33 @@ async function fetchProfileSession(): Promise<Session | null> {
     .eq("id", user.id)
     .is("deleted_at", null)
     .single();
-  if (!profile) return null;
+  if (profile) {
+    return {
+      email: user.email ?? "",
+      name: profile.name,
+      role: profile.role === "super_admin" ? "admin" : (profile.role as SchoolRole),
+      userId: user.id,
+      schoolId: profile.school_id,
+      studentId: null,
+    };
+  }
+
+  // Personel profili yoksa öğrenci hesabı olabilir (bkz. supabase/migrations/0016).
+  const { data: student } = await supabase
+    .from("students")
+    .select("id, name, school_id")
+    .eq("auth_user_id", user.id)
+    .is("deleted_at", null)
+    .single();
+  if (!student) return null;
 
   return {
     email: user.email ?? "",
-    name: profile.name,
-    role: profile.role === "super_admin" ? "admin" : (profile.role as SchoolRole),
+    name: student.name,
+    role: "ogrenci",
     userId: user.id,
-    schoolId: profile.school_id,
+    schoolId: student.school_id,
+    studentId: student.id,
   };
 }
 

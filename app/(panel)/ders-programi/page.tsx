@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { CalendarPlus, Edit, Plus, Trash2 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import AccessDenied from "@/components/ui/AccessDenied";
+import Toast from "@/components/ui/Toast";
 import { getClasses, ROSTER_EVENT } from "@/lib/data";
 import {
   addDersSlot,
@@ -17,6 +19,7 @@ import {
 import { getLessonHours, LESSON_HOURS_EVENT, type LessonHour } from "@/lib/lesson-hours";
 import { getTeachers, TEACHERS_EVENT, type Teacher } from "@/lib/teachers";
 import { usePageAccess } from "@/lib/use-access";
+import { useConfirm } from "@/lib/use-confirm";
 import type { ClassInfo } from "@/lib/types";
 import { DERS_OTURUMU_EVENT, getOturumlarForClass, type DersOturumu } from "@/lib/ders-oturumlari";
 
@@ -46,6 +49,13 @@ const GUN_KISA: Record<string, string> = {
 
 export default function DersProgramiPage() {
   const acc = usePageAccess("dersProgrami");
+  const { confirm, ConfirmDialog } = useConfirm();
+  // Ders programına ders ekleme/düzenleme artık sadece tam yetkili (yönetici)
+  // kullanıcılara açık — "own" seviyesindeki öğretmenler artık ders ekleyemez,
+  // sadece görüntüleyebilir (bkz. supabase/migrations/0015).
+  const canManage = acc.level === "full";
+  const ogretmenlerAcc = usePageAccess("ogretmenler");
+  const canViewTeacherProfile = ogretmenlerAcc.level !== "none";
   const [tab, setTab] = useState<"program" | "gecmis">("program");
   const [classes, setClasses] = useState<ClassInfo[]>([]);
   const [periods, setPeriods] = useState<LessonHour[]>([]);
@@ -120,16 +130,12 @@ export default function DersProgramiPage() {
 
   function openAdd() {
     setEditingSlot(null);
-    // "own": öğretmen kendi programına ders ekler — öğretmen alanı kendisi sabit.
-    setForm({ ...emptyForm, teacherId: acc.isOwn && acc.userId !== null ? acc.userId : "" });
+    setForm(emptyForm);
     setAddOpen(true);
   }
 
-  // "own": öğretmen yalnızca kendi slotlarını düzenleyip silebilir.
-  function canEditSlot(slot: DersSlot): boolean {
-    if (!acc.editable) return false;
-    if (acc.isOwn) return slot.teacherId === acc.userId;
-    return true;
+  function canEditSlot(): boolean {
+    return canManage;
   }
 
   function openEdit(slot: DersSlot) {
@@ -162,7 +168,7 @@ export default function DersProgramiPage() {
   }
 
   async function remove(slot: DersSlot) {
-    if (!confirm("Bu dersi silmek istediğinize emin misiniz?")) return;
+    if (!(await confirm("Bu dersi silmek istediğinize emin misiniz?"))) return;
     await deleteDersSlot(slot.id);
     showToast(`"${slot.name}" dersi silindi.`);
   }
@@ -182,7 +188,7 @@ export default function DersProgramiPage() {
             <span className="font-bold text-slate-900 bg-slate-100 border border-slate-200 px-3 py-1 text-sm">{selectedClass.name}</span>
           )}
         </div>
-        {acc.editable && tab === "program" && (
+        {canManage && tab === "program" && (
           <button
             onClick={openAdd}
             disabled={selectedClassId === null}
@@ -226,7 +232,7 @@ export default function DersProgramiPage() {
       </div>
 
       {tab === "program" && (
-      <div className="lg:hidden space-y-3">
+      <div key={selectedClassId} className="lg:hidden space-y-3 animate-content-in">
         <div className="flex flex-wrap items-center gap-1.5">
           {DAYS.map((d) => (
             <button
@@ -257,7 +263,15 @@ export default function DersProgramiPage() {
                   {slot ? (
                     <div>
                       <div className="font-medium text-slate-900">{slot.name}</div>
-                      <div className="text-[11px] text-slate-500">{teacher?.name ?? ""}</div>
+                      {teacher && (
+                        canViewTeacherProfile ? (
+                          <Link href={`/ogretmenler?teacher=${teacher.id}`} className="text-[11px] text-slate-500 hover:underline hover:text-slate-900">
+                            {teacher.name}
+                          </Link>
+                        ) : (
+                          <div className="text-[11px] text-slate-500">{teacher.name}</div>
+                        )
+                      )}
                       {sonOturum?.topic && (
                         <div className="text-[10px] text-slate-400 italic mt-0.5">Son konu: {sonOturum.topic}</div>
                       )}
@@ -266,7 +280,7 @@ export default function DersProgramiPage() {
                     <span className="text-slate-300">—</span>
                   )}
                 </div>
-                {slot && canEditSlot(slot) && (
+                {slot && canEditSlot() && (
                   <div className="flex gap-1 shrink-0">
                     <button onClick={() => openEdit(slot)} className="text-slate-400 hover:text-slate-900 p-2" title="Düzenle">
                       <Edit className="w-3.5 h-3.5" />
@@ -284,7 +298,7 @@ export default function DersProgramiPage() {
       )}
 
       {tab === "program" && (
-      <div className="hidden lg:block bg-white border border-slate-200 overflow-x-auto">
+      <div key={selectedClassId} className="hidden lg:block bg-white border border-slate-200 overflow-x-auto animate-content-in">
         <table className="w-full">
           <thead>
             <tr>
@@ -310,13 +324,21 @@ export default function DersProgramiPage() {
                       {slot ? (
                         <>
                           <div className="font-medium text-slate-900 text-xs">{slot.name}</div>
-                          <div className="text-[10px] text-slate-500">{teacher?.name ?? ""}</div>
+                          {teacher && (
+                            canViewTeacherProfile ? (
+                              <Link href={`/ogretmenler?teacher=${teacher.id}`} className="block text-[10px] text-slate-500 hover:underline hover:text-slate-900">
+                                {teacher.name}
+                              </Link>
+                            ) : (
+                              <div className="text-[10px] text-slate-500">{teacher.name}</div>
+                            )
+                          )}
                           {sonOturum?.topic && (
                             <div className="text-[9px] text-slate-400 italic mt-0.5" title={`${sonOturum.date} tarihli son konu`}>
                               Son konu: {sonOturum.topic}
                             </div>
                           )}
-                          {canEditSlot(slot) && (
+                          {canEditSlot() && (
                             <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                               <button onClick={() => openEdit(slot)} className="text-slate-400 hover:text-slate-900 p-0.5" title="Düzenle">
                                 <Edit className="w-3 h-3" />
@@ -348,15 +370,17 @@ export default function DersProgramiPage() {
       )}
 
       {tab === "gecmis" && (
-        <GecmisGorunumu
-          gecmisDate={gecmisDate}
-          setGecmisDate={setGecmisDate}
-          slots={slots}
-          periods={periods}
-          teachers={teachers}
-          oturumlar={oturumlar}
-          selectedClassName={selectedClass?.name}
-        />
+        <div className="animate-content-in">
+          <GecmisGorunumu
+            gecmisDate={gecmisDate}
+            setGecmisDate={setGecmisDate}
+            slots={slots}
+            periods={periods}
+            teachers={teachers}
+            oturumlar={oturumlar}
+            selectedClassName={selectedClass?.name}
+          />
+        </div>
       )}
 
       <Modal open={addOpen} onClose={() => setAddOpen(false)} title={editingSlot ? "Ders Düzenle" : "Ders Ekle"} icon={CalendarPlus} maxWidth="max-w-md">
@@ -388,8 +412,7 @@ export default function DersProgramiPage() {
             <select
               value={form.teacherId}
               onChange={(e) => setForm((f) => ({ ...f, teacherId: e.target.value }))}
-              disabled={acc.isOwn}
-              className={`${inputCls} disabled:bg-slate-100 disabled:text-slate-500`}
+              className={inputCls}
             >
               <option value="">Seçin</option>
               {teachers.map((t) => (
@@ -404,11 +427,8 @@ export default function DersProgramiPage() {
         </form>
       </Modal>
 
-      {toast && (
-        <div className="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50">
-          {toast}
-        </div>
-      )}
+      <Toast message={toast} />
+      {ConfirmDialog}
     </>
   );
 }

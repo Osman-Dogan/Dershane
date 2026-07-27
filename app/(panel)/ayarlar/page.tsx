@@ -6,6 +6,7 @@ import { DEFAULT_SETTINGS, getSettings, saveSettings, type Settings } from "@/li
 import { getLessonHours, LESSON_HOURS_EVENT, saveLessonHours, type LessonHour } from "@/lib/lesson-hours";
 import Modal from "@/components/ui/Modal";
 import AccessDenied from "@/components/ui/AccessDenied";
+import Toast from "@/components/ui/Toast";
 import { usePageAccess } from "@/lib/use-access";
 
 const invoices = [
@@ -181,7 +182,7 @@ export default function AyarlarPage() {
                 <span className="font-mono font-bold text-slate-900">42 / 100</span>
               </div>
               <div className="w-full bg-slate-100 h-1.5 border border-slate-200">
-                <div className="bg-slate-900 h-full" style={{ width: "42%" }}></div>
+                <div className="bg-slate-900 h-full transition-[width] duration-300 ease-out" style={{ width: "42%" }}></div>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs">
@@ -250,11 +251,7 @@ export default function AyarlarPage() {
         </div>
       </Modal>
 
-      {(saved || hoursSaved) && (
-        <div className="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50">
-          {saved ? "Kurum adı kaydedildi ✓" : "Ders saatleri kaydedildi ✓"}
-        </div>
-      )}
+      <Toast message={saved ? "Kurum adı kaydedildi ✓" : hoursSaved ? "Ders saatleri kaydedildi ✓" : ""} />
     </>
   );
 }

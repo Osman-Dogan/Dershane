@@ -10,6 +10,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [errorKey, setErrorKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -32,10 +33,26 @@ export default function LoginPage() {
         router.refresh();
         return;
       }
+
+      // Personel profili yoksa öğrenci hesabı olabilir (bkz. supabase/migrations/0016) —
+      // bu kontrol olmadan öğrenci girişi başarıyla doğrulanıyor ama burada hiç
+      // tanınmadığı için aşağıdaki "e-posta veya şifre hatalı" hatasına düşüyordu.
+      const { data: student } = await supabase
+        .from("students")
+        .select("id")
+        .eq("auth_user_id", data.user.id)
+        .is("deleted_at", null)
+        .single();
+      if (student) {
+        router.replace("/ogrenci-panel");
+        router.refresh();
+        return;
+      }
     }
 
     setSubmitting(false);
     setError("E-posta veya şifre hatalı.");
+    setErrorKey((k) => k + 1);
   }
 
   const inputCls =
@@ -48,7 +65,7 @@ export default function LoginPage() {
           <div className="w-10 h-10 bg-slate-900 text-white flex items-center justify-center mx-auto">
             <GraduationCap className="w-5 h-5" />
           </div>
-          <h1 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Dershane</h1>
+          <h1 className="text-lg font-bold text-slate-900 uppercase tracking-wider">Dershane</h1>
           <p className="text-xs text-slate-500">Rehberlik & Takip Sistemine Giriş</p>
         </div>
 
@@ -77,7 +94,7 @@ export default function LoginPage() {
           </div>
 
           {error && (
-            <p className="text-xs text-red-700 bg-red-50 border border-red-200 p-2">{error}</p>
+            <p key={errorKey} className="text-xs text-red-700 bg-red-50 border border-red-200 p-2 animate-shake">{error}</p>
           )}
 
           <button

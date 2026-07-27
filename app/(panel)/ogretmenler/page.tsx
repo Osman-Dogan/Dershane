@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Calendar,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import AccessDenied from "@/components/ui/AccessDenied";
+import Toast from "@/components/ui/Toast";
 import { ACADEMIC_YEAR_EVENT } from "@/lib/academic-year";
 import { className, getClasses, getStudents } from "@/lib/data";
 import { DAYS, DERS_PROGRAMI_EVENT, getDersProgrami, type DersSlot } from "@/lib/ders-programi";
@@ -40,6 +42,7 @@ import {
   type SchoolRole,
 } from "@/lib/permissions";
 import { usePageAccess } from "@/lib/use-access";
+import { useConfirm } from "@/lib/use-confirm";
 import { getLessonHours, LESSON_HOURS_EVENT, type LessonHour } from "@/lib/lesson-hours";
 import { getHomeworks, HOMEWORK_EVENT } from "@/lib/homeworks";
 import { getWrittenExams, WRITTEN_EXAMS_EVENT } from "@/lib/written-exams";
@@ -90,6 +93,8 @@ function homeworkStatus(hw: Homework): { text: string; cls: string } {
 
 export default function OgretmenlerPage() {
   const acc = usePageAccess("ogretmenler");
+  const { confirm, ConfirmDialog } = useConfirm();
+  const router = useRouter();
 
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [classes, setClasses] = useState<ClassInfo[]>([]);
@@ -155,6 +160,19 @@ export default function OgretmenlerPage() {
       window.removeEventListener(ACADEMIC_YEAR_EVENT, load);
     };
   }, []);
+
+  // Ders programı gibi başka sayfalardan "?teacher=<id>" ile gelindiğinde
+  // ilgili öğretmenin detay görünümünü otomatik aç (bir kereye mahsus —
+  // teachers listesi her yenilendiğinde tekrar tetiklenmesin diye).
+  const [queryParamApplied, setQueryParamApplied] = useState(false);
+  useEffect(() => {
+    if (queryParamApplied || teachers.length === 0) return;
+    const teacherId = new URLSearchParams(window.location.search).get("teacher");
+    if (teacherId && teachers.some((t) => t.id === teacherId)) {
+      setSelectedTeacherId(teacherId);
+    }
+    setQueryParamApplied(true);
+  }, [teachers, queryParamApplied]);
 
   function showToast(msg: string) {
     setToast(msg);
@@ -265,7 +283,7 @@ export default function OgretmenlerPage() {
       alert("Sistemdeki son yönetici silinemez. Önce başka bir yönetici ekleyin.");
       return;
     }
-    if (!confirm(`${t.name} adlı kullanıcıyı silmek istediğinize emin misiniz? Silindiğinde bu hesapla giriş yapılamaz; diğer veriler etkilenmez.`)) return;
+    if (!(await confirm(`${t.name} adlı kullanıcıyı silmek istediğinize emin misiniz? Silindiğinde bu hesapla giriş yapılamaz; diğer veriler etkilenmez.`))) return;
     try {
       await deleteTeacher(t.id);
       if (selectedTeacherId === t.id) setSelectedTeacherId(null);
@@ -277,7 +295,7 @@ export default function OgretmenlerPage() {
 
   async function resetPassword(t: Teacher, e?: React.MouseEvent) {
     e?.stopPropagation();
-    if (!confirm(`${t.name} için yeni bir şifre oluşturulsun mu? Eski şifre geçersiz olur.`)) return;
+    if (!(await confirm(`${t.name} için yeni bir şifre oluşturulsun mu? Eski şifre geçersiz olur.`))) return;
     const newPassword = generatePassword();
     try {
       await updateTeacher(t.id, { password: newPassword });
@@ -344,7 +362,10 @@ export default function OgretmenlerPage() {
         <div className="flex items-center justify-between border-b border-slate-200 pb-4 flex-wrap gap-2">
           <div className="flex items-center gap-3">
             <button
-              onClick={() => setSelectedTeacherId(null)}
+              onClick={() => {
+                setSelectedTeacherId(null);
+                router.replace("/ogretmenler");
+              }}
               className="p-1.5 border border-slate-300 hover:bg-slate-100 text-slate-600 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -364,19 +385,19 @@ export default function OgretmenlerPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           <div className="bg-white border border-slate-200 p-3 text-center">
             <span className="text-slate-500 block">Ders</span>
-            <span className="text-xl font-bold font-mono text-slate-900">{teacherLessons.length}</span>
+            <span className="text-2xl font-bold font-mono text-slate-900">{teacherLessons.length}</span>
           </div>
           <div className="bg-white border border-slate-200 p-3 text-center">
             <span className="text-slate-500 block">Sınıf</span>
-            <span className="text-xl font-bold font-mono text-slate-900">{teacherClassNames.length}</span>
+            <span className="text-2xl font-bold font-mono text-slate-900">{teacherClassNames.length}</span>
           </div>
           <div className="bg-white border border-slate-200 p-3 text-center">
             <span className="text-slate-500 block">Ödev</span>
-            <span className="text-xl font-bold font-mono text-slate-900">{allHomeworks.length}</span>
+            <span className="text-2xl font-bold font-mono text-slate-900">{allHomeworks.length}</span>
           </div>
           <div className="bg-white border border-slate-200 p-3 text-center">
             <span className="text-slate-500 block">Etüt</span>
-            <span className="text-xl font-bold font-mono text-slate-900">{teacherEtuts.length}</span>
+            <span className="text-2xl font-bold font-mono text-slate-900">{teacherEtuts.length}</span>
           </div>
         </div>
 
@@ -388,47 +409,46 @@ export default function OgretmenlerPage() {
             </h2>
             <span className="text-[10px] text-slate-500 font-mono">{teacherLessons.length} ders</span>
           </div>
-          {teacherLessons.length === 0 ? (
-            <p className="text-xs text-slate-400">Bu öğretmene henüz ders atanmamış.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-center text-[11px]">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase">
-                    <th className="p-1.5 min-w-[70px]">Ders Saati</th>
-                    {DAYS.map((d) => (
-                      <th key={d} className="p-1.5">{d}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {lessonHours.map((period) => (
-                    <tr key={period.id} className="border-b border-slate-100">
-                      <td className="p-1.5 font-mono text-slate-500">
-                        {period.label}
-                        <div className="text-[9px] text-slate-400">{period.start}-{period.end}</div>
-                      </td>
-                      {DAYS.map((day) => {
-                        const slot = teacherLessons.find((s) => s.day === day && s.period === period.id);
-                        return (
-                          <td key={day} className="p-1.5">
-                            {slot ? (
-                              <div>
-                                <div className="font-medium text-slate-900">{slot.name}</div>
-                                <div className="text-[9px] text-slate-500">{className(slot.classId)}</div>
-                              </div>
-                            ) : (
-                              <span className="text-slate-300">—</span>
-                            )}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          {teacherLessons.length === 0 && (
+            <p className="text-xs text-slate-400">Bu öğretmene henüz ders atanmamış — aşağıda boş şablon gösteriliyor.</p>
           )}
+          <div className="overflow-x-auto">
+            <table className="w-full text-center text-[11px]">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase">
+                  <th className="p-1.5 min-w-[70px]">Ders Saati</th>
+                  {DAYS.map((d) => (
+                    <th key={d} className="p-1.5">{d}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {lessonHours.map((period) => (
+                  <tr key={period.id} className="border-b border-slate-100">
+                    <td className="p-1.5 font-mono text-slate-500">
+                      {period.label}
+                      <div className="text-[9px] text-slate-400">{period.start}-{period.end}</div>
+                    </td>
+                    {DAYS.map((day) => {
+                      const slot = teacherLessons.find((s) => s.day === day && s.period === period.id);
+                      return (
+                        <td key={day} className="p-1.5">
+                          {slot ? (
+                            <div>
+                              <div className="font-medium text-slate-900">{slot.name}</div>
+                              <div className="text-[9px] text-slate-500">{className(slot.classId)}</div>
+                            </div>
+                          ) : (
+                            <span className="text-slate-300">—</span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <div className="bg-white border border-slate-200 p-4 space-y-3">
@@ -571,9 +591,8 @@ export default function OgretmenlerPage() {
           )}
         </div>
 
-        {toast && (
-          <div className="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50 max-w-sm">{toast}</div>
-        )}
+        <Toast message={toast} className="max-w-sm" />
+        {ConfirmDialog}
       </>
     );
   }
@@ -629,6 +648,7 @@ export default function OgretmenlerPage() {
                       setSelectedTeacherId(t.id);
                       setHwClassFilter("all");
                       setWrittenClassFilter("all");
+                      router.replace(`/ogretmenler?teacher=${t.id}`);
                     }}
                     className="hover:bg-slate-50 cursor-pointer transition-colors"
                   >
@@ -863,9 +883,8 @@ export default function OgretmenlerPage() {
         )}
       </Modal>
 
-      {toast && (
-        <div className="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50 max-w-sm">{toast}</div>
-      )}
+      <Toast message={toast} className="max-w-sm" />
+      {ConfirmDialog}
     </>
   );
 }

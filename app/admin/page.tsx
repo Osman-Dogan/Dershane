@@ -15,6 +15,8 @@ import {
   Users,
 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
+import Toast from "@/components/ui/Toast";
+import { useConfirm } from "@/lib/use-confirm";
 import { getSession, initSupabaseSession, logout, type Session } from "@/lib/session";
 import {
   addPlan,
@@ -66,6 +68,7 @@ function formatDate(iso: string | null): string {
 
 export default function AdminPage() {
   const router = useRouter();
+  const { confirm, ConfirmDialog } = useConfirm();
   const [session, setSessionState] = useState<Session | null>(null);
   const [toast, setToast] = useState("");
   const [loading, setLoading] = useState(true);
@@ -124,7 +127,7 @@ export default function AdminPage() {
   }, []);
 
   async function removeMessage(msg: ContactMessage) {
-    if (!confirm(`${msg.name} adlı kişinin mesajını silmek istediğinize emin misiniz?`)) return;
+    if (!(await confirm(`${msg.name} adlı kişinin mesajını silmek istediğinize emin misiniz?`))) return;
     try {
       await deleteContactMessageAdmin(msg.id);
       await reloadMessages();
@@ -221,9 +224,9 @@ export default function AdminPage() {
 
   async function deleteSub(sub: SchoolSubscriber) {
     if (
-      !confirm(
+      !(await confirm(
         `${sub.name} adlı kurumu devre dışı bırakmak istediğinize emin misiniz? Hesap sahibi artık giriş yapamaz, ama okul verileri saklanır.`
-      )
+      ))
     )
       return;
     try {
@@ -304,7 +307,7 @@ export default function AdminPage() {
   }
 
   async function deletePlan(plan: Plan) {
-    if (!confirm(`"${plan.name}" planını silmek istediğinize emin misiniz?`)) return;
+    if (!(await confirm(`"${plan.name}" planını silmek istediğinize emin misiniz?`))) return;
     try {
       await deletePlanAdmin(plan.id);
       await reloadPlans();
@@ -680,7 +683,7 @@ export default function AdminPage() {
           <div>
             <label className={labelCls}>E-posta *</label>
             <input
-              type="email"
+              type="text"
               value={subForm.ownerEmail}
               onChange={(e) => setSubForm((prev) => ({ ...prev, ownerEmail: e.target.value }))}
               required
@@ -705,6 +708,12 @@ export default function AdminPage() {
               placeholder="Örn: dershane2026"
               className={`${inputCls} font-mono`}
             />
+            {editingSubId !== null && (
+              <p className="text-[10px] text-slate-400 mt-1">
+                Mevcut şifre burada gösterilemez — Supabase Auth şifreleri tek yönlü (hash) sakladığından hiçbir yerde
+                düz metin olarak okunamaz. Sadece yeni bir şifre belirleyebilirsiniz.
+              </p>
+            )}
           </div>
           <div>
             <label className={labelCls}>Plan *</label>
@@ -854,11 +863,8 @@ export default function AdminPage() {
         </form>
       </Modal>
 
-      {toast && (
-        <div className="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50">
-          {toast}
-        </div>
-      )}
+      <Toast message={toast} />
+      {ConfirmDialog}
     </div>
   );
 }

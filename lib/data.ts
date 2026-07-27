@@ -74,6 +74,7 @@ interface StudentRow {
   email: string | null;
   address: string | null;
   alan: StudentAlan | null;
+  auth_user_id: string | null;
 }
 
 function rowToStudent(r: StudentRow): Student {
@@ -89,10 +90,11 @@ function rowToStudent(r: StudentRow): Student {
     email: r.email ?? "",
     address: r.address ?? "",
     alan: r.alan ?? undefined,
+    hasAccount: r.auth_user_id !== null,
   };
 }
 
-const STUDENT_COLUMNS = "id, name, class_id, school_no, tc, tel, veli, veli_tel, email, address, alan";
+const STUDENT_COLUMNS = "id, name, class_id, school_no, tc, tel, veli, veli_tel, email, address, alan, auth_user_id";
 
 let studentsCache: CacheEntry<Student[]> | null = null;
 
@@ -107,7 +109,7 @@ export async function getStudents(): Promise<Student[]> {
   return studentsCache.data;
 }
 
-export async function addStudent(data: Omit<Student, "id">): Promise<Student> {
+export async function addStudent(data: Omit<Student, "id" | "hasAccount">): Promise<Student> {
   const session = getSession();
   const supabase = createClient();
   const { data: row, error } = await supabase

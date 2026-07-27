@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, Plus, Search } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import AccessDenied from "@/components/ui/AccessDenied";
+import Toast from "@/components/ui/Toast";
 import { ACADEMIC_YEAR_EVENT } from "@/lib/academic-year";
 import { className, formatDate, getClasses, getStudents, ROSTER_EVENT } from "@/lib/data";
 import {
@@ -18,6 +19,7 @@ import {
 } from "@/lib/etut";
 import { getTeachers, TEACHERS_EVENT, type Teacher } from "@/lib/teachers";
 import { usePageAccess } from "@/lib/use-access";
+import { useConfirm } from "@/lib/use-confirm";
 import type { ClassInfo, Student } from "@/lib/types";
 
 const LESSONS = ["Matematik", "Fizik", "Kimya", "Biyoloji", "Türkçe", "Edebiyat", "Tarih", "Coğrafya", "İngilizce"];
@@ -49,6 +51,7 @@ const perPage = 8;
 
 export default function EtutlerPage() {
   const acc = usePageAccess("etutler");
+  const { confirm, ConfirmDialog } = useConfirm();
   const [etutler, setEtutler] = useState<Etut[]>([]);
   const [classes, setClasses] = useState<ClassInfo[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
@@ -204,7 +207,7 @@ export default function EtutlerPage() {
   }
 
   async function remove(id: string) {
-    if (!confirm("Bu etüt kaydını silmek istediğinize emin misiniz?")) return;
+    if (!(await confirm("Bu etüt kaydını silmek istediğinize emin misiniz?"))) return;
     await deleteEtut(id);
     showToast("Etüt kaydı silindi.");
   }
@@ -495,11 +498,8 @@ export default function EtutlerPage() {
         </form>
       </Modal>
 
-      {toast && (
-        <div className="fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50">
-          {toast}
-        </div>
-      )}
+      <Toast message={toast} />
+      {ConfirmDialog}
     </>
   );
 }
