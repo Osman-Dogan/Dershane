@@ -10,6 +10,7 @@ export interface CalismaProgramiPdfOptions {
   alan: StudentAlan;
   weekStart: string; // ISO: 2026-07-13
   cells: ProgramCells;
+  programName?: string;
 }
 
 function formatDateTR(d: Date): string {
@@ -20,7 +21,7 @@ function formatDateTR(d: Date): string {
 
 // Mockup'taki downloadPDF() ile birebir aynı düzen — landscape, metin tabanlı
 // (seçilebilir/aranabilir) tablo + altta sabit hatırlatıcı şeridi.
-export function downloadCalismaProgramiPdf({ studentName, classLabel, alan, weekStart, cells }: CalismaProgramiPdfOptions) {
+export function downloadCalismaProgramiPdf({ studentName, classLabel, alan, weekStart, cells, programName }: CalismaProgramiPdfOptions) {
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   registerTurkishFont(doc);
   const dersler = ALAN_SABLONLARI[alan];
@@ -34,7 +35,7 @@ export function downloadCalismaProgramiPdf({ studentName, classLabel, alan, week
   doc.setFont("Roboto", "bold");
   doc.setFontSize(13);
   doc.setTextColor(15, 23, 42);
-  doc.text(`DERS ÇALIŞMA PROGRAMI — ${alan.toLocaleUpperCase("tr")}`, 14, 12);
+  doc.text(programName ? programName.toLocaleUpperCase("tr") : `DERS ÇALIŞMA PROGRAMI — ${alan.toLocaleUpperCase("tr")}`, 14, 12);
   doc.setFont("Roboto", "normal");
   doc.setFontSize(9);
   doc.setTextColor(71, 85, 105);
@@ -67,5 +68,6 @@ export function downloadCalismaProgramiPdf({ studentName, classLabel, alan, week
   doc.setTextColor(120, 53, 15);
   doc.text(SABIT_HATIRLATICI[alan], 17, finalY + 5.5);
 
-  doc.save(`${studentName.replace(/\s+/g, "_")}_calisma_programi.pdf`);
+  const fileSuffix = programName ? programName.replace(/\s+/g, "_") : "calisma_programi";
+  doc.save(`${studentName.replace(/\s+/g, "_")}_${fileSuffix}.pdf`);
 }

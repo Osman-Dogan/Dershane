@@ -10,6 +10,7 @@ export type ProgramCells = Record<string, string>;
 export interface CalismaProgrami {
   id: string;
   studentId: string;
+  name: string;
   weekStart: string; // ISO: 2026-07-13 (haftanın pazartesisi)
   cells: ProgramCells;
   updatedAt: string;
@@ -101,17 +102,19 @@ export function yogunlukGorevi(durum: DersDurumu): string {
 interface CalismaProgramiRow {
   id: string;
   student_id: string;
+  name: string;
   week_start: string;
   cells: ProgramCells;
   updated_at: string;
 }
 
-const PROGRAM_COLUMNS = "id, student_id, week_start, cells, updated_at";
+const PROGRAM_COLUMNS = "id, student_id, name, week_start, cells, updated_at";
 
 function rowToProgram(r: CalismaProgramiRow): CalismaProgrami {
   return {
     id: r.id,
     studentId: r.student_id,
+    name: r.name,
     weekStart: r.week_start,
     cells: r.cells ?? {},
     updatedAt: r.updated_at,
@@ -120,6 +123,8 @@ function rowToProgram(r: CalismaProgramiRow): CalismaProgrami {
 
 // En eskiden en yeniye sıralı döner (mockup'taki savedPrograms konvansiyonu
 // ile aynı) — çağıran taraf "en yeni üstte" göstermek isterse ters çevirir.
+// Bir öğrenci için artık birden çok isimli program saklanabildiğinden
+// (week_start artık tekil anahtar değil) sıralama updated_at'e göre yapılır.
 export async function getProgramsForStudent(studentId: string): Promise<CalismaProgrami[]> {
   const supabase = createClient();
   const { data, error } = await supabase
@@ -127,7 +132,7 @@ export async function getProgramsForStudent(studentId: string): Promise<CalismaP
     .select(PROGRAM_COLUMNS)
     .eq("student_id", studentId)
     .is("deleted_at", null)
-    .order("week_start", { ascending: true });
+    .order("updated_at", { ascending: true });
   if (error || !data) return [];
   return (data as unknown as CalismaProgramiRow[]).map(rowToProgram);
 }
@@ -139,33 +144,57 @@ export async function getLatestProgramForStudent(studentId: string): Promise<Cal
     .select(PROGRAM_COLUMNS)
     .eq("student_id", studentId)
     .is("deleted_at", null)
-    .order("week_start", { ascending: false })
+    .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error || !data) return null;
   return rowToProgram(data as unknown as CalismaProgramiRow);
 }
 
-// Kaydet = upsert: aynı öğrenci + aynı hafta başlangıcı için mevcut kayıt
-// varsa güncellenir, yoksa yeni satır eklenir (prompt §2).
-export async function saveWeekProgram(studentId: string, weekStart: string, cells: ProgramCells): Promise<CalismaProgrami> {
+// Yeni bir isimli program oluşturur — var olan kayıtlara dokunmaz.
+export async function createProgram(input: {
+  studentId: string;
+  name: string;
+  weekStart: string;
+  cells: ProgramCells;
+}): Promise<CalismaProgrami> {
   const session = getSession();
   if (!session?.schoolId) throw new Error("Okul bilgisi bulunamadı.");
   const supabase = createClient();
   const academicYearId = await resolveActiveAcademicYearId(session.schoolId);
   const { data, error } = await supabase
     .from("ogrenci_calisma_programi")
-    .upsert(
-      {
-        school_id: session.schoolId,
-        academic_year_id: academicYearId,
-        student_id: studentId,
-        week_start: weekStart,
-        cells,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "student_id,week_start" }
-    )
+    .insert({
+      school_id: session.schoolId,
+      academic_year_id: academicYearId,
+      student_id: input.studentId,
+      name: input.name,
+      week_start: input.weekStart,
+      cells: input.cells,
+    })
+    .select(PROGRAM_COLUMNS)
+    .single();
+  if (error || !data) throw new Error(error?.message ?? "Program kaydedilemedi.");
+  window.dispatchEvent(new Event(CALISMA_PROGRAMI_EVENT));
+  return rowToProgram(data as unknown as CalismaProgramiRow);
+}
+
+// Var olan bir programın üzerine yazar (id ile) — ismi de değiştirilebilir.
+export async function overwriteProgram(id: string, input: {
+  name: string;
+  weekStart: string;
+  cells: ProgramCells;
+}): Promise<CalismaProgrami> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("ogrenci_calisma_programi")
+    .update({
+      name: input.name,
+      week_start: input.weekStart,
+      cells: input.cells,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id)
     .select(PROGRAM_COLUMNS)
     .single();
   if (error || !data) throw new Error(error?.message ?? "Program kaydedilemedi.");

@@ -97,23 +97,39 @@ export default function SinavlarPage() {
   const safePage = Math.min(page, totalPages);
   const pageData = filtered.slice((safePage - 1) * perPage, safePage * perPage);
 
+  function avgScoreCls(avg?: number): string {
+    if (avg === undefined) return "text-secondary";
+    if (avg >= 60) return "text-olive";
+    if (avg >= 40) return "text-amber-700";
+    return "text-bordo";
+  }
+
+  function attendanceCls(participants?: string): string {
+    if (!participants) return "text-secondary";
+    const [a, b] = participants.split("/").map((n) => parseInt(n.trim(), 10));
+    return a === b ? "text-olive font-medium" : "text-amber-700 font-medium";
+  }
+
   return (
     <>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4">
-        <h1 className="text-lg font-bold text-slate-900 uppercase tracking-wider">Denemeler</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-primary tracking-tight">Denemeler</h1>
+          <p className="text-sm text-secondary mt-0.5">Tüm denemeleri görüntüleyin ve yeni sonuçlar yükleyin.</p>
+        </div>
         {canUpload && (
           <Link
             href="/sinavlar/upload"
-            className="flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs"
+            className="flex items-center justify-center gap-1.5 px-5 py-2.5 bg-olive text-white font-semibold hover:bg-opacity-90 text-sm rounded-full shadow-soft transition-colors"
           >
-            <Upload className="w-3.5 h-3.5" />
+            <Upload className="w-4 h-4" />
             <span>Deneme Sonucu Yükle</span>
           </Link>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs">
-        <div className="flex items-center gap-1 border border-slate-300 bg-white p-1 font-mono">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-0.5 border border-border bg-card p-1 rounded-full text-xs">
           {[
             { value: "all", label: "Tümü" },
             { value: "9", label: "9" },
@@ -124,14 +140,14 @@ export default function SinavlarPage() {
             <button
               key={g.value}
               onClick={() => { setGrade(g.value); setPage(1); }}
-              className={grade === g.value ? "px-3 py-2 sm:py-1 bg-slate-900 text-white font-bold" : "px-3 py-2 sm:py-1 hover:bg-slate-100 text-slate-600"}
+              className={grade === g.value ? "px-3 py-1.5 bg-sage text-olive font-semibold rounded-full" : "px-3 py-1.5 hover:bg-background text-secondary rounded-full"}
             >
               {g.label}
             </button>
           ))}
         </div>
 
-        <div className="flex items-center gap-1 border border-slate-300 bg-white p-1 font-mono">
+        <div className="flex items-center gap-0.5 border border-border bg-card p-1 rounded-full text-xs">
           {[
             { value: "all", label: "Tümü" },
             { value: "TYT", label: "TYT" },
@@ -140,49 +156,49 @@ export default function SinavlarPage() {
             <button
               key={t.value}
               onClick={() => { setType(t.value); setPage(1); }}
-              className={type === t.value ? "px-3 py-2 sm:py-1 bg-slate-900 text-white font-bold" : "px-3 py-2 sm:py-1 hover:bg-slate-100 text-slate-600"}
+              className={type === t.value ? "px-3 py-1.5 bg-sage text-olive font-semibold rounded-full" : "px-3 py-1.5 hover:bg-background text-secondary rounded-full"}
             >
               {t.label}
             </button>
           ))}
         </div>
 
-        <div className="relative w-full sm:w-auto sm:ml-auto">
+        <div className="relative w-full sm:w-auto sm:ml-auto sm:max-w-[280px]">
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone" />
           <input
             type="text"
             value={query}
             onChange={(e) => { setQuery(e.target.value); setPage(1); }}
             placeholder="Deneme adı ara..."
-            className="w-full sm:w-56 bg-slate-50 border border-slate-300 text-xs px-3 py-2 sm:py-1.5 pr-8 focus:outline-none focus:border-slate-900"
+            className="w-full bg-card border border-border text-sm pl-10 pr-4 py-2.5 rounded-full focus:outline-none focus:border-teal transition-colors"
           />
-          <Search className="w-3.5 h-3.5 absolute right-2 top-2.5 sm:top-2 text-slate-400" />
         </div>
       </div>
 
       {/* Mobil/tablet: kart görünümü */}
       <div className="lg:hidden space-y-2">
         {pageData.length === 0 && (
-          <p className="bg-white border border-slate-200 p-4 text-center text-slate-500 text-xs">Hiç deneme bulunamadı.</p>
+          <p className="bg-card border border-border rounded-xl p-4 text-center text-secondary text-xs">Hiç deneme bulunamadı.</p>
         )}
         {pageData.map((exam) => (
-          <div key={exam.id} className="bg-white border border-slate-200 p-3 space-y-2 text-xs">
-            <Link href={`/sinavlar/${exam.id}`} className="font-semibold text-slate-900 hover:underline text-sm block">
+          <div key={exam.id} className="bg-card border border-border p-3 space-y-2 text-xs rounded-xl">
+            <Link href={`/sinavlar/${exam.id}`} className="font-semibold text-primary hover:underline text-sm block">
               {exam.name}
             </Link>
             <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
-              <div><span className="text-slate-400">Sınıflar: </span><span className="font-mono text-slate-600">{examClassNames(exam)}</span></div>
-              <div><span className="text-slate-400">Tarih: </span><span className="font-mono text-slate-600">{formatDate(exam.date)}</span></div>
-              <div><span className="text-slate-400">Katılımcı: </span><span className="font-mono text-slate-700">{exam.participants ?? "-"}</span></div>
-              <div><span className="text-slate-400">Ort. Net: </span><span className="font-mono font-bold text-slate-900">{exam.avgNet?.toFixed(1) ?? "-"}</span></div>
+              <div><span className="text-stone">Sınıflar: </span><span className="text-secondary">{examClassNames(exam)}</span></div>
+              <div><span className="text-stone">Tarih: </span><span className="text-secondary">{formatDate(exam.date)}</span></div>
+              <div><span className="text-stone">Katılımcı: </span><span className={attendanceCls(exam.participants)}>{exam.participants ?? "-"}</span></div>
+              <div><span className="text-stone">Ort. Net: </span><span className={`font-bold ${avgScoreCls(exam.avgNet)}`}>{exam.avgNet?.toFixed(1) ?? "-"}</span></div>
             </div>
-            <div className="flex flex-wrap gap-2 pt-1 border-t border-slate-100">
-              <button onClick={() => downloadExamResults(exam)} className="flex items-center gap-1 text-slate-600 hover:text-slate-900 text-[11px] font-medium p-1.5 -m-1.5">
+            <div className="flex flex-wrap gap-2 pt-1 border-t border-background">
+              <button onClick={() => downloadExamResults(exam)} className="flex items-center gap-1 text-secondary hover:text-primary text-[11px] font-medium p-1.5 -m-1.5">
                 <Download className="w-3.5 h-3.5" /><span>Sonuçlar</span>
               </button>
-              <button onClick={() => downloadExamPdf(exam)} className="flex items-center gap-1 text-slate-600 hover:text-slate-900 text-[11px] font-medium p-1.5 -m-1.5">
+              <button onClick={() => downloadExamPdf(exam)} className="flex items-center gap-1 text-secondary hover:text-primary text-[11px] font-medium p-1.5 -m-1.5">
                 <FileText className="w-3.5 h-3.5" /><span>Deneme PDF</span>
               </button>
-              <button onClick={() => downloadKarneler(exam)} className="flex items-center gap-1 text-slate-600 hover:text-slate-900 text-[11px] font-medium p-1.5 -m-1.5">
+              <button onClick={() => downloadKarneler(exam)} className="flex items-center gap-1 text-secondary hover:text-primary text-[11px] font-medium p-1.5 -m-1.5">
                 <Archive className="w-3.5 h-3.5" /><span>Karneler</span>
               </button>
             </div>
@@ -190,40 +206,39 @@ export default function SinavlarPage() {
         ))}
       </div>
 
-      <div className="hidden lg:block bg-white border border-slate-200 overflow-hidden">
-        <table className="w-full text-left text-xs">
+      <div className="hidden lg:block bg-card border border-border rounded-2xl shadow-soft overflow-hidden">
+        <table className="w-full text-left text-sm">
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase">
-              <th className="p-3">DENEME ADI</th>
-              <th className="p-3">SINIFLAR</th>
-              <th className="p-3">TARİH</th>
-              <th className="p-3">KATILIMCI</th>
-              <th className="p-3">ORTALAMA NET</th>
-              <th className="p-3 text-right">İŞLEM</th>
+            <tr className="bg-background border-b border-border text-secondary uppercase text-[11px] tracking-wide">
+              <th className="p-3.5 font-semibold">Deneme Adı</th>
+              <th className="p-3.5 font-semibold">Tarih</th>
+              <th className="p-3.5 font-semibold">Katılımcı</th>
+              <th className="p-3.5 text-right font-semibold">Ortalama Net</th>
+              <th className="p-3.5 text-right font-semibold">İşlem</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-background">
             {pageData.length === 0 && (
               <tr>
-                <td colSpan={6} className="p-4 text-center text-slate-500">Hiç deneme bulunamadı.</td>
+                <td colSpan={5} className="p-4 text-center text-secondary">Hiç deneme bulunamadı.</td>
               </tr>
             )}
             {pageData.map((exam) => (
-              <tr key={exam.id} className="hover:bg-slate-50 transition-colors">
-                <td className="p-3">
-                  <Link href={`/sinavlar/${exam.id}`} className="font-semibold text-slate-900 hover:underline">
+              <tr key={exam.id} className="hover:bg-background transition-colors">
+                <td className="p-3.5">
+                  <Link href={`/sinavlar/${exam.id}`} className="font-semibold text-primary hover:underline">
                     {exam.name}
                   </Link>
+                  <div className="text-[11px] text-stone">{examClassNames(exam)}</div>
                 </td>
-                <td className="p-3 font-mono text-slate-600 text-[11px]">{examClassNames(exam)}</td>
-                <td className="p-3 text-slate-600 font-mono">{formatDate(exam.date)}</td>
-                <td className="p-3 font-mono text-slate-700">{exam.participants ?? "-"}</td>
-                <td className="p-3 font-mono font-bold text-slate-900">{exam.avgNet?.toFixed(1) ?? "-"}</td>
-                <td className="p-3 text-right whitespace-nowrap">
+                <td className="p-3.5 text-secondary">{formatDate(exam.date)}</td>
+                <td className="p-3.5"><span className={attendanceCls(exam.participants)}>{exam.participants ?? "-"}</span></td>
+                <td className="p-3.5 text-right"><span className={`font-bold ${avgScoreCls(exam.avgNet)}`}>{exam.avgNet?.toFixed(1) ?? "-"}</span></td>
+                <td className="p-3.5 text-right whitespace-nowrap">
                   <button
                     onClick={() => downloadExamResults(exam)}
                     title="Sonuçları PDF indir"
-                    className="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900 text-[11px] font-medium mr-2"
+                    className="inline-flex items-center gap-1 text-secondary hover:text-primary text-[11px] font-medium mr-3"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Sonuçlar</span>
@@ -231,7 +246,7 @@ export default function SinavlarPage() {
                   <button
                     onClick={() => downloadExamPdf(exam)}
                     title="Deneme PDF'ini indir"
-                    className="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900 text-[11px] font-medium mr-2"
+                    className="inline-flex items-center gap-1 text-secondary hover:text-primary text-[11px] font-medium mr-3"
                   >
                     <FileText className="w-3.5 h-3.5" />
                     <span>Deneme PDF</span>
@@ -239,7 +254,7 @@ export default function SinavlarPage() {
                   <button
                     onClick={() => downloadKarneler(exam)}
                     title="Tüm öğrenci karnelerini ZIP olarak indir"
-                    className="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900 text-[11px] font-medium"
+                    className="inline-flex items-center gap-1 text-secondary hover:text-primary text-[11px] font-medium"
                   >
                     <Archive className="w-3.5 h-3.5" />
                     <span>Karneler (ZIP)</span>
@@ -252,14 +267,14 @@ export default function SinavlarPage() {
       </div>
 
       {filtered.length > perPage && (
-        <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-200 pt-3">
+        <div className="flex items-center justify-between text-xs text-secondary pt-1">
           <div>
-            Toplam <strong className="text-slate-900">{filtered.length}</strong> deneme
+            Toplam <strong className="text-primary">{filtered.length}</strong> deneme
           </div>
-          <div className="flex items-center gap-1 font-mono">
-            <button onClick={() => setPage(Math.max(safePage - 1, 1))} className="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">«</button>
-            <span className="px-2 py-1 bg-slate-900 text-white font-bold">{safePage}</span>
-            <button onClick={() => setPage(Math.min(safePage + 1, totalPages))} className="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">»</button>
+          <div className="flex items-center gap-1.5">
+            <button onClick={() => setPage(Math.max(safePage - 1, 1))} className="w-9 h-9 flex items-center justify-center border border-border bg-card text-secondary hover:bg-background rounded-full">‹</button>
+            <span className="w-9 h-9 flex items-center justify-center bg-primary text-white font-bold rounded-full">{safePage}</span>
+            <button onClick={() => setPage(Math.min(safePage + 1, totalPages))} className="w-9 h-9 flex items-center justify-center border border-border bg-card text-secondary hover:bg-background rounded-full">›</button>
           </div>
         </div>
       )}

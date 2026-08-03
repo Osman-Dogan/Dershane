@@ -8,12 +8,12 @@ import {
   CheckSquare,
   Eye,
   GraduationCap,
+  LayoutDashboard,
   LineChart,
   Mail,
   MapPin,
   Menu,
   MessageSquare,
-  MousePointerClick,
   Phone,
   Shield,
   Users,
@@ -36,26 +36,29 @@ function scrollToId(id: string) {
 
 function Header({ onMenuToggle }: { onMenuToggle: () => void }) {
   return (
-    <header className="border-b border-slate-200 bg-white sticky top-0 z-50">
+    <header className="border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="font-black text-slate-900 tracking-wider text-lg">Dershane</span>
-          <span className="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 px-1 font-mono">v1.0</span>
+          <div className="w-8 h-8 bg-primary text-white flex items-center justify-center font-bold text-sm rounded-xl">D</div>
+          <div>
+            <span className="font-bold text-primary text-lg tracking-tight">Dershane</span>
+            <span className="text-[10px] bg-background border border-border text-secondary px-1.5 py-0.5 rounded-full ml-1">v1.0</span>
+          </div>
         </div>
-        <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-slate-600">
-          <a href="#ozellikler" onClick={(e) => { e.preventDefault(); scrollToId("#ozellikler"); }} className="hover:text-slate-900 transition-colors">Özellikler</a>
-          <a href="#fiyatlandirma" onClick={(e) => { e.preventDefault(); scrollToId("#fiyatlandirma"); }} className="hover:text-slate-900 transition-colors">Fiyatlandırma</a>
-          <a href="#iletisim" onClick={(e) => { e.preventDefault(); scrollToId("#iletisim"); }} className="hover:text-slate-900 transition-colors">İletişim</a>
-          <Link href="/login" className="text-slate-900 font-bold hover:underline">Giriş Yap</Link>
+        <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-secondary">
+          <a href="#ozellikler" onClick={(e) => { e.preventDefault(); scrollToId("#ozellikler"); }} className="hover:text-primary transition-colors">Özellikler</a>
+          <a href="#fiyatlandirma" onClick={(e) => { e.preventDefault(); scrollToId("#fiyatlandirma"); }} className="hover:text-primary transition-colors">Fiyatlandırma</a>
+          <a href="#iletisim" onClick={(e) => { e.preventDefault(); scrollToId("#iletisim"); }} className="hover:text-primary transition-colors">İletişim</a>
+          <Link href="/login" className="text-primary font-bold hover:underline">Giriş Yap</Link>
           <a
             href="#fiyatlandirma"
             onClick={(e) => { e.preventDefault(); scrollToId("#fiyatlandirma"); }}
-            className="bg-slate-900 text-white border border-slate-900 hover:bg-slate-800 px-3 py-1.5 text-xs font-medium"
+            className="bg-olive text-white hover:bg-opacity-90 px-4 py-1.5 text-xs font-semibold rounded-full transition-colors"
           >
             Üye Ol
           </a>
         </nav>
-        <button className="md:hidden text-slate-900" onClick={onMenuToggle}>
+        <button className="md:hidden text-primary" onClick={onMenuToggle}>
           <Menu className="w-5 h-5" />
         </button>
       </div>
@@ -71,19 +74,19 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
     { href: "#iletisim", label: "İletişim" },
   ];
   return (
-    <div className="md:hidden border-b border-slate-200 bg-white">
-      <div className="px-6 py-3 space-y-2 text-xs font-medium text-slate-600">
+    <div className="md:hidden border-b border-border bg-card">
+      <div className="px-6 py-3 space-y-2 text-xs font-medium text-secondary">
         {links.map((l) => (
           <a
             key={l.href}
             href={l.href}
             onClick={(e) => { e.preventDefault(); scrollToId(l.href); onClose(); }}
-            className="block py-1.5 hover:text-slate-900"
+            className="block py-1.5 hover:text-primary"
           >
             {l.label}
           </a>
         ))}
-        <Link href="/login" onClick={onClose} className="block py-1.5 text-slate-900 font-bold">Giriş Yap</Link>
+        <Link href="/login" onClick={onClose} className="block py-1.5 text-primary font-bold">Giriş Yap</Link>
       </div>
     </div>
   );
@@ -123,16 +126,16 @@ function LandingPage() {
 
   if (showGallery) {
     return (
-      <div className="min-h-screen bg-white text-slate-900">
+      <div className="min-h-screen bg-card text-primary">
         <div className="max-w-7xl mx-auto px-6 py-8">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-4 mb-8">
+          <div className="flex items-center justify-between border-b border-border pb-4 mb-8">
             <div>
-              <h1 className="text-xl font-bold text-slate-900">Uygulama Ekran Görüntüleri</h1>
-              <p className="text-xs text-slate-500 mt-0.5">Tüm modüllere örnek görünümler</p>
+              <h1 className="text-xl font-bold text-primary">Uygulama Ekran Görüntüleri</h1>
+              <p className="text-xs text-secondary mt-0.5">Tüm modüllere örnek görünümler</p>
             </div>
             <a
               href="/"
-              className="inline-flex items-center gap-2 text-slate-900 font-medium border border-slate-200 px-4 py-1.5 text-xs hover:bg-slate-50 transition-colors"
+              className="inline-flex items-center gap-2 text-primary font-medium border border-border px-4 py-2 text-xs hover:bg-background rounded-full transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Ana Sayfaya Dön</span>
@@ -141,20 +144,20 @@ function LandingPage() {
 
           <div className="grid gap-6" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
             {galleryCards.map((card) => (
-              <div key={card.title} className="border border-slate-200 bg-white hover:-translate-y-1 hover:border-slate-900 transition-all">
-                <div className="h-[150px] bg-slate-100 border-b border-slate-200 p-3 flex flex-col justify-center gap-1.5">
+              <div key={card.title} className="border border-border bg-card rounded-2xl shadow-soft overflow-hidden hover:-translate-y-1 hover:border-teal hover:shadow-hover transition-all">
+                <div className="h-[150px] bg-background border-b border-border p-3 flex flex-col justify-center gap-1.5">
                   {card.preview}
                 </div>
                 <div className="p-4 space-y-1">
-                  <h3 className="text-sm font-bold text-slate-900">{card.title}</h3>
-                  <p className="text-xs text-slate-500">{card.desc}</p>
-                  <span className="inline-block text-[10px] bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-slate-600 font-mono">{card.tag}</span>
+                  <h3 className="text-sm font-bold text-primary">{card.title}</h3>
+                  <p className="text-xs text-secondary">{card.desc}</p>
+                  <span className="inline-block text-[10px] bg-background border border-border px-2 py-0.5 rounded-full text-secondary">{card.tag}</span>
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="mt-10 border-t border-slate-200 pt-4 text-[11px] text-slate-400 text-center">
+          <div className="mt-10 border-t border-border pt-4 text-[11px] text-stone text-center">
             Tüm ekranlar örnek amaçlıdır. Gerçek uygulama görselleri farklılık gösterebilir.
           </div>
         </div>
@@ -163,18 +166,18 @@ function LandingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white text-slate-900">
+    <div className="min-h-screen bg-card text-primary">
       <Header onMenuToggle={() => setMenuOpen((v) => !v)} />
       <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
 
       {/* HERO */}
-      <section className="bg-white border-b border-slate-200">
+      <section className="bg-card border-b border-border">
         <div className="max-w-7xl mx-auto px-6 py-20 grid md:grid-cols-2 gap-12 items-center">
           <div>
-            <h1 className="text-4xl md:text-5xl font-bold text-slate-900 leading-tight">
+            <h1 className="text-4xl md:text-5xl font-bold text-primary leading-tight">
               Rehberlik &<br />Takip Sistemi
             </h1>
-            <p className="text-sm text-slate-500 mt-4 max-w-md">
+            <p className="text-sm text-secondary mt-4 max-w-md">
               Öğrenci gelişimini anlık takip edin, sınav sonuçlarını analiz edin, ödevleri yönetin ve
               veli iletişimini güçlendirin. Tüm işlemler tek bir platformda.
             </p>
@@ -182,55 +185,100 @@ function LandingPage() {
               <a
                 href="#fiyatlandirma"
                 onClick={(e) => { e.preventDefault(); scrollToId("#fiyatlandirma"); }}
-                className="bg-slate-900 text-white border border-slate-900 hover:bg-slate-800 px-6 py-2.5 text-sm font-medium"
+                className="bg-olive text-white hover:bg-opacity-90 px-6 py-2.5 text-sm font-semibold rounded-full transition-colors"
               >
                 Hemen Başla
               </a>
               <a
                 href="#ozellikler"
                 onClick={(e) => { e.preventDefault(); scrollToId("#ozellikler"); }}
-                className="bg-transparent text-slate-900 border border-slate-200 hover:border-slate-900 hover:bg-slate-50 px-6 py-2.5 text-sm font-medium"
+                className="bg-transparent text-primary border border-border hover:border-teal hover:bg-background px-6 py-2.5 text-sm font-medium rounded-full transition-colors"
               >
                 Daha Fazla Bilgi
               </a>
             </div>
-            <p className="text-[11px] text-slate-400 mt-4">14 gün ücretsiz deneme · İptal etme özgürlüğü</p>
+            <p className="text-[11px] text-stone mt-4">14 gün ücretsiz deneme · İptal etme özgürlüğü</p>
           </div>
 
           <a
             href="/?gallery=true"
-            className="block w-full text-left bg-slate-50 border-2 border-slate-200 p-6 relative group transition-transform hover:scale-[1.02] hover:border-slate-900"
+            className="block bg-background border-2 border-border rounded-2xl p-6 transition-all hover:border-teal hover:shadow-hover"
           >
-            <div className="flex flex-col items-center justify-center h-full min-h-[200px]">
-              <div className="mb-3 transition-transform group-hover:scale-110">
-                <LayoutDashboardIcon />
+            <div className="flex flex-col h-full">
+              <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
+                <div className="flex items-center gap-2">
+                  <LayoutDashboard className="w-4 h-4 text-teal" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-secondary">Dashboard</span>
+                  <span className="text-[9px] bg-background border border-border text-secondary px-1.5 py-0.5 rounded-full">Canlı Önizleme</span>
+                </div>
+                <span className="text-[10px] text-stone">Örnek</span>
               </div>
-              <span className="text-sm font-medium text-slate-700 group-hover:text-slate-900 transition-colors">Örnek Dashboard</span>
-              <span className="text-xs text-slate-400 mt-1">Uygulama ana ekranını inceleyin</span>
-              <div className="opacity-0 group-hover:opacity-100 transition-opacity mt-3">
-                <span className="inline-flex items-center gap-1 px-4 py-1.5 bg-slate-900 text-white text-xs font-medium border border-slate-900">
-                  <Eye className="w-3.5 h-3.5" /> İncele
+
+              <div className="grid grid-cols-3 gap-2 mb-3">
+                <div className="bg-card border border-border rounded-xl p-2 text-center">
+                  <div className="text-[9px] text-secondary font-medium">Öğrenci</div>
+                  <div className="text-base font-bold text-primary">340 <span className="text-[9px] text-olive font-medium">▲%8</span></div>
+                </div>
+                <div className="bg-card border border-border rounded-xl p-2 text-center">
+                  <div className="text-[9px] text-secondary font-medium">Etüt</div>
+                  <div className="text-base font-bold text-primary">12 <span className="text-[9px] text-stone font-medium">/14</span></div>
+                </div>
+                <div className="bg-card border border-border rounded-xl p-2 text-center">
+                  <div className="text-[9px] text-secondary font-medium">Deneme</div>
+                  <div className="text-base font-bold text-primary">2 <span className="text-[9px] text-stone font-medium">bu hafta</span></div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-5 gap-3 flex-1">
+                <div className="col-span-3 bg-card border border-border rounded-xl p-2">
+                  <div className="flex items-center justify-between border-b border-background pb-1 mb-1">
+                    <span className="text-[8px] font-bold uppercase tracking-wider text-secondary flex items-center gap-1">
+                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-bordo"></span> Acil
+                    </span>
+                    <span className="text-[7px] text-stone underline">Tümü</span>
+                  </div>
+                  <div className="space-y-1 text-[9px]">
+                    <div className="flex items-center justify-between"><span className="font-medium text-primary">A. Yılmaz</span><span className="bg-amber-50 text-amber-700 px-1.5 py-0.5 text-[7px] font-semibold rounded-full">%34</span></div>
+                    <div className="flex items-center justify-between"><span className="font-medium text-primary">Z. Kara</span><span className="bg-amber-50 text-amber-700 px-1.5 py-0.5 text-[7px] font-semibold rounded-full">%41</span></div>
+                    <div className="flex items-center justify-between"><span className="font-medium text-primary">M. Demir</span><span className="bg-amber-50 text-amber-700 px-1.5 py-0.5 text-[7px] font-semibold rounded-full">%39</span></div>
+                  </div>
+                </div>
+
+                <div className="col-span-2 bg-card border border-border rounded-xl p-2">
+                  <div className="border-b border-background pb-1 mb-1">
+                    <span className="text-[8px] font-bold uppercase tracking-wider text-secondary">Bugün</span>
+                  </div>
+                  <div className="space-y-1 text-[9px]">
+                    <div><span className="text-stone">09:00</span> <span className="text-primary">Matematik</span></div>
+                    <div><span className="text-stone">11:30</span> <span className="text-primary">TYT Deneme</span></div>
+                    <div><span className="text-stone">13:00</span> <span className="text-primary">Fizik Etüt</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 pt-2 border-t border-border flex justify-between items-center">
+                <span className="text-[8px] text-stone italic flex items-center gap-1">
+                  <Eye className="w-3 h-3" />
+                  Örnek ekranlar
                 </span>
+                <span className="text-[8px] font-medium text-teal">Tüm Ekranları Gör →</span>
               </div>
-            </div>
-            <div className="absolute bottom-2 right-3 flex items-center gap-1 text-[10px] text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity">
-              <MousePointerClick className="w-3 h-3" /> Tıkla
             </div>
           </a>
         </div>
       </section>
 
       {/* ÖZELLİKLER */}
-      <section id="ozellikler" className="bg-slate-50 border-b border-slate-200">
+      <section id="ozellikler" className="bg-background border-b border-border">
         <div className="max-w-7xl mx-auto px-6 py-16">
-          <h2 className="text-2xl font-bold text-slate-900 text-center">Neden Dershane?</h2>
-          <p className="text-xs text-slate-500 text-center mt-2">Rehberlik öğretmenleri için özel olarak tasarlanmış araçlar</p>
+          <h2 className="text-2xl font-bold text-primary text-center">Neden Dershane?</h2>
+          <p className="text-xs text-secondary text-center mt-2">Rehberlik öğretmenleri için özel olarak tasarlanmış araçlar</p>
           <div className="grid md:grid-cols-3 gap-6 mt-10">
             {features.map((f) => (
-              <div key={f.title} className="bg-white border border-slate-200 p-6 space-y-2">
-                <f.icon className="w-6 h-6 text-slate-900" />
-                <h3 className="text-sm font-bold text-slate-900">{f.title}</h3>
-                <p className="text-xs text-slate-500">{f.desc}</p>
+              <div key={f.title} className="bg-card border border-border rounded-2xl shadow-soft p-6 space-y-2">
+                <f.icon className="w-6 h-6 text-teal" />
+                <h3 className="text-sm font-bold text-primary">{f.title}</h3>
+                <p className="text-xs text-secondary">{f.desc}</p>
               </div>
             ))}
           </div>
@@ -238,43 +286,43 @@ function LandingPage() {
       </section>
 
       {/* FİYATLANDIRMA */}
-      <section id="fiyatlandirma" className="bg-white border-b border-slate-200">
+      <section id="fiyatlandirma" className="bg-card border-b border-border">
         <div className="max-w-7xl mx-auto px-6 py-16">
-          <h2 className="text-2xl font-bold text-slate-900 text-center">Fiyatlandırma</h2>
-          <p className="text-xs text-slate-500 text-center mt-2">İhtiyacınıza uygun planı seçin.</p>
+          <h2 className="text-2xl font-bold text-primary text-center">Fiyatlandırma</h2>
+          <p className="text-xs text-secondary text-center mt-2">İhtiyacınıza uygun planı seçin.</p>
           <div className="grid md:grid-cols-3 gap-6 mt-10">
             {plans.map((plan) => (
               <div
                 key={plan.id}
-                className={`p-6 space-y-3 relative border transition-colors hover:border-slate-900 ${
-                  plan.recommended ? "border-slate-900 bg-slate-50" : "border-slate-200 bg-white"
+                className={`rounded-2xl p-6 space-y-3 relative border transition-all hover:border-teal hover:shadow-hover ${
+                  plan.recommended ? "border-teal bg-sage/30 shadow-soft" : "border-border bg-card shadow-soft"
                 }`}
               >
                 {plan.recommended && (
-                  <span className="absolute -top-2 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-[9px] px-2 py-0.5 font-mono font-bold uppercase tracking-wider">
+                  <span className="absolute -top-2 left-1/2 -translate-x-1/2 bg-teal text-white text-[9px] px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider">
                     Popüler
                   </span>
                 )}
                 <div>
-                  <span className="text-sm font-bold text-slate-900">{plan.name}</span>
-                  <div className="text-2xl font-mono font-bold text-slate-900 mt-2">₺ {plan.price.toLocaleString("tr-TR")}</div>
-                  <span className="text-[10px] text-slate-500">/ ay</span>
+                  <span className="text-sm font-bold text-primary">{plan.name}</span>
+                  <div className="text-2xl font-bold text-primary mt-2">₺ {plan.price.toLocaleString("tr-TR")}</div>
+                  <span className="text-[10px] text-secondary">/ ay</span>
                 </div>
-                <ul className="space-y-1.5 text-xs text-slate-600">
+                <ul className="space-y-1.5 text-xs text-secondary">
                   <li className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 text-slate-900 shrink-0" />
+                    <Check className="w-3.5 h-3.5 text-olive shrink-0" />
                     {plan.studentLimit !== null ? `${plan.studentLimit} öğrenci` : "Sınırsız öğrenci"}
                   </li>
                   {plan.desc && (
                     <li className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-slate-900 shrink-0" />
+                      <Check className="w-3.5 h-3.5 text-olive shrink-0" />
                       {plan.desc}
                     </li>
                   )}
                 </ul>
                 <button
                   onClick={() => scrollToId("#iletisim")}
-                  className="w-full bg-slate-900 text-white border border-slate-900 hover:bg-slate-800 py-2 text-xs font-medium"
+                  className="w-full bg-olive text-white hover:bg-opacity-90 py-2 text-xs font-semibold rounded-full transition-colors"
                 >
                   Satın Al
                 </button>
@@ -285,58 +333,58 @@ function LandingPage() {
       </section>
 
       {/* İLETİŞİM */}
-      <section id="iletisim" className="bg-white border-b border-slate-200">
+      <section id="iletisim" className="bg-background border-b border-border">
         <div className="max-w-7xl mx-auto px-6 py-16 grid md:grid-cols-2 gap-12">
           <div>
-            <h2 className="text-2xl font-bold text-slate-900">İletişim</h2>
-            <p className="text-xs text-slate-500 mt-2">Sorularınız için bize ulaşın.</p>
+            <h2 className="text-2xl font-bold text-primary">İletişim</h2>
+            <p className="text-xs text-secondary mt-2">Sorularınız için bize ulaşın.</p>
             <div className="mt-6 space-y-4 text-sm">
-              <div className="flex items-center gap-3"><Phone className="w-4 h-4 text-slate-600" /><span className="text-slate-700">+90 312 555 44 33</span></div>
-              <div className="flex items-center gap-3"><Mail className="w-4 h-4 text-slate-600" /><span className="text-slate-700">info@dershane.com.tr</span></div>
-              <div className="flex items-center gap-3"><MapPin className="w-4 h-4 text-slate-600" /><span className="text-slate-700">Çankaya / Ankara</span></div>
+              <div className="flex items-center gap-3"><Phone className="w-4 h-4 text-teal" /><span className="text-primary">+90 312 555 44 33</span></div>
+              <div className="flex items-center gap-3"><Mail className="w-4 h-4 text-teal" /><span className="text-primary">info@dershane.com.tr</span></div>
+              <div className="flex items-center gap-3"><MapPin className="w-4 h-4 text-teal" /><span className="text-primary">Çankaya / Ankara</span></div>
             </div>
           </div>
-          <div className="bg-slate-50 border border-slate-200 p-6">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">Hızlı İletişim</h3>
+          <div className="bg-card border border-border rounded-2xl shadow-soft p-6">
+            <h3 className="text-sm font-semibold text-primary">Hızlı İletişim</h3>
             <form onSubmit={handleContactSubmit} className="mt-4 space-y-3 text-xs">
               <div>
-                <label className="block text-slate-600 font-medium mb-0.5">Ad Soyad</label>
+                <label className="block text-secondary font-medium mb-1">Ad Soyad</label>
                 <input
                   type="text"
                   value={contactForm.name}
                   onChange={(e) => setContactForm((p) => ({ ...p, name: e.target.value }))}
                   placeholder="Ahmet Yılmaz"
-                  className="w-full border border-slate-300 p-2 focus:outline-none focus:border-slate-900"
+                  className="w-full border border-border p-2.5 rounded-xl bg-card focus:outline-none focus:border-teal transition-colors"
                   required
                 />
               </div>
               <div>
-                <label className="block text-slate-600 font-medium mb-0.5">E-posta</label>
+                <label className="block text-secondary font-medium mb-1">E-posta</label>
                 <input
                   type="email"
                   value={contactForm.email}
                   onChange={(e) => setContactForm((p) => ({ ...p, email: e.target.value }))}
                   placeholder="ornek@mail.com"
-                  className="w-full border border-slate-300 p-2 focus:outline-none focus:border-slate-900"
+                  className="w-full border border-border p-2.5 rounded-xl bg-card focus:outline-none focus:border-teal transition-colors"
                   required
                 />
               </div>
               <div>
-                <label className="block text-slate-600 font-medium mb-0.5">Mesaj</label>
+                <label className="block text-secondary font-medium mb-1">Mesaj</label>
                 <textarea
                   rows={3}
                   value={contactForm.message}
                   onChange={(e) => setContactForm((p) => ({ ...p, message: e.target.value }))}
                   placeholder="Detaylarınızı yazın..."
-                  className="w-full border border-slate-300 p-2 focus:outline-none focus:border-slate-900 resize-none"
+                  className="w-full border border-border p-2.5 rounded-xl bg-card focus:outline-none focus:border-teal resize-none transition-colors"
                   required
                 />
               </div>
-              <button type="submit" className="bg-slate-900 text-white border border-slate-900 hover:bg-slate-800 w-full py-2 text-xs font-medium">
+              <button type="submit" className="bg-olive text-white hover:bg-opacity-90 w-full py-2.5 text-xs font-semibold rounded-full transition-colors">
                 Gönder
               </button>
               {contactSent && (
-                <p className="text-emerald-700 bg-emerald-50 border border-emerald-200 p-2 text-[11px]">
+                <p className="text-olive bg-sage p-2.5 rounded-xl text-[11px]">
                   Mesajınız gönderildi, en kısa sürede size dönüş yapacağız.
                 </p>
               )}
@@ -345,26 +393,15 @@ function LandingPage() {
         </div>
       </section>
 
-      <footer className="bg-white border-t border-slate-200">
-        <div className="max-w-7xl mx-auto px-6 py-6 flex flex-col md:flex-row justify-between items-center text-[11px] text-slate-500">
+      <footer className="bg-card border-t border-border">
+        <div className="max-w-7xl mx-auto px-6 py-6 flex flex-col md:flex-row justify-between items-center text-[11px] text-secondary">
           <p>© 2026 Dershane</p>
           <div className="flex gap-4 mt-2 md:mt-0">
-            <a href="#iletisim" onClick={(e) => { e.preventDefault(); scrollToId("#iletisim"); }} className="hover:text-slate-900">İletişim</a>
+            <a href="#iletisim" onClick={(e) => { e.preventDefault(); scrollToId("#iletisim"); }} className="hover:text-primary">İletişim</a>
           </div>
         </div>
       </footer>
     </div>
-  );
-}
-
-function LayoutDashboardIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-slate-400 group-hover:text-slate-900 transition-colors">
-      <rect width="7" height="9" x="3" y="3" rx="1" />
-      <rect width="7" height="5" x="14" y="3" rx="1" />
-      <rect width="7" height="9" x="14" y="12" rx="1" />
-      <rect width="7" height="5" x="3" y="16" rx="1" />
-    </svg>
   );
 }
 
@@ -375,15 +412,15 @@ const galleryCards = [
     tag: "Ana Ekran",
     preview: (
       <>
-        <div className="text-[9px] font-semibold text-slate-500 uppercase tracking-wide">📊 Genel Bakış</div>
+        <div className="text-[9px] font-semibold text-secondary uppercase tracking-wide">📊 Genel Bakış</div>
         <div className="grid grid-cols-3 gap-1">
-          <div className="bg-white border border-slate-200 p-1 text-center"><span className="font-bold text-slate-900 text-xs block">340</span><span className="text-[9px] text-slate-500">Öğrenci</span></div>
-          <div className="bg-white border border-slate-200 p-1 text-center"><span className="font-bold text-slate-900 text-xs block">58.4</span><span className="text-[9px] text-slate-500">Ortalama</span></div>
-          <div className="bg-white border border-slate-200 p-1 text-center"><span className="font-bold text-slate-900 text-xs block">112</span><span className="text-[9px] text-slate-500">Takip</span></div>
+          <div className="bg-card border border-border p-1 text-center"><span className="font-bold text-primary text-xs block">340</span><span className="text-[9px] text-secondary">Öğrenci</span></div>
+          <div className="bg-card border border-border p-1 text-center"><span className="font-bold text-primary text-xs block">58.4</span><span className="text-[9px] text-secondary">Ortalama</span></div>
+          <div className="bg-card border border-border p-1 text-center"><span className="font-bold text-primary text-xs block">112</span><span className="text-[9px] text-secondary">Takip</span></div>
         </div>
-        <div className="h-1.5 bg-slate-200 border border-slate-300"><div className="h-full bg-slate-900" style={{ width: "78%" }} /></div>
-        <div className="flex items-center gap-2 text-[9px]"><span className="text-slate-600 min-w-[50px]">Matematik</span><span className="font-semibold text-slate-900">%78</span><span className="ml-auto text-[8px] px-1 bg-red-50 text-red-600 border border-red-200">Kritik</span></div>
-        <div className="flex items-center gap-2 text-[9px]"><span className="text-slate-600 min-w-[50px]">Fizik</span><span className="font-semibold text-slate-900">%42</span><span className="ml-auto text-[8px] px-1 bg-red-50 text-red-600 border border-red-200">Acil</span></div>
+        <div className="h-1.5 bg-background rounded-full overflow-hidden"><div className="h-full bg-primary" style={{ width: "78%" }} /></div>
+        <div className="flex items-center gap-2 text-[9px]"><span className="text-secondary min-w-[50px]">Matematik</span><span className="font-semibold text-primary">%78</span><span className="ml-auto text-[8px] px-1 bg-red-50 text-red-600 border border-red-200">Kritik</span></div>
+        <div className="flex items-center gap-2 text-[9px]"><span className="text-secondary min-w-[50px]">Fizik</span><span className="font-semibold text-primary">%42</span><span className="ml-auto text-[8px] px-1 bg-red-50 text-red-600 border border-red-200">Acil</span></div>
       </>
     ),
   },
@@ -393,7 +430,7 @@ const galleryCards = [
     tag: "Denemeler",
     preview: (
       <>
-        <div className="text-[9px] font-semibold text-slate-500 uppercase tracking-wide">📝 Sınavlar</div>
+        <div className="text-[9px] font-semibold text-secondary uppercase tracking-wide">📝 Sınavlar</div>
         {[
           { name: "345 TYT Deneme 3", net: "58.4", type: "TYT" },
           { name: "Miray AYT Deneme 2", net: "42.0", type: "AYT" },
@@ -401,9 +438,9 @@ const galleryCards = [
           { name: "TÖDER TYT Deneme 4", net: "65.8", type: "TYT" },
         ].map((row) => (
           <div key={row.name} className="flex items-center gap-2 text-[9px]">
-            <span className="text-slate-600 truncate">{row.name}</span>
-            <span className="ml-auto font-semibold text-slate-900">{row.net}</span>
-            <span className="text-[8px] px-1 bg-slate-900 text-white">{row.type}</span>
+            <span className="text-secondary truncate">{row.name}</span>
+            <span className="ml-auto font-semibold text-primary">{row.net}</span>
+            <span className="text-[8px] px-1 bg-primary text-white">{row.type}</span>
           </div>
         ))}
       </>
@@ -415,11 +452,11 @@ const galleryCards = [
     tag: "Detay",
     preview: (
       <>
-        <div className="text-[9px] font-semibold text-slate-500 uppercase tracking-wide">📊 Sınav Detayı</div>
-        <div className="flex items-center gap-2 text-[9px]"><span className="text-slate-600">Sınıf Ort.</span><span className="font-semibold text-slate-900">58.4</span><span className="ml-auto text-[8px] px-1 bg-slate-900 text-white">12-A</span></div>
-        <div className="flex items-center gap-2 text-[9px]"><span className="text-slate-600">En Yüksek</span><span className="font-semibold text-slate-900">89.2</span><span className="ml-auto text-[8px] px-1 bg-green-50 text-green-600 border border-green-200">Zeynep K.</span></div>
-        <div className="h-1.5 bg-slate-200 border border-slate-300"><div className="h-full bg-slate-900" style={{ width: "58%" }} /></div>
-        <div className="flex items-center gap-2 text-[9px]"><span className="text-slate-600">Türkçe</span><span className="font-semibold text-slate-900">32.5</span><span className="ml-auto text-slate-600">Matematik</span><span className="font-semibold text-slate-900">28.0</span></div>
+        <div className="text-[9px] font-semibold text-secondary uppercase tracking-wide">📊 Sınav Detayı</div>
+        <div className="flex items-center gap-2 text-[9px]"><span className="text-secondary">Sınıf Ort.</span><span className="font-semibold text-primary">58.4</span><span className="ml-auto text-[8px] px-1 bg-primary text-white">12-A</span></div>
+        <div className="flex items-center gap-2 text-[9px]"><span className="text-secondary">En Yüksek</span><span className="font-semibold text-primary">89.2</span><span className="ml-auto text-[8px] px-1 bg-green-50 text-green-600 border border-green-200">Zeynep K.</span></div>
+        <div className="h-1.5 bg-background rounded-full overflow-hidden"><div className="h-full bg-primary" style={{ width: "58%" }} /></div>
+        <div className="flex items-center gap-2 text-[9px]"><span className="text-secondary">Türkçe</span><span className="font-semibold text-primary">32.5</span><span className="ml-auto text-secondary">Matematik</span><span className="font-semibold text-primary">28.0</span></div>
       </>
     ),
   },
@@ -429,7 +466,7 @@ const galleryCards = [
     tag: "Ödevler",
     preview: (
       <>
-        <div className="text-[9px] font-semibold text-slate-500 uppercase tracking-wide">✅ Ödev Yönetimi</div>
+        <div className="text-[9px] font-semibold text-secondary uppercase tracking-wide">✅ Ödev Yönetimi</div>
         {[
           { name: "Trigonometri Testi", status: "Tamamlandı", cls: "bg-green-50 text-green-600 border-green-200" },
           { name: "Magnetizma Fasikülü", status: "Devam", cls: "bg-amber-50 text-amber-600 border-amber-200" },
@@ -437,7 +474,7 @@ const galleryCards = [
           { name: "Olasılık Testi", status: "Devam", cls: "bg-amber-50 text-amber-600 border-amber-200" },
         ].map((row) => (
           <div key={row.name} className="flex items-center gap-2 text-[9px]">
-            <span className="text-slate-600 truncate">{row.name}</span>
+            <span className="text-secondary truncate">{row.name}</span>
             <span className={`ml-auto text-[8px] px-1 border ${row.cls}`}>{row.status}</span>
           </div>
         ))}
@@ -450,11 +487,11 @@ const galleryCards = [
     tag: "Profil",
     preview: (
       <>
-        <div className="text-[9px] font-semibold text-slate-500 uppercase tracking-wide">👤 Öğrenci Profili</div>
-        <div className="flex items-center gap-2 text-[9px]"><span className="font-bold text-slate-900">Ahmet Yılmaz</span><span className="ml-auto text-[8px] px-1 bg-slate-900 text-white">12-A</span></div>
-        <div className="flex items-center gap-2 text-[9px]"><span className="text-slate-600">TYT</span><span className="font-semibold text-slate-900">74.5</span><span className="ml-auto text-[8px] px-1 bg-green-50 text-green-600 border border-green-200">▲ +3.2</span></div>
-        <div className="flex items-center gap-2 text-[9px]"><span className="text-slate-600">AYT</span><span className="font-semibold text-slate-900">48.2</span><span className="ml-auto text-[8px] px-1 bg-red-50 text-red-600 border border-red-200">▼ -1.5</span></div>
-        <div className="h-1.5 bg-slate-200 border border-slate-300"><div className="h-full bg-slate-900" style={{ width: "78%" }} /></div>
+        <div className="text-[9px] font-semibold text-secondary uppercase tracking-wide">👤 Öğrenci Profili</div>
+        <div className="flex items-center gap-2 text-[9px]"><span className="font-bold text-primary">Ahmet Yılmaz</span><span className="ml-auto text-[8px] px-1 bg-primary text-white">12-A</span></div>
+        <div className="flex items-center gap-2 text-[9px]"><span className="text-secondary">TYT</span><span className="font-semibold text-primary">74.5</span><span className="ml-auto text-[8px] px-1 bg-green-50 text-green-600 border border-green-200">▲ +3.2</span></div>
+        <div className="flex items-center gap-2 text-[9px]"><span className="text-secondary">AYT</span><span className="font-semibold text-primary">48.2</span><span className="ml-auto text-[8px] px-1 bg-red-50 text-red-600 border border-red-200">▼ -1.5</span></div>
+        <div className="h-1.5 bg-background rounded-full overflow-hidden"><div className="h-full bg-primary" style={{ width: "78%" }} /></div>
       </>
     ),
   },
@@ -464,7 +501,7 @@ const galleryCards = [
     tag: "Sınıflar",
     preview: (
       <>
-        <div className="text-[9px] font-semibold text-slate-500 uppercase tracking-wide">🏫 Sınıflar</div>
+        <div className="text-[9px] font-semibold text-secondary uppercase tracking-wide">🏫 Sınıflar</div>
         {[
           { name: "12-A", count: "4 öğrenci" },
           { name: "12-B", count: "2 öğrenci" },
@@ -472,12 +509,12 @@ const galleryCards = [
           { name: "10-A", count: "1 öğrenci" },
         ].map((row) => (
           <div key={row.name} className="flex items-center gap-2 text-[9px]">
-            <span className="font-bold text-slate-900">{row.name}</span>
-            <span className="ml-auto text-slate-600">{row.count}</span>
-            <span className="text-[8px] px-1 bg-slate-900 text-white">Detay</span>
+            <span className="font-bold text-primary">{row.name}</span>
+            <span className="ml-auto text-secondary">{row.count}</span>
+            <span className="text-[8px] px-1 bg-primary text-white">Detay</span>
           </div>
         ))}
-        <div className="text-[8px] text-slate-400">+4 sınıf daha</div>
+        <div className="text-[8px] text-stone">+4 sınıf daha</div>
       </>
     ),
   },
@@ -487,12 +524,12 @@ const galleryCards = [
     tag: "Ayarlar",
     preview: (
       <>
-        <div className="text-[9px] font-semibold text-slate-500 uppercase tracking-wide">⚙️ Ayarlar</div>
-        <div className="flex items-center gap-2 text-[9px]"><span className="text-slate-600">Kurum</span><span className="ml-auto font-semibold text-slate-900">Dershane Lisesi</span></div>
-        <div className="flex items-center gap-2 text-[9px]"><span className="text-slate-600">Plan</span><span className="ml-auto text-[8px] px-1 bg-slate-900 text-white">Pro</span></div>
-        <div className="flex items-center gap-2 text-[9px]"><span className="text-slate-600">Kontenjan</span><span className="ml-auto font-semibold text-slate-900">42 / 100</span></div>
-        <div className="h-1.5 bg-slate-200 border border-slate-300"><div className="h-full bg-slate-900" style={{ width: "42%" }} /></div>
-        <div className="flex items-center gap-2 text-[9px]"><span className="text-slate-600">Fatura</span><span className="ml-auto text-[8px] px-1 bg-green-50 text-green-600 border border-green-200">Ödendi</span></div>
+        <div className="text-[9px] font-semibold text-secondary uppercase tracking-wide">⚙️ Ayarlar</div>
+        <div className="flex items-center gap-2 text-[9px]"><span className="text-secondary">Kurum</span><span className="ml-auto font-semibold text-primary">Dershane Lisesi</span></div>
+        <div className="flex items-center gap-2 text-[9px]"><span className="text-secondary">Plan</span><span className="ml-auto text-[8px] px-1 bg-primary text-white">Pro</span></div>
+        <div className="flex items-center gap-2 text-[9px]"><span className="text-secondary">Kontenjan</span><span className="ml-auto font-semibold text-primary">42 / 100</span></div>
+        <div className="h-1.5 bg-background rounded-full overflow-hidden"><div className="h-full bg-primary" style={{ width: "42%" }} /></div>
+        <div className="flex items-center gap-2 text-[9px]"><span className="text-secondary">Fatura</span><span className="ml-auto text-[8px] px-1 bg-green-50 text-green-600 border border-green-200">Ödendi</span></div>
       </>
     ),
   },
@@ -502,15 +539,15 @@ const galleryCards = [
     tag: "Admin",
     preview: (
       <>
-        <div className="text-[9px] font-semibold text-slate-500 uppercase tracking-wide">👑 Admin Paneli</div>
+        <div className="text-[9px] font-semibold text-secondary uppercase tracking-wide">👑 Admin Paneli</div>
         <div className="grid grid-cols-3 gap-1">
-          <div className="bg-white border border-slate-200 p-1 text-center"><span className="font-bold text-slate-900 text-xs block">47</span><span className="text-[9px] text-slate-500">Abone</span></div>
-          <div className="bg-white border border-slate-200 p-1 text-center"><span className="font-bold text-slate-900 text-xs block">38</span><span className="text-[9px] text-slate-500">Aktif</span></div>
-          <div className="bg-white border border-slate-200 p-1 text-center"><span className="font-bold text-slate-900 text-xs block">₺26K</span><span className="text-[9px] text-slate-500">Gelir</span></div>
+          <div className="bg-card border border-border p-1 text-center"><span className="font-bold text-primary text-xs block">47</span><span className="text-[9px] text-secondary">Abone</span></div>
+          <div className="bg-card border border-border p-1 text-center"><span className="font-bold text-primary text-xs block">38</span><span className="text-[9px] text-secondary">Aktif</span></div>
+          <div className="bg-card border border-border p-1 text-center"><span className="font-bold text-primary text-xs block">₺26K</span><span className="text-[9px] text-secondary">Gelir</span></div>
         </div>
-        <div className="flex items-center gap-2 text-[9px]"><span className="text-slate-600">Pro</span><span className="ml-auto text-slate-600">23 abone</span><span className="text-[8px] px-1 bg-slate-900 text-white">Popüler</span></div>
-        <div className="flex items-center gap-2 text-[9px]"><span className="text-slate-600">Temel</span><span className="ml-auto text-slate-600">12 abone</span></div>
-        <div className="flex items-center gap-2 text-[9px]"><span className="text-slate-600">Kurumsal</span><span className="ml-auto text-slate-600">12 abone</span></div>
+        <div className="flex items-center gap-2 text-[9px]"><span className="text-secondary">Pro</span><span className="ml-auto text-secondary">23 abone</span><span className="text-[8px] px-1 bg-primary text-white">Popüler</span></div>
+        <div className="flex items-center gap-2 text-[9px]"><span className="text-secondary">Temel</span><span className="ml-auto text-secondary">12 abone</span></div>
+        <div className="flex items-center gap-2 text-[9px]"><span className="text-secondary">Kurumsal</span><span className="ml-auto text-secondary">12 abone</span></div>
       </>
     ),
   },

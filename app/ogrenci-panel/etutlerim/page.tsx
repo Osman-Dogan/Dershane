@@ -6,6 +6,7 @@ import { ACADEMIC_YEAR_EVENT } from "@/lib/academic-year";
 import { formatDate } from "@/lib/data";
 import { getCurrentStudent } from "@/lib/student-session";
 import { ETUT_EVENT, getEtutlerForStudent, type Etut, type EtutStatus } from "@/lib/etut";
+import { getAttendanceForStudent, ETUT_ATTENDANCE_EVENT } from "@/lib/etut-attendance";
 import { getTeachers, TEACHERS_EVENT, type Teacher } from "@/lib/teachers";
 import type { Student } from "@/lib/types";
 
@@ -27,6 +28,7 @@ const perPage = 5;
 export default function EtutlerimPage() {
   const [student, setStudent] = useState<Student | null>(null);
   const [etutler, setEtutler] = useState<Etut[]>([]);
+  const [attendance, setAttendance] = useState<Map<string, boolean>>(new Map());
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [filter, setFilter] = useState<"all" | EtutStatus>("all");
   const [query, setQuery] = useState("");
@@ -37,16 +39,19 @@ export default function EtutlerimPage() {
       const s = await getCurrentStudent();
       setStudent(s);
       if (!s) return;
-      const [et, tc] = await Promise.all([getEtutlerForStudent(s.id, s.classId), getTeachers()]);
+      const [et, tc, att] = await Promise.all([getEtutlerForStudent(s.id, s.classId), getTeachers(), getAttendanceForStudent(s.id)]);
       setEtutler(et);
       setTeachers(tc);
+      setAttendance(att);
     }
     load();
     window.addEventListener(ETUT_EVENT, load);
+    window.addEventListener(ETUT_ATTENDANCE_EVENT, load);
     window.addEventListener(ACADEMIC_YEAR_EVENT, load);
     window.addEventListener(TEACHERS_EVENT, load);
     return () => {
       window.removeEventListener(ETUT_EVENT, load);
+      window.removeEventListener(ETUT_ATTENDANCE_EVENT, load);
       window.removeEventListener(ACADEMIC_YEAR_EVENT, load);
       window.removeEventListener(TEACHERS_EVENT, load);
     };
@@ -132,13 +137,14 @@ export default function EtutlerimPage() {
                 <th className="p-2.5">DERS</th>
                 <th className="p-2.5">KONU</th>
                 <th className="p-2.5">ÖĞRETMEN</th>
+                <th className="p-2.5">YOKLAMA</th>
                 <th className="p-2.5 text-right">DURUM</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {pageData.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-4 text-center text-slate-500">Hiç etüt bulunamadı.</td>
+                  <td colSpan={7} className="p-4 text-center text-slate-500">Hiç etüt bulunamadı.</td>
                 </tr>
               )}
               {pageData.map((e) => {
@@ -150,6 +156,15 @@ export default function EtutlerimPage() {
                     <td className="p-2.5 font-medium text-slate-900">{e.lesson}</td>
                     <td className="p-2.5 text-slate-600">{e.topic}</td>
                     <td className="p-2.5 text-slate-600">{teacher?.name ?? "-"}</td>
+                    <td className="p-2.5">
+                      {attendance.has(e.id) ? (
+                        <span className={`px-2 py-0.5 text-[10px] font-mono font-bold border ${attendance.get(e.id) ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-700 border-red-200"}`}>
+                          {attendance.get(e.id) ? "Geldi" : "Gelmedi"}
+                        </span>
+                      ) : (
+                        <span className="text-slate-300">—</span>
+                      )}
+                    </td>
                     <td className="p-2.5 text-right"><span className={`px-2 py-0.5 text-[10px] font-mono font-bold border ${STATUS_CLASS[e.status]}`}>{STATUS_LABEL[e.status]}</span></td>
                   </tr>
                 );

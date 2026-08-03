@@ -251,23 +251,23 @@ export default function YazililarPage() {
     });
   }
 
-  const inputCls = "w-full p-2 border border-slate-200 bg-white text-xs focus:outline-none focus:border-slate-900";
-  const labelCls = "block text-[11px] font-semibold text-slate-600 mb-1 uppercase tracking-wide";
+  const inputCls = "w-full p-2.5 rounded-xl border border-border bg-card text-xs focus:outline-none focus:border-teal transition-colors";
+  const labelCls = "block text-[11px] font-semibold text-secondary mb-1.5 uppercase tracking-wide";
 
   if (!acc.ready) return null;
   if (acc.level === "none") return <AccessDenied />;
 
   return (
     <>
-      <div className="flex items-center justify-between border-b border-slate-200 pb-4 flex-wrap gap-2">
+      <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h1 className="text-lg font-bold text-slate-900 uppercase tracking-wider">Yazılı Yönetimi</h1>
-          <p className="text-xs text-slate-500 mt-0.5">Öğrenci yazılı notlarını ekleyin, listeleyin ve yönetin.</p>
+          <h1 className="text-2xl font-bold text-primary tracking-tight">Yazılı Yönetimi</h1>
+          <p className="text-sm text-secondary mt-0.5">Öğrenci yazılı notlarını ekleyin, listeleyin ve yönetin.</p>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={downloadReport}
-            className="flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700 text-xs"
+            className="flex items-center gap-1.5 px-4 py-2 border border-border bg-card hover:bg-background font-medium text-primary text-xs rounded-full transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Rapor İndir</span>
@@ -275,14 +275,14 @@ export default function YazililarPage() {
           {acc.level === "full" && (
             <button
               onClick={() => setLessonModalOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700 text-xs"
+              className="flex items-center gap-1.5 px-4 py-2 border border-border bg-card hover:bg-background font-medium text-primary text-xs rounded-full transition-colors"
             >
               <BookOpen className="w-3.5 h-3.5" />
               <span>Ders Yönetimi</span>
             </button>
           )}
           {acc.editable && (
-            <button onClick={openAdd} className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs">
+            <button onClick={openAdd} className="flex items-center gap-1.5 px-4 py-2 bg-olive text-white font-semibold hover:bg-opacity-90 text-xs rounded-full transition-colors">
               <Plus className="w-3.5 h-3.5" />
               <span>Yazılı Ekle</span>
             </button>
@@ -290,14 +290,14 @@ export default function YazililarPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-4 text-xs">
-        <div className="flex items-center gap-1 border border-slate-300 bg-white p-1 font-mono flex-wrap">
+      <div className="flex flex-wrap items-center gap-3 text-xs">
+        <div className="flex items-center gap-1 border border-border bg-card p-1 rounded-full flex-wrap">
           <button
             onClick={() => {
               setFilterLesson("all");
               setPage(1);
             }}
-            className={filterLesson === "all" ? "px-3 py-1 bg-slate-900 text-white font-bold" : "px-3 py-1 hover:bg-slate-100 text-slate-600"}
+            className={filterLesson === "all" ? "px-3 py-1.5 bg-primary text-white font-semibold rounded-full" : "px-3 py-1.5 hover:bg-background text-secondary rounded-full transition-colors"}
           >
             Tümü
           </button>
@@ -308,7 +308,7 @@ export default function YazililarPage() {
                 setFilterLesson(lesson);
                 setPage(1);
               }}
-              className={filterLesson === lesson ? "px-3 py-1 bg-slate-900 text-white font-bold" : "px-3 py-1 hover:bg-slate-100 text-slate-600"}
+              className={filterLesson === lesson ? "px-3 py-1.5 bg-primary text-white font-semibold rounded-full" : "px-3 py-1.5 hover:bg-background text-secondary rounded-full transition-colors"}
             >
               {lesson}
             </button>
@@ -321,7 +321,7 @@ export default function YazililarPage() {
             setFilterClass(e.target.value);
             setPage(1);
           }}
-          className="bg-white border border-slate-300 px-3 py-1 text-xs font-mono focus:outline-none focus:border-slate-900"
+          className="bg-card border border-border px-3 py-2 text-xs rounded-full focus:outline-none focus:border-teal transition-colors"
         >
           <option value="all">Tüm Sınıflar</option>
           {classes.map((c) => (
@@ -338,17 +338,17 @@ export default function YazililarPage() {
               setPage(1);
             }}
             placeholder="Öğrenci adı veya ders ara..."
-            className="w-full sm:w-56 bg-slate-50 border border-slate-300 text-xs px-3 py-2 sm:py-1.5 pr-8 focus:outline-none focus:border-slate-900"
+            className="w-full sm:w-56 bg-card border border-border text-xs px-3 py-2.5 sm:py-2 pr-8 rounded-full focus:outline-none focus:border-teal transition-colors"
           />
-          <Search className="w-3.5 h-3.5 absolute right-2 top-2.5 sm:top-2 text-slate-400" />
+          <Search className="w-3.5 h-3.5 absolute right-3 top-3 sm:top-2.5 text-stone" />
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 overflow-hidden">
+      <div className="bg-card border border-border rounded-2xl shadow-soft overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase">
+              <tr className="bg-background border-b border-border text-secondary uppercase">
                 <th className="p-3">ÖĞRENCİ</th>
                 <th className="p-3">SINIF</th>
                 <th className="p-3">DERS</th>
@@ -359,25 +359,25 @@ export default function YazililarPage() {
                 <th className="p-3 text-right">İŞLEM</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-background">
               {pageData.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="p-4 text-center text-slate-500">Hiç yazılı kaydı bulunamadı.</td>
+                  <td colSpan={8} className="p-4 text-center text-secondary">Hiç yazılı kaydı bulunamadı.</td>
                 </tr>
               )}
               {pageData.map((w) => {
-                const scoreColor = w.score >= 70 ? "text-emerald-600" : w.score >= 50 ? "text-amber-600" : "text-red-600";
+                const scoreColor = w.score >= 70 ? "text-olive" : w.score >= 50 ? "text-amber-700" : "text-bordo";
                 return (
-                  <tr key={w.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="p-3 font-medium text-slate-900">
+                  <tr key={w.id} className="hover:bg-background transition-colors">
+                    <td className="p-3 font-medium text-primary">
                       <Link href={`/ogrenci/${w.studentId}`} className="hover:underline">{w.studentName}</Link>
                     </td>
-                    <td className="p-3 text-slate-600 font-mono">{w.className}</td>
-                    <td className="p-3 text-slate-700">{w.lesson}</td>
-                    <td className="p-3 text-slate-600">{w.examType}</td>
-                    <td className="p-3 text-slate-600 font-mono">{formatDate(w.date)}</td>
-                    <td className={`p-3 font-mono font-bold ${scoreColor}`}>{w.score}</td>
-                    <td className="p-3 text-slate-600">
+                    <td className="p-3 text-secondary">{w.className}</td>
+                    <td className="p-3 text-primary">{w.lesson}</td>
+                    <td className="p-3 text-secondary">{w.examType}</td>
+                    <td className="p-3 text-secondary">{formatDate(w.date)}</td>
+                    <td className={`p-3 font-bold ${scoreColor}`}>{w.score}</td>
+                    <td className="p-3 text-secondary">
                       {w.teacherId && canViewTeacherProfile ? (
                         <Link href={`/ogretmenler?teacher=${w.teacherId}`} className="hover:underline">{w.teacherName}</Link>
                       ) : (
@@ -387,11 +387,11 @@ export default function YazililarPage() {
                     <td className="p-3 text-right">
                       {acc.editable ? (
                         <>
-                          <button onClick={() => openEdit(w)} className="text-slate-600 hover:text-slate-900 mr-2 text-[11px] font-medium">Düzenle</button>
-                          <button onClick={() => remove(w)} className="text-red-600 hover:text-red-800 text-[11px] font-medium">Sil</button>
+                          <button onClick={() => openEdit(w)} className="text-secondary hover:text-primary mr-2 text-[11px] font-medium">Düzenle</button>
+                          <button onClick={() => remove(w)} className="text-bordo hover:text-bordo/80 text-[11px] font-medium">Sil</button>
                         </>
                       ) : (
-                        <span className="text-[10px] text-slate-300">—</span>
+                        <span className="text-[10px] text-stone">—</span>
                       )}
                     </td>
                   </tr>
@@ -402,12 +402,12 @@ export default function YazililarPage() {
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-200 pt-3">
-        <div>Toplam <strong className="text-slate-900">{filtered.length}</strong> yazılı kaydı</div>
-        <div className="flex items-center gap-1 font-mono">
-          <button onClick={() => setPage((p) => Math.max(1, p - 1))} className="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">«</button>
-          <span className="px-2 py-1 bg-slate-900 text-white font-bold">{page}</span>
-          <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">»</button>
+      <div className="flex items-center justify-between text-xs text-secondary border-t border-border pt-3">
+        <div>Toplam <strong className="text-primary">{filtered.length}</strong> yazılı kaydı</div>
+        <div className="flex items-center gap-1.5">
+          <button onClick={() => setPage((p) => Math.max(1, p - 1))} className="px-3 py-1.5 border border-border bg-card text-secondary hover:bg-background rounded-full transition-colors">«</button>
+          <span className="px-3 py-1.5 bg-primary text-white font-semibold rounded-full">{page}</span>
+          <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className="px-3 py-1.5 border border-border bg-card text-secondary hover:bg-background rounded-full transition-colors">»</button>
         </div>
       </div>
 
@@ -452,9 +452,9 @@ export default function YazililarPage() {
             <label className={labelCls}>Açıklama (Opsiyonel)</label>
             <textarea rows={2} value={form.desc} onChange={(e) => setForm((f) => ({ ...f, desc: e.target.value }))} placeholder="Ek notlar..." className={`${inputCls} resize-none`} />
           </div>
-          <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
-            <button type="button" onClick={() => setAddOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
-            <button type="submit" className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Kaydet</button>
+          <div className="pt-3 flex justify-end gap-2 border-t border-border">
+            <button type="button" onClick={() => setAddOpen(false)} className="px-4 py-2 border border-border text-secondary hover:bg-background font-medium rounded-full transition-colors">İptal</button>
+            <button type="submit" className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 font-medium rounded-full transition-colors">Kaydet</button>
           </div>
         </form>
       </Modal>
@@ -497,9 +497,9 @@ export default function YazililarPage() {
             <label className={labelCls}>Açıklama</label>
             <textarea rows={2} value={form.desc} onChange={(e) => setForm((f) => ({ ...f, desc: e.target.value }))} className={`${inputCls} resize-none`} />
           </div>
-          <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
-            <button type="button" onClick={() => setEditOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
-            <button type="submit" className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Güncelle</button>
+          <div className="pt-3 flex justify-end gap-2 border-t border-border">
+            <button type="button" onClick={() => setEditOpen(false)} className="px-4 py-2 border border-border text-secondary hover:bg-background font-medium rounded-full transition-colors">İptal</button>
+            <button type="submit" className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 font-medium rounded-full transition-colors">Güncelle</button>
           </div>
         </form>
       </Modal>
@@ -522,26 +522,26 @@ export default function YazililarPage() {
                 placeholder="Ders adı girin..."
                 className={`${inputCls} flex-1`}
               />
-              <button onClick={handleAddLesson} className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium whitespace-nowrap">Ekle</button>
+              <button onClick={handleAddLesson} className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 text-xs font-medium rounded-full transition-colors whitespace-nowrap">Ekle</button>
             </div>
           </div>
           <div>
             <label className={labelCls}>Mevcut Dersler</label>
-            <div className="flex flex-wrap gap-1.5 p-2 border border-slate-200 min-h-[60px]">
-              {lessons.length === 0 && <span className="text-xs text-slate-400">Henüz ders eklenmemiş.</span>}
+            <div className="flex flex-wrap gap-1.5 p-2.5 border border-border rounded-xl min-h-[60px]">
+              {lessons.length === 0 && <span className="text-xs text-stone">Henüz ders eklenmemiş.</span>}
               {lessons.map((l) => (
-                <span key={l} className="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                <span key={l} className="inline-flex items-center gap-1 bg-background border border-border px-2.5 py-1 rounded-full text-[11px] font-medium text-primary">
                   {l}
-                  <button onClick={() => handleRemoveLesson(l)} className="text-red-500 hover:text-red-700 font-bold">
+                  <button onClick={() => handleRemoveLesson(l)} className="text-bordo hover:text-bordo/70 font-bold">
                     <X className="w-3 h-3" />
                   </button>
                 </span>
               ))}
             </div>
-            <p className="text-[10px] text-slate-400 mt-1">Bir dersi silmek için yanındaki × işaretine tıklayın.</p>
+            <p className="text-[10px] text-stone mt-1">Bir dersi silmek için yanındaki × işaretine tıklayın.</p>
           </div>
-          <div className="pt-2 flex justify-end border-t border-slate-100">
-            <button onClick={() => setLessonModalOpen(false)} className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium">Kapat</button>
+          <div className="pt-3 flex justify-end border-t border-border">
+            <button onClick={() => setLessonModalOpen(false)} className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 text-xs font-medium rounded-full transition-colors">Kapat</button>
           </div>
         </div>
       </Modal>

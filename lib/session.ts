@@ -1,6 +1,8 @@
 import type { SchoolRole } from "./permissions";
 import { createClient } from "./supabase/client";
 
+export type AccountType = "dershane" | "bireysel_kocluk";
+
 export interface Session {
   email: string;
   name: string;
@@ -14,6 +16,10 @@ export interface Session {
   // Sadece role==="ogrenci" iken dolu — students.id (RLS/lib fonksiyonlarının
   // beklediği student_id bu, userId/auth.uid() değil).
   studentId: string | null;
+  // schools.account_type — "bireysel_kocluk" ise Sidebar/Sınıflar/Ders
+  // Programı/Ders Başlangıç pop-up'ı birebir koçluğa uyarlanmış görünür
+  // (bkz. lib/permissions.ts'teki not, bu tamamen görsel bir ayrım).
+  accountType: AccountType;
 }
 
 // getSession() geriye dönük uyumluluk için senkron kalmalı (20+ çağrı
@@ -31,7 +37,7 @@ async function fetchProfileSession(): Promise<Session | null> {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("name, role, school_id")
+    .select("name, role, school_id, schools(account_type)")
     .eq("id", user.id)
     .is("deleted_at", null)
     .single();
@@ -43,13 +49,14 @@ async function fetchProfileSession(): Promise<Session | null> {
       userId: user.id,
       schoolId: profile.school_id,
       studentId: null,
+      accountType: extractAccountType(profile.schools),
     };
   }
 
   // Personel profili yoksa öğrenci hesabı olabilir (bkz. supabase/migrations/0016).
   const { data: student } = await supabase
     .from("students")
-    .select("id, name, school_id")
+    .select("id, name, school_id, schools(account_type)")
     .eq("auth_user_id", user.id)
     .is("deleted_at", null)
     .single();
@@ -62,7 +69,17 @@ async function fetchProfileSession(): Promise<Session | null> {
     userId: user.id,
     schoolId: student.school_id,
     studentId: student.id,
+    accountType: extractAccountType(student.schools),
   };
+}
+
+// Supabase/PostgREST tekil bir foreign-key ilişkisini bazen obje bazen
+// tek elemanlı dizi olarak döndürebiliyor (bkz. lib/schools-admin.ts'teki
+// aynı desen) — ikisini de güvenle ele alır.
+function extractAccountType(schools: unknown): AccountType {
+  const row = Array.isArray(schools) ? schools[0] : schools;
+  const value = (row as { account_type?: string } | null)?.account_type;
+  return value === "bireysel_kocluk" ? "bireysel_kocluk" : "dershane";
 }
 
 // Uygulama açılışında bir kez çağrılır (AuthGuard), Supabase Auth durumunu

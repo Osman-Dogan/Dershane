@@ -27,9 +27,12 @@ export async function POST(request: NextRequest) {
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
   const body = await request.json();
-  const { schoolName, ownerName, ownerEmail, ownerPassword, planId, subStart, subEnd } = body;
+  const { schoolName, ownerName, ownerEmail, ownerPassword, planId, subStart, subEnd, accountType } = body;
   if (!schoolName || !ownerName || !ownerEmail || !ownerPassword || !planId || !subStart || !subEnd) {
     return NextResponse.json({ error: "Eksik alan." }, { status: 400 });
+  }
+  if (accountType !== undefined && accountType !== "dershane" && accountType !== "bireysel_kocluk") {
+    return NextResponse.json({ error: "Geçersiz hesap türü." }, { status: 400 });
   }
 
   const admin = createAdminClient();
@@ -42,6 +45,7 @@ export async function POST(request: NextRequest) {
       sub_start: subStart,
       sub_end: subEnd,
       status: "active",
+      account_type: accountType ?? "dershane",
     })
     .select("id")
     .single();

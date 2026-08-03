@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CheckSquare, Plus, Search, Trash2, Users } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import AccessDenied from "@/components/ui/AccessDenied";
+import OdevBildirimPaneli from "@/components/panel/OdevBildirimPaneli";
 import { className, getClasses, getStudents, ROSTER_EVENT } from "@/lib/data";
 import { ACADEMIC_YEAR_EVENT } from "@/lib/academic-year";
 import { addHomework, deleteHomework, getHomeworks, HOMEWORK_EVENT, updateHomeworkProgress } from "@/lib/homeworks";
@@ -26,9 +27,9 @@ function statusOf(hw: Homework, allStudents: Student[]): { text: string; cls: st
   const list = studentsFor(hw, allStudents);
   const done = list.filter((s) => hw.progress[s.id]).length;
   const total = list.length;
-  const doneCls = "bg-green-50 text-green-600 border border-green-200";
-  const activeCls = "bg-amber-50 text-amber-600 border border-amber-200";
-  const lateCls = "bg-red-50 text-red-600 border border-red-200";
+  const doneCls = "bg-sage text-olive";
+  const activeCls = "bg-amber-50 text-amber-700";
+  const lateCls = "bg-bordo/10 text-bordo";
   if (total === 0) return { text: "Öğrenci Yok", cls: activeCls, kind: "active" };
   if (done === total) return { text: "Tamamlandı", cls: doneCls, kind: "done" };
   if (new Date(hw.dueDate) < new Date()) return { text: "Gecikti", cls: lateCls, kind: "late" };
@@ -228,19 +229,19 @@ export default function OdevlerPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [students, studentSearch, acc.isOwn, acc.userId]);
 
-  const inputCls = "w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900";
+  const inputCls = "w-full bg-card border border-border p-2.5 focus:outline-none focus:border-teal rounded-xl transition-colors";
 
   if (!acc.ready) return null;
   if (acc.level === "none") return <AccessDenied />;
 
   return (
     <>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4">
-        <h1 className="text-lg font-bold text-slate-900 uppercase tracking-wider">Ödev Yönetimi</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-2xl font-bold text-primary tracking-tight">Ödev Yönetimi</h1>
         {acc.editable && (
           <button
             onClick={openCreate}
-            className="flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs"
+            className="flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 bg-olive text-white font-semibold hover:bg-opacity-90 text-xs rounded-full transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Yeni Ödev Oluştur</span>
@@ -248,8 +249,10 @@ export default function OdevlerPage() {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-4 text-xs">
-        <div className="flex items-center gap-1 border border-slate-300 bg-white p-1 font-mono">
+      <OdevBildirimPaneli />
+
+      <div className="flex flex-wrap items-center gap-3 text-xs">
+        <div className="flex items-center gap-1 border border-border bg-card p-1 rounded-full">
           {[
             { value: "all", label: "Tümü" },
             { value: "active", label: "Aktif" },
@@ -259,7 +262,7 @@ export default function OdevlerPage() {
             <button
               key={f.value}
               onClick={() => { setFilter(f.value); setPage(1); }}
-              className={filter === f.value ? "px-3 py-1 bg-slate-900 text-white font-bold" : "px-3 py-1 hover:bg-slate-100 text-slate-600"}
+              className={filter === f.value ? "px-3 py-1.5 bg-primary text-white font-semibold rounded-full" : "px-3 py-1.5 hover:bg-background text-secondary rounded-full transition-colors"}
             >
               {f.label}
             </button>
@@ -269,7 +272,7 @@ export default function OdevlerPage() {
         <select
           value={classFilter}
           onChange={(e) => { setClassFilter(e.target.value); setPage(1); }}
-          className="bg-white border border-slate-300 px-3 py-1 text-xs font-mono focus:outline-none focus:border-slate-900"
+          className="bg-card border border-border px-3 py-2 text-xs rounded-full focus:outline-none focus:border-teal transition-colors"
         >
           <option value="all">Tüm Sınıflar</option>
           {classes.map((c) => (
@@ -283,54 +286,54 @@ export default function OdevlerPage() {
             value={query}
             onChange={(e) => { setQuery(e.target.value); setPage(1); }}
             placeholder="Ödev başlığı ara..."
-            className="w-full sm:w-56 bg-slate-50 border border-slate-300 text-xs px-3 py-2 sm:py-1.5 pr-8 focus:outline-none focus:border-slate-900"
+            className="w-full sm:w-56 bg-card border border-border text-xs px-3 py-2.5 sm:py-2 pr-8 rounded-full focus:outline-none focus:border-teal transition-colors"
           />
-          <Search className="w-3.5 h-3.5 absolute right-2 top-2.5 sm:top-2 text-slate-400" />
+          <Search className="w-3.5 h-3.5 absolute right-3 top-3 sm:top-2.5 text-stone" />
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 overflow-hidden">
+      <div className="bg-card border border-border overflow-hidden rounded-2xl shadow-soft">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase">
-                <th className="p-3">ÖDEV BAŞLIĞI</th>
-                <th className="p-3">DERS</th>
-                <th className="p-3">SINIF / ÖĞRENCİ</th>
-                <th className="p-3">TESLİM TARİHİ</th>
-                <th className="p-3">DURUM</th>
-                <th className="p-3 text-right">İŞLEMLER</th>
+              <tr className="bg-background border-b border-border text-secondary uppercase text-[11px] tracking-wide">
+                <th className="p-3.5 font-semibold">ÖDEV BAŞLIĞI</th>
+                <th className="p-3.5 font-semibold">DERS</th>
+                <th className="p-3.5 font-semibold">SINIF / ÖĞRENCİ</th>
+                <th className="p-3.5 font-semibold">TESLİM TARİHİ</th>
+                <th className="p-3.5 font-semibold">DURUM</th>
+                <th className="p-3.5 text-right font-semibold">İŞLEMLER</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-background">
               {pageData.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-4 text-center text-slate-500">Hiç ödev bulunamadı.</td>
+                  <td colSpan={6} className="p-4 text-center text-secondary">Hiç ödev bulunamadı.</td>
                 </tr>
               )}
               {pageData.map((hw) => {
                 const status = statusOf(hw, students);
                 return (
-                  <tr key={hw.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="p-3 font-semibold text-slate-900">
+                  <tr key={hw.id} className="hover:bg-background transition-colors">
+                    <td className="p-3.5 font-semibold text-primary">
                       <button onClick={() => openDetail(hw.id)} className="hover:underline text-left">{hw.title}</button>
                     </td>
-                    <td className="p-3 text-slate-700">{hw.lesson}</td>
-                    <td className="p-3 font-mono text-slate-600">
+                    <td className="p-3.5 text-secondary">{hw.lesson}</td>
+                    <td className="p-3.5 text-secondary">
                       {hw.type === "student" ? `${hw.class} (Özel)` : hw.class}
                     </td>
-                    <td className="p-3 font-mono text-slate-600">
+                    <td className="p-3.5 text-secondary">
                       {new Date(hw.dueDate).toLocaleDateString("tr-TR")}
                     </td>
-                    <td className="p-3">
-                      <span className={`px-2 py-0.5 text-[10px] font-mono font-bold ${status.cls}`}>{status.text}</span>
+                    <td className="p-3.5">
+                      <span className={`px-2.5 py-1 text-[10px] font-semibold rounded-full ${status.cls}`}>{status.text}</span>
                     </td>
-                    <td className="p-3 text-right whitespace-nowrap">
-                      <button onClick={() => openDetail(hw.id)} className="text-slate-600 hover:text-slate-900 p-1" title="Öğrenci listesini aç">
+                    <td className="p-3.5 text-right whitespace-nowrap">
+                      <button onClick={() => openDetail(hw.id)} className="text-secondary hover:text-primary p-1" title="Öğrenci listesini aç">
                         <Users className="w-3.5 h-3.5" />
                       </button>
                       {acc.editable && (
-                        <button onClick={() => removeHomework(hw.id)} className="text-red-600 hover:text-red-800 p-1 ml-1" title="Ödevi sil">
+                        <button onClick={() => removeHomework(hw.id)} className="text-bordo hover:text-bordo/80 p-1 ml-1" title="Ödevi sil">
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
@@ -343,12 +346,12 @@ export default function OdevlerPage() {
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-200 pt-3">
-        <div>Toplam <strong className="text-slate-900">{filtered.length}</strong> ödev</div>
-        <div className="flex items-center gap-1 font-mono">
-          <button onClick={() => setPage(Math.max(safePage - 1, 1))} className="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">«</button>
-          <span className="px-2 py-1 bg-slate-900 text-white font-bold">{safePage}</span>
-          <button onClick={() => setPage(Math.min(safePage + 1, totalPages))} className="px-2 py-1 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">»</button>
+      <div className="flex items-center justify-between text-xs text-secondary border-t border-border pt-3">
+        <div>Toplam <strong className="text-primary">{filtered.length}</strong> ödev</div>
+        <div className="flex items-center gap-1.5">
+          <button onClick={() => setPage(Math.max(safePage - 1, 1))} className="px-3 py-1.5 border border-border bg-card text-secondary hover:bg-background rounded-full transition-colors">«</button>
+          <span className="px-3 py-1.5 bg-primary text-white font-semibold rounded-full">{safePage}</span>
+          <button onClick={() => setPage(Math.min(safePage + 1, totalPages))} className="px-3 py-1.5 border border-border bg-card text-secondary hover:bg-background rounded-full transition-colors">»</button>
         </div>
       </div>
 
@@ -356,12 +359,12 @@ export default function OdevlerPage() {
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Yeni Ödev Oluştur" icon={CheckSquare} maxWidth="max-w-2xl">
         <form onSubmit={handleCreate} className="space-y-3 text-xs">
           <div>
-            <label className="block text-slate-700 font-medium mb-1">Ödev Başlığı *</label>
+            <label className="block text-secondary font-medium mb-1.5">Ödev Başlığı *</label>
             <input type="text" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} required placeholder="Örn: Trigonometri Fasikülü Test 1-4" className={inputCls} />
           </div>
 
           <div>
-            <label className="block text-slate-700 font-medium mb-1">Ders *</label>
+            <label className="block text-secondary font-medium mb-1.5">Ders *</label>
             <select value={form.lesson} onChange={(e) => setForm((f) => ({ ...f, lesson: e.target.value }))} required className={inputCls}>
               <option value="">Ders Seçin</option>
               {LESSONS.map((l) => (
@@ -371,19 +374,19 @@ export default function OdevlerPage() {
           </div>
 
           <div>
-            <label className="block text-slate-700 font-medium mb-1">Atama Tipi</label>
-            <div className="flex gap-1">
+            <label className="block text-secondary font-medium mb-1.5">Atama Tipi</label>
+            <div className="flex gap-1.5">
               <button
                 type="button"
                 onClick={() => setAssignType("class")}
-                className={assignType === "class" ? "px-3 py-1.5 bg-slate-900 text-white font-bold text-xs border border-slate-900" : "px-3 py-1.5 text-slate-600 hover:bg-slate-50 text-xs border border-slate-300"}
+                className={assignType === "class" ? "px-3.5 py-1.5 bg-primary text-white font-semibold text-xs rounded-full transition-colors" : "px-3.5 py-1.5 text-secondary hover:bg-background text-xs border border-border rounded-full transition-colors"}
               >
                 Sınıflar
               </button>
               <button
                 type="button"
                 onClick={() => setAssignType("student")}
-                className={assignType === "student" ? "px-3 py-1.5 bg-slate-900 text-white font-bold text-xs border border-slate-900" : "px-3 py-1.5 text-slate-600 hover:bg-slate-50 text-xs border border-slate-300"}
+                className={assignType === "student" ? "px-3.5 py-1.5 bg-primary text-white font-semibold text-xs rounded-full transition-colors" : "px-3.5 py-1.5 text-secondary hover:bg-background text-xs border border-border rounded-full transition-colors"}
               >
                 Öğrenciler
               </button>
@@ -392,10 +395,10 @@ export default function OdevlerPage() {
 
           {assignType === "class" ? (
             <div>
-              <label className="block text-slate-700 font-medium mb-1">Sınıfları Seçin *</label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 max-h-40 overflow-y-auto p-1 border border-slate-300 text-xs">
+              <label className="block text-secondary font-medium mb-1.5">Sınıfları Seçin *</label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 max-h-40 overflow-y-auto p-2 border border-border rounded-xl text-xs">
                 {assignableClasses.map((c) => (
-                  <label key={c.id} className="flex items-center gap-1.5 p-1 hover:bg-slate-50 cursor-pointer">
+                  <label key={c.id} className="flex items-center gap-1.5 p-1 rounded-lg hover:bg-background cursor-pointer">
                     <input
                       type="checkbox"
                       checked={selectedClassIds.includes(c.id)}
@@ -410,20 +413,20 @@ export default function OdevlerPage() {
             </div>
           ) : (
             <div>
-              <label className="block text-slate-700 font-medium mb-1">Öğrencileri Seçin *</label>
+              <label className="block text-secondary font-medium mb-1.5">Öğrencileri Seçin *</label>
               <input
                 type="text"
                 value={studentSearch}
                 onChange={(e) => setStudentSearch(e.target.value)}
                 placeholder="Öğrenci ara..."
-                className={`${inputCls} mb-1`}
+                className={`${inputCls} mb-1.5`}
               />
-              <div className="max-h-40 overflow-y-auto border border-slate-300 text-xs">
+              <div className="max-h-40 overflow-y-auto border border-border rounded-xl text-xs">
                 {studentsByClass.map(([classId, list]) => (
                   <div key={classId}>
-                    <div className="font-semibold text-slate-900 px-2 py-1 bg-slate-100 border-b border-slate-200">{className(classId)}</div>
+                    <div className="font-semibold text-primary px-3 py-1.5 bg-background border-b border-border">{className(classId)}</div>
                     {list.map((s) => (
-                      <label key={s.id} className="flex items-center gap-1.5 px-2 py-1 hover:bg-slate-50 cursor-pointer">
+                      <label key={s.id} className="flex items-center gap-1.5 px-3 py-1.5 hover:bg-background cursor-pointer">
                         <input
                           type="checkbox"
                           checked={selectedStudents.includes(s.id)}
@@ -441,11 +444,11 @@ export default function OdevlerPage() {
           )}
 
           <div>
-            <div className="flex justify-between items-center mb-1">
-              <label className="text-slate-700 font-medium">Son Teslim Tarihi *</label>
+            <div className="flex justify-between items-center mb-1.5">
+              <label className="text-secondary font-medium">Son Teslim Tarihi *</label>
               <div className="flex gap-1">
                 {[3, 7, 14].map((d) => (
-                  <button key={d} type="button" onClick={() => addDays(d)} className="text-[10px] bg-slate-100 border border-slate-300 px-2 py-0.5 hover:bg-slate-200">
+                  <button key={d} type="button" onClick={() => addDays(d)} className="text-[10px] bg-background border border-border px-2.5 py-1 rounded-full hover:bg-sage/40 transition-colors">
                     +{d} Gün
                   </button>
                 ))}
@@ -455,13 +458,13 @@ export default function OdevlerPage() {
           </div>
 
           <div>
-            <label className="block text-slate-700 font-medium mb-1">Açıklama (Opsiyonel)</label>
+            <label className="block text-secondary font-medium mb-1.5">Açıklama (Opsiyonel)</label>
             <textarea value={form.desc} onChange={(e) => setForm((f) => ({ ...f, desc: e.target.value }))} rows={2} placeholder="Ödev hakkında ek notlar..." className={`${inputCls} resize-none`} />
           </div>
 
-          <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
-            <button type="button" onClick={() => setCreateOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
-            <button type="submit" className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Ödevi Oluştur</button>
+          <div className="pt-3 mt-1 flex justify-end gap-2 border-t border-border">
+            <button type="button" onClick={() => setCreateOpen(false)} className="px-4 py-2 border border-border text-secondary hover:bg-background font-medium rounded-full transition-colors">İptal</button>
+            <button type="submit" className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 font-medium rounded-full transition-colors">Ödevi Oluştur</button>
           </div>
         </form>
       </Modal>
@@ -471,46 +474,46 @@ export default function OdevlerPage() {
         {detailHw && (
           <>
             <div className="text-xs space-y-2">
-              <div className="flex justify-between bg-slate-50 p-2 border border-slate-200">
-                <span className="text-slate-500">Ödev:</span>
-                <span className="font-bold text-slate-900">{detailHw.title}</span>
+              <div className="flex justify-between bg-background p-2.5 border border-border rounded-xl">
+                <span className="text-secondary">Ödev:</span>
+                <span className="font-bold text-primary">{detailHw.title}</span>
               </div>
-              <div className="flex justify-between bg-slate-50 p-2 border border-slate-200">
-                <span className="text-slate-500">Ders:</span>
-                <span className="font-medium text-slate-700">{detailHw.lesson}</span>
+              <div className="flex justify-between bg-background p-2.5 border border-border rounded-xl">
+                <span className="text-secondary">Ders:</span>
+                <span className="font-medium text-primary">{detailHw.lesson}</span>
               </div>
-              <div className="flex justify-between bg-slate-50 p-2 border border-slate-200">
-                <span className="text-slate-500">Teslim Tarihi:</span>
-                <span className="font-mono text-slate-700">{new Date(detailHw.dueDate).toLocaleDateString("tr-TR")}</span>
+              <div className="flex justify-between bg-background p-2.5 border border-border rounded-xl">
+                <span className="text-secondary">Teslim Tarihi:</span>
+                <span className="font-medium text-primary">{new Date(detailHw.dueDate).toLocaleDateString("tr-TR")}</span>
               </div>
             </div>
 
             <div>
-              <div className="flex items-center justify-between border-b border-slate-100 pb-1">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-900">Öğrenciler</span>
-                <span className="text-[10px] text-slate-500">{studentsFor(detailHw, students).length} öğrenci</span>
+              <div className="flex items-center justify-between border-b border-border pb-2 mt-3">
+                <span className="text-sm font-semibold text-primary">Öğrenciler</span>
+                <span className="text-[11px] text-secondary">{studentsFor(detailHw, students).length} öğrenci</span>
               </div>
               <div className="mt-2 space-y-1 text-xs max-h-72 overflow-y-auto scroll-area">
                 {studentsFor(detailHw, students).map((s) => (
-                  <div key={s.id} className="flex items-center gap-2 p-1.5 hover:bg-slate-50 border-b border-slate-100">
+                  <div key={s.id} className="flex items-center gap-2 p-2 rounded-lg hover:bg-background border-b border-background">
                     <input
                       type="checkbox"
-                      className="accent-slate-900 transition-transform active:scale-90 duration-150"
+                      className="accent-primary transition-transform active:scale-90 duration-150"
                       checked={!!progressDraft[s.id]}
                       disabled={!acc.editable}
                       onChange={(e) => setProgressDraft((prev) => ({ ...prev, [s.id]: e.target.checked }))}
                     />
-                    <Link href={`/ogrenci/${s.id}`} className="text-slate-700 font-medium hover:underline">{s.name}</Link>
-                    <span className="text-[10px] text-slate-400 font-mono ml-auto">{className(s.classId)}</span>
+                    <Link href={`/ogrenci/${s.id}`} className="text-primary font-medium hover:underline">{s.name}</Link>
+                    <span className="text-[11px] text-secondary ml-auto">{className(s.classId)}</span>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="pt-2 flex justify-end gap-2 border-t border-slate-100 text-xs">
-              <button onClick={() => setDetailId(null)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">Kapat</button>
+            <div className="pt-3 mt-2 flex justify-end gap-2 border-t border-border text-xs">
+              <button onClick={() => setDetailId(null)} className="px-4 py-2 border border-border text-secondary hover:bg-background font-medium rounded-full transition-colors">Kapat</button>
               {acc.editable && (
-                <button onClick={saveProgress} className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Kaydet</button>
+                <button onClick={saveProgress} className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 font-medium rounded-full transition-colors">Kaydet</button>
               )}
             </div>
           </>

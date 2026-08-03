@@ -32,6 +32,7 @@ import {
   getSchoolSubscribers,
   SCHOOLS_ADMIN_EVENT,
   updateSchoolSubscriber,
+  type SchoolAccountType,
   type SchoolSubscriber,
   type SubStatus,
 } from "@/lib/schools-admin";
@@ -57,6 +58,11 @@ const emptySubForm = {
   start: "",
   end: "",
   status: "active" as SubStatus,
+  accountType: "dershane" as SchoolAccountType,
+};
+const ACCOUNT_TYPE_LABEL: Record<SchoolAccountType, string> = {
+  dershane: "Dershane",
+  bireysel_kocluk: "Bireysel Koçluk",
 };
 const emptyPlanForm = { name: "", price: "", desc: "", recommended: false, studentLimit: "", unlimited: false };
 
@@ -144,7 +150,12 @@ export default function AdminPage() {
 
   async function handleLogout() {
     await logout();
-    router.push("/login");
+    // router.push yerine tam sayfa yönlendirme: client-side navigasyon,
+    // lib/*.ts'teki modül-seviyesi TTL önbellekleri (getClasses/getStudents/
+    // getAccess vb.) ve middleware'in roleCache'ini temizlemiyordu — kullanıcı
+    // çıkış yaptıktan sonra panelde kalıyor gibi görünüyordu, F5 atınca
+    // düzeliyordu çünkü sayfa yenilenince bu önbellekler sıfırlanıyordu.
+    window.location.href = "/login";
   }
 
   // ===== İSTATİSTİKLER (abone listesinden hesaplanır) =====
@@ -182,6 +193,7 @@ export default function AdminPage() {
       start: sub.subStart ?? "",
       end: sub.subEnd ?? "",
       status: sub.status,
+      accountType: sub.accountType,
     });
     setSubModalOpen(true);
   }
@@ -198,6 +210,7 @@ export default function AdminPage() {
           subStart: subForm.start,
           subEnd: subForm.end,
           status: subForm.status,
+          accountType: subForm.accountType,
           ownerName: subForm.ownerName.trim(),
           ownerEmail: subForm.ownerEmail.trim(),
           ...(subForm.ownerPassword.trim() ? { ownerPassword: subForm.ownerPassword.trim() } : {}),
@@ -212,6 +225,7 @@ export default function AdminPage() {
           planId: subForm.planId,
           subStart: subForm.start,
           subEnd: subForm.end,
+          accountType: subForm.accountType,
         });
         showToast(`${subForm.schoolName} abone olarak eklendi ✓ — artık bu bilgilerle giriş yapabilir.`);
       }
@@ -460,7 +474,12 @@ export default function AdminPage() {
                   return (
                     <tr key={sub.id} className="hover:bg-slate-50">
                       <td className="p-2">
-                        <div className="font-medium text-slate-900">{sub.name}</div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-medium text-slate-900">{sub.name}</span>
+                          {sub.accountType === "bireysel_kocluk" && (
+                            <span className="text-[9px] px-1 py-0.5 border font-mono uppercase bg-blue-50 text-blue-700 border-blue-200">Koç</span>
+                          )}
+                        </div>
                         <div className="text-[10px] text-slate-500">{sub.ownerName ?? "-"}</div>
                         <div className="text-[10px] text-slate-400 font-mono">{sub.ownerEmail ?? "-"}</div>
                       </td>
@@ -727,6 +746,20 @@ export default function AdminPage() {
               {plans.map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>
+              Hesap Türü{" "}
+              <span className="text-slate-400 font-normal">(birebir koçlar için sayfa görünümü sadeleşir)</span>
+            </label>
+            <select
+              value={subForm.accountType}
+              onChange={(e) => setSubForm((prev) => ({ ...prev, accountType: e.target.value as SchoolAccountType }))}
+              className={inputCls}
+            >
+              <option value="dershane">{ACCOUNT_TYPE_LABEL.dershane}</option>
+              <option value="bireysel_kocluk">{ACCOUNT_TYPE_LABEL.bireysel_kocluk}</option>
             </select>
           </div>
           <div className="grid grid-cols-2 gap-3">

@@ -20,7 +20,16 @@ import { DERS_PROGRAMI_EVENT } from "@/lib/ders-programi";
 
 export default function DersBaslangicPaneli() {
   const session = getSession();
-  const teacherId = session?.role === "ogretmen" ? session.userId ?? null : null;
+  const isBireyselKoc = session?.accountType === "bireysel_kocluk";
+  // Rehber öğretmen de kendisine atanan derslerde diğer öğretmenler gibi
+  // ders başlatıp devamsızlık girebilmeli (bkz. lib/permissions.ts
+  // ROLE_DEFAULTS.rehber.dersProgrami = "full"). Bireysel koç hesabında
+  // hesap sahibi rolü "yonetici" ama dersleri bizzat kendisi veriyor — bu
+  // yüzden accountType koçluk olduğunda yönetici de bu panele dahil edilir.
+  const teacherId =
+    session?.role === "ogretmen" || session?.role === "rehber" || (session?.role === "yonetici" && isBireyselKoc)
+      ? session.userId ?? null
+      : null;
 
   const [bugunkuDersler, setBugunkuDersler] = useState<AktifDers[]>([]);
   const [pendingDersler, setPendingDersler] = useState<AktifDers[]>([]);
@@ -151,15 +160,15 @@ export default function DersBaslangicPaneli() {
 
   return (
     <>
-      <div className="bg-white border border-slate-200 p-4 space-y-3">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+      <div className="bg-card border border-border p-6 space-y-3 rounded-2xl shadow-soft">
+        <div className="flex items-center justify-between border-b border-border pb-3">
           <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-slate-700" />
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Bugünkü Derslerim</h2>
+            <Clock className="w-[18px] h-[18px] text-teal" />
+            <h2 className="text-sm font-semibold text-primary">Bugünkü Derslerim</h2>
           </div>
           <button
             onClick={manuelDersBaslat}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs"
+            className="flex items-center gap-1.5 px-4 py-1.5 bg-olive text-white font-semibold hover:bg-opacity-90 text-xs rounded-full transition-colors"
           >
             <Play className="w-3.5 h-3.5" />
             <span>Derse Başla</span>
@@ -167,24 +176,24 @@ export default function DersBaslangicPaneli() {
         </div>
 
         {bugunkuDersler.length === 0 && (
-          <p className="text-xs text-slate-400 italic">Bugün ders programınızda bir ders bulunmuyor.</p>
+          <p className="text-xs text-stone italic">Bugün ders programınızda bir ders bulunmuyor.</p>
         )}
         {bugunkuDersler.length > 0 && pendingDersler.length === 0 && (
-          <p className="text-xs text-emerald-600">Bugünkü tüm derslerin kaydı tam ✓</p>
+          <p className="text-xs text-olive font-medium">Bugünkü tüm derslerin kaydı tam ✓</p>
         )}
         {pendingDersler.length > 0 && (
           <div className="space-y-1.5 text-xs">
-            <p className="text-slate-500">
-              Bugün devamsızlığı girilmemiş <strong className="text-slate-900">{pendingDersler.length}</strong> dersiniz var:
+            <p className="text-secondary">
+              Bugün devamsızlığı girilmemiş <strong className="text-primary">{pendingDersler.length}</strong> dersiniz var:
             </p>
             {pendingDersler.map((d) => (
               <button
                 key={d.slot.id}
                 onClick={() => openPopupFor(d)}
-                className="w-full flex items-center justify-between px-3 py-2 bg-amber-50 border border-amber-200 hover:bg-amber-100 text-left transition-colors"
+                className="w-full flex items-center justify-between px-3.5 py-2.5 bg-amber-50 border border-amber-200 hover:bg-amber-100 text-left transition-colors rounded-xl"
               >
-                <span className="font-medium text-slate-900">{d.className} {d.slot.name}</span>
-                <span className="font-mono text-slate-500">{d.baslangic}-{d.bitis}</span>
+                <span className="font-medium text-primary">{d.className} {d.slot.name}</span>
+                <span className="text-secondary">{d.baslangic}-{d.bitis}</span>
               </button>
             ))}
           </div>
@@ -201,21 +210,23 @@ export default function DersBaslangicPaneli() {
               <div className="bg-slate-50 border border-slate-200 px-3 py-2 flex justify-between"><span className="text-slate-500">Ders</span><span className="font-semibold text-slate-900">{popupDers.slot.name}</span></div>
             </div>
 
-            <div>
-              <p className="text-[10px] font-mono text-slate-500 uppercase mb-2">Devamsızlık Bildirimi</p>
-              <div className="space-y-1 max-h-48 overflow-y-auto border border-slate-100 p-2">
-                {classStudents.length === 0 && <p className="text-slate-400">Bu sınıfa kayıtlı öğrenci bulunamadı.</p>}
-                {classStudents.map((s, i) => (
-                  <label key={s.id} className="flex items-center justify-between py-2 border-b border-slate-50 last:border-0 cursor-pointer">
-                    <span className="font-medium text-slate-800">{i + 1}. {s.name}</span>
-                    <span className="flex items-center gap-1.5 text-[10px] text-slate-500 p-1.5 -m-1.5">
-                      <input type="checkbox" checked={absentIds.has(s.id)} onChange={() => toggleAbsent(s.id)} className="accent-slate-900 w-4 h-4" />
-                      Devamsız
-                    </span>
-                  </label>
-                ))}
+            {!isBireyselKoc && (
+              <div>
+                <p className="text-[10px] font-mono text-slate-500 uppercase mb-2">Devamsızlık Bildirimi</p>
+                <div className="space-y-1 max-h-48 overflow-y-auto border border-slate-100 p-2">
+                  {classStudents.length === 0 && <p className="text-slate-400">Bu sınıfa kayıtlı öğrenci bulunamadı.</p>}
+                  {classStudents.map((s, i) => (
+                    <label key={s.id} className="flex items-center justify-between py-2 border-b border-slate-50 last:border-0 cursor-pointer">
+                      <span className="font-medium text-slate-800">{i + 1}. {s.name}</span>
+                      <span className="flex items-center gap-1.5 text-[10px] text-slate-500 p-1.5 -m-1.5">
+                        <input type="checkbox" checked={absentIds.has(s.id)} onChange={() => toggleAbsent(s.id)} className="accent-slate-900 w-4 h-4" />
+                        Devamsız
+                      </span>
+                    </label>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             <div>
               <label className="block text-[10px] font-mono text-slate-500 uppercase mb-1">Bugün İşlenen Konu</label>

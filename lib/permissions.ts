@@ -87,7 +87,12 @@ export const ROLE_DEFAULTS: Record<SchoolRole, Record<FeatureKey, AccessLevel>> 
     yazililar: "view",
     odevler: "view",
     etutler: "view",
-    dersProgrami: "view",
+    // Rehber, kendisine atanan derslerde diğer öğretmenler gibi ders
+    // başlatıp devamsızlık girebilmeli (bkz. components/panel/
+    // DersBaslangicPaneli.tsx) — "own" bunu okul-geneli görüntülemeyi
+    // (rehberin zaten sahip olduğu) kendi dersleriyle sınırlayacağından,
+    // "full" seçildi: hem tam görüntüleme hem de kendi dersi için yazma.
+    dersProgrami: "full",
     siniflar: "view",
     ogrenciProfil: "view",
     gorusmeNotlari: "full",

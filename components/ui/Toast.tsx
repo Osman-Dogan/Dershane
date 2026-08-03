@@ -30,7 +30,7 @@ export default function Toast({ message, className = "" }: ToastProps) {
 
   return (
     <div
-      className={`fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2 border border-slate-700 z-50 transition-all duration-200 ease-in ${
+      className={`fixed bottom-4 right-4 bg-primary text-white text-sm px-5 py-2.5 rounded-full shadow-hover z-50 transition-all duration-200 ease-in ${
         visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"
       } ${className}`}
     >

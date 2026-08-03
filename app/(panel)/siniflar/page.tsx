@@ -85,6 +85,15 @@ export default function SiniflarPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [acc.ready, acc.isOwn, acc.scopedClassIds.join(",")]);
 
+  // Bireysel koç hesabı tek sanal sınıfla çalışır — sınıf seçim ekranı hiç
+  // gösterilmez, doğrudan (tek) sınıfın öğrenci listesine gidilir.
+  useEffect(() => {
+    if (!acc.ready || selectedClassId !== null) return;
+    if (acc.session?.accountType === "bireysel_kocluk" && classes.length > 0) {
+      setSelectedClassId(classes[0].id);
+    }
+  }, [acc.ready, acc.session?.accountType, classes, selectedClassId]);
+
   const [query, setQuery] = useState("");
   const [classModalOpen, setClassModalOpen] = useState(false);
   const [studentModalOpen, setStudentModalOpen] = useState(false);
@@ -103,6 +112,9 @@ export default function SiniflarPage() {
   const [devamsizlikKayitlari, setDevamsizlikKayitlari] = useState<DevamsizlikKaydi[]>([]);
   const [defterDersFilter, setDefterDersFilter] = useState("");
   const [defterRange, setDefterRange] = useState<7 | 30 | "all">(30);
+  // Belirli bir tarih seçiliyse (ör. "bugün hangi ders işlendi" sorusu için)
+  // yukarıdaki 7/30/Tüm Dönem aralığı yok sayılır — sadece o tek gün gösterilir.
+  const [defterSpecificDate, setDefterSpecificDate] = useState("");
   const [defterOpenDate, setDefterOpenDate] = useState<string | null>(null);
 
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
@@ -150,12 +162,13 @@ export default function SiniflarPage() {
     const now = new Date();
     return sinifDefteri.filter((o) => {
       if (defterDersFilter && o.lesson !== defterDersFilter) return false;
+      if (defterSpecificDate) return o.date === defterSpecificDate;
       if (defterRange === "all") return true;
       const [y, m, d] = o.date.split("-").map(Number);
       const diffDays = (now.getTime() - new Date(y, m - 1, d).getTime()) / 86400000;
       return diffDays >= -1 && diffDays <= defterRange;
     });
-  }, [sinifDefteri, defterDersFilter, defterRange]);
+  }, [sinifDefteri, defterDersFilter, defterRange, defterSpecificDate]);
 
   const defterGroups = useMemo(() => {
     const map = new Map<string, DersOturumu[]>();
@@ -187,6 +200,19 @@ export default function SiniflarPage() {
     }
     return [...map.values()].sort((a, b) => b.count - a.count);
   }, [devamsizlikKayitlari]);
+
+  // Belirli bir gün seçildiğinde: devamsızlık ders saati bazlı tutulduğu için
+  // (bkz. DersBaslangicPaneli — her ders oturumu için ayrı kayıt) bir öğrenci
+  // aynı gün bir dersten devamsız, başka bir dersten mevcut olabilir — bu
+  // yüzden gün özeti tek bir "geldi/gelmedi" bayrağına indirgenmiyor, o güne
+  // ait devamsızlık kayıtları ders bazında listeleniyor.
+  const [devamsizlikSpecificDate, setDevamsizlikSpecificDate] = useState("");
+  const devamsizlikGunKayitlari = useMemo(() => {
+    if (!devamsizlikSpecificDate) return [];
+    return devamsizlikKayitlari
+      .filter((d) => d.date === devamsizlikSpecificDate)
+      .sort((a, b) => a.studentName.localeCompare(b.studentName, "tr"));
+  }, [devamsizlikKayitlari, devamsizlikSpecificDate]);
 
   function showToast(msg: string) {
     setToast(msg);
@@ -443,7 +469,7 @@ export default function SiniflarPage() {
       )
     : classStudents;
 
-  const inputCls = "w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900";
+  const inputCls = "w-full bg-card border border-border p-2.5 rounded-xl focus:outline-none focus:border-teal transition-colors";
 
   if (!acc.ready) return null;
   if (acc.level === "none") return <AccessDenied />;
@@ -454,22 +480,27 @@ export default function SiniflarPage() {
   // Kadro yönetimi (sınıf/öğrenci ekle-sil-transfer-düzenle) yalnızca tam
   // yetkilidedir — öğretmen kendi sınıflarını salt görüntüler.
   const canManage = acc.level === "full";
+  // Bireysel koç hesabında bu görünüm "Öğrencilerim" olarak sunulur — tek
+  // sanal sınıfın detayına doğrudan gidilir, sınıf listesine dönüş yok.
+  const isBireyselKoc = acc.session?.accountType === "bireysel_kocluk";
 
   return (
     <>
       {selectedClass ? (
         <div key={selectedClassId} className="animate-content-in">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
-              <button
-                onClick={() => { setSelectedClassId(null); setQuery(""); router.push("/siniflar"); }}
-                className="p-2.5 -m-1 border border-slate-300 hover:bg-slate-100 text-slate-600 transition-colors shrink-0"
-              >
-                <ArrowLeft className="w-4 h-4" />
-              </button>
+              {!isBireyselKoc && (
+                <button
+                  onClick={() => { setSelectedClassId(null); setQuery(""); router.push("/siniflar"); }}
+                  className="p-2.5 -m-1 border border-border hover:bg-background text-secondary transition-colors shrink-0 rounded-xl"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </button>
+              )}
               <div>
-                <h1 className="text-lg font-bold text-slate-900">{selectedClass.name}</h1>
-                <p className="text-xs text-slate-500 mt-0.5">{classStudents.length} öğrenci</p>
+                <h1 className="text-xl font-bold text-primary">{isBireyselKoc ? "Öğrencilerim" : selectedClass.name}</h1>
+                <p className="text-xs text-secondary mt-0.5">{classStudents.length} öğrenci</p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -477,14 +508,14 @@ export default function SiniflarPage() {
                 <>
                   <button
                     onClick={() => { setStudentForm(emptyStudentForm); setStudentModalOpen(true); }}
-                    className="flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800"
+                    className="flex items-center gap-1.5 px-4 py-2.5 sm:py-1.5 bg-olive text-white font-semibold hover:bg-opacity-90 rounded-full transition-colors"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
                     <span>Yeni Öğrenci Ekle</span>
                   </button>
                   <button
                     onClick={() => openBulkModal("create", "class")}
-                    className="flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700"
+                    className="flex items-center gap-1.5 px-4 py-2.5 sm:py-1.5 border border-border bg-card hover:bg-background font-medium text-primary rounded-full transition-colors"
                   >
                     <UserCog className="w-3.5 h-3.5" />
                     <span>Öğrenci Hesapları</span>
@@ -493,7 +524,7 @@ export default function SiniflarPage() {
               )}
               <button
                 onClick={downloadClassReport}
-                className="flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700"
+                className="flex items-center gap-1.5 px-4 py-2.5 sm:py-1.5 border border-border bg-card hover:bg-background font-medium text-primary rounded-full transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Rapor İndir</span>
@@ -502,28 +533,28 @@ export default function SiniflarPage() {
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-            <div className="bg-white border border-slate-200 border-l-4 border-l-slate-900 p-4 space-y-1">
-              <span className="text-slate-500 font-medium block">Öğrenci Sayısı</span>
-              <span className="text-2xl font-bold font-mono text-slate-900">{classStudents.length}</span>
+            <div className="bg-card border border-border rounded-2xl shadow-soft p-4 text-center space-y-1">
+              <span className="text-secondary font-medium block">Öğrenci Sayısı</span>
+              <span className="text-2xl font-bold text-primary">{classStudents.length}</span>
             </div>
-            <div className="bg-white border border-slate-200 border-l-4 border-l-slate-900 p-4 space-y-1">
-              <span className="text-slate-500 font-medium block">Son Deneme Ort.</span>
+            <div className="bg-card border border-border rounded-2xl shadow-soft p-4 text-center space-y-1">
+              <span className="text-secondary font-medium block">Son Deneme Ort.</span>
               <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-bold font-mono text-slate-900">{lastExam ? lastExam.avg.toFixed(1) : "-"}</span>
+                <span className="text-2xl font-bold text-primary">{lastExam ? lastExam.avg.toFixed(1) : "-"}</span>
                 {lastExam && prevExamAvg !== undefined && (
-                  <span className={`font-mono text-[11px] font-semibold ${lastExam.avg >= prevExamAvg ? "text-emerald-600" : "text-red-600"}`}>
+                  <span className={`text-[11px] font-semibold ${lastExam.avg >= prevExamAvg ? "text-olive" : "text-bordo"}`}>
                     {lastExam.avg >= prevExamAvg ? "▲" : "▼"} {(lastExam.avg - prevExamAvg).toFixed(1)}
                   </span>
                 )}
               </div>
             </div>
-            <div className="bg-white border border-slate-200 border-l-4 border-l-slate-900 p-4 space-y-1">
-              <span className="text-slate-500 font-medium block">En Yüksek Net</span>
-              <span className="text-2xl font-bold font-mono text-slate-900">{lastExam ? lastExam.highest.toFixed(1) : "-"}</span>
+            <div className="bg-card border border-border rounded-2xl shadow-soft p-4 text-center space-y-1">
+              <span className="text-secondary font-medium block">En Yüksek Net</span>
+              <span className="text-2xl font-bold text-primary">{lastExam ? lastExam.highest.toFixed(1) : "-"}</span>
             </div>
-            <div className="bg-white border border-slate-200 border-l-4 border-l-slate-900 p-4 space-y-1">
-              <span className="text-slate-500 font-medium block">En Düşük Net</span>
-              <span className="text-2xl font-bold font-mono text-slate-900">{lastExam ? lastExam.lowest.toFixed(1) : "-"}</span>
+            <div className="bg-card border border-border rounded-2xl shadow-soft p-4 text-center space-y-1">
+              <span className="text-secondary font-medium block">En Düşük Net</span>
+              <span className="text-2xl font-bold text-primary">{lastExam ? lastExam.lowest.toFixed(1) : "-"}</span>
             </div>
           </div>
 
@@ -533,46 +564,46 @@ export default function SiniflarPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Öğrenci adı, okul no veya TC ile ara..."
-              className="w-full bg-slate-50 border border-slate-300 text-xs px-3 py-1.5 pr-8 focus:outline-none focus:border-slate-900"
+              className="w-full bg-card border border-border text-xs px-3 py-2.5 pr-8 rounded-full focus:outline-none focus:border-teal transition-colors"
             />
-            <Search className="w-3.5 h-3.5 absolute right-2 top-2 text-slate-400" />
+            <Search className="w-3.5 h-3.5 absolute right-3 top-3 text-stone" />
           </div>
 
           {/* Mobil/tablet: kart görünümü */}
           <div className="lg:hidden space-y-2 max-h-[500px] overflow-y-auto scroll-area">
             {filteredStudents.length === 0 && (
-              <p className="bg-white border border-slate-200 p-4 text-center text-slate-500 text-xs">Bu sınıfta öğrenci bulunamadı.</p>
+              <p className="bg-card border border-border rounded-2xl shadow-soft p-4 text-center text-secondary text-xs">Bu sınıfta öğrenci bulunamadı.</p>
             )}
             {filteredStudents.map((s) => (
-              <div key={s.id} className="bg-white border border-slate-200 p-3 space-y-1.5 text-xs">
+              <div key={s.id} className="bg-card border border-border rounded-2xl shadow-soft p-3 space-y-1.5 text-xs">
                 <div className="flex items-center justify-between">
-                  <Link href={`/ogrenci/${s.id}`} className="font-semibold text-slate-900 hover:underline text-sm">{s.name}</Link>
+                  <Link href={`/ogrenci/${s.id}`} className="font-semibold text-primary hover:underline text-sm">{s.name}</Link>
                   {canManage && (
                     <div className="flex items-center -mr-1.5">
-                      <button onClick={() => openTransfer(s)} className="text-slate-600 hover:text-slate-900 p-2.5" title="Sınıf Değiştir">
+                      <button onClick={() => openTransfer(s)} className="text-secondary hover:text-primary p-2.5" title="Sınıf Değiştir">
                         <ArrowRightLeft className="w-3.5 h-3.5" />
                       </button>
-                      <button onClick={() => handleDeleteStudent(s)} className="text-red-600 hover:text-red-800 p-2.5" title="Öğrenciyi sil">
+                      <button onClick={() => handleDeleteStudent(s)} className="text-bordo hover:text-bordo/80 p-2.5" title="Öğrenciyi sil">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   )}
                 </div>
                 <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
-                  <div><span className="text-slate-400">Okul No: </span><span className="font-mono text-slate-600">{s.schoolNo}</span></div>
-                  <div><span className="text-slate-400">TC: </span><span className="font-mono text-slate-600">{s.tc}</span></div>
-                  <div><span className="text-slate-400">Tel: </span><span className="font-mono text-slate-600">{s.tel}</span></div>
-                  <div><span className="text-slate-400">Veli: </span><span className="text-slate-700">{s.veli || "-"}</span></div>
+                  <div><span className="text-stone">Okul No: </span><span className="text-secondary">{s.schoolNo}</span></div>
+                  <div><span className="text-stone">TC: </span><span className="text-secondary">{s.tc}</span></div>
+                  <div><span className="text-stone">Tel: </span><span className="text-secondary">{s.tel}</span></div>
+                  <div><span className="text-stone">Veli: </span><span className="text-primary">{s.veli || "-"}</span></div>
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="hidden lg:block bg-white border border-slate-200 overflow-hidden">
+          <div className="hidden lg:block bg-card border border-border rounded-2xl shadow-soft overflow-hidden">
             <div className="overflow-x-auto max-h-[500px] overflow-y-auto scroll-area">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 font-mono text-slate-500 uppercase sticky top-0 bg-white">
+                  <tr className="border-b border-border text-secondary uppercase sticky top-0 bg-card">
                     <th className="p-2.5">AD SOYAD</th>
                     <th className="p-2.5">OKUL NO</th>
                     <th className="p-2.5">TC</th>
@@ -581,33 +612,33 @@ export default function SiniflarPage() {
                     {canManage && <th className="p-2.5 text-right">İŞLEM</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-background">
                   {filteredStudents.length === 0 && (
                     <tr>
-                      <td colSpan={canManage ? 6 : 5} className="p-4 text-center text-slate-500">Bu sınıfta öğrenci bulunamadı.</td>
+                      <td colSpan={canManage ? 6 : 5} className="p-4 text-center text-secondary">Bu sınıfta öğrenci bulunamadı.</td>
                     </tr>
                   )}
                   {filteredStudents.map((s) => (
-                    <tr key={s.id} className="hover:bg-slate-50">
-                      <td className="p-2.5 font-medium text-slate-900">
+                    <tr key={s.id} className="hover:bg-background">
+                      <td className="p-2.5 font-medium text-primary">
                         <Link href={`/ogrenci/${s.id}`} className="hover:underline">{s.name}</Link>
                       </td>
-                      <td className="p-2.5 font-mono text-slate-600">{s.schoolNo}</td>
-                      <td className="p-2.5 font-mono text-slate-600">{s.tc}</td>
-                      <td className="p-2.5 font-mono text-slate-600">{s.tel}</td>
-                      <td className="p-2.5 text-slate-700 text-[11px]">{s.veli || "-"}</td>
+                      <td className="p-2.5 text-secondary">{s.schoolNo}</td>
+                      <td className="p-2.5 text-secondary">{s.tc}</td>
+                      <td className="p-2.5 text-secondary">{s.tel}</td>
+                      <td className="p-2.5 text-primary text-[11px]">{s.veli || "-"}</td>
                       {canManage && (
                         <td className="p-2.5 text-right whitespace-nowrap">
                           <button
                             onClick={() => openTransfer(s)}
-                            className="text-slate-600 hover:text-slate-900 p-1 align-middle"
+                            className="text-secondary hover:text-primary p-1 align-middle"
                             title="Sınıf Değiştir"
                           >
                             <ArrowRightLeft className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => handleDeleteStudent(s)}
-                            className="text-red-600 hover:text-red-800 p-1 ml-1 align-middle"
+                            className="text-bordo hover:text-bordo/80 p-1 ml-1 align-middle"
                             title="Öğrenciyi sil"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -622,113 +653,117 @@ export default function SiniflarPage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-8 bg-white border border-slate-200 p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div className="lg:col-span-8 bg-card border border-border rounded-2xl shadow-soft p-4 space-y-3">
+              <div className="flex items-center justify-between border-b border-border pb-3">
                 <div className="flex items-center gap-2">
-                  <LineChartIcon className="w-4 h-4 text-slate-700" />
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Son Deneme Trendi</h2>
+                  <LineChartIcon className="w-4 h-4 text-primary" />
+                  <h2 className="text-sm font-semibold text-primary">Son Deneme Trendi</h2>
                 </div>
-                <span className="text-[10px] font-mono text-slate-500">{classExamRows.length} deneme</span>
+                <span className="text-[10px] text-secondary">{classExamRows.length} deneme</span>
               </div>
               <div className="h-48">
                 {trendRows.length > 0 ? (
                   <LineChart labels={trendRows.map((r) => r.exam.name)} values={trendRows.map((r) => r.avg)} />
                 ) : (
-                  <div className="h-full flex items-center justify-center text-xs text-slate-400">Henüz deneme verisi yok.</div>
+                  <div className="h-full flex items-center justify-center text-xs text-stone">Henüz deneme verisi yok.</div>
                 )}
               </div>
             </div>
 
-            <div className="lg:col-span-4 bg-white border border-slate-200 p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div className="lg:col-span-4 bg-card border border-border rounded-2xl shadow-soft p-4 space-y-3">
+              <div className="flex items-center justify-between border-b border-border pb-3">
                 <div className="flex items-center gap-2">
-                  <Info className="w-4 h-4 text-slate-700" />
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Son Deneme</h2>
+                  <Info className="w-4 h-4 text-primary" />
+                  <h2 className="text-sm font-semibold text-primary">Son Deneme</h2>
                 </div>
-                <span className="text-[10px] font-mono text-slate-500">{lastExam ? formatDate(lastExam.exam.date) : "-"}</span>
+                <span className="text-[10px] text-secondary">{lastExam ? formatDate(lastExam.exam.date) : "-"}</span>
               </div>
               {lastExam ? (
                 <div className="space-y-2 text-xs">
-                  <div className="flex justify-between"><span className="text-slate-500">Deneme Adı</span><span className="font-bold text-slate-900">{lastExam.exam.name}</span></div>
-                  <div className="flex justify-between"><span className="text-slate-500">Sınıf Ortalaması</span><span className="font-mono font-bold text-slate-900">{lastExam.avg.toFixed(1)}</span></div>
-                  <div className="flex justify-between"><span className="text-slate-500">En Yüksek Net</span><span className="font-mono text-emerald-600 font-bold">{lastExam.highest.toFixed(1)}</span></div>
-                  <div className="flex justify-between"><span className="text-slate-500">En Düşük Net</span><span className="font-mono text-red-600 font-bold">{lastExam.lowest.toFixed(1)}</span></div>
-                  <div className="flex justify-between"><span className="text-slate-500">Öğrenci Farkı</span><span className="font-mono font-bold">{(lastExam.highest - lastExam.lowest).toFixed(1)}</span></div>
+                  <div className="flex justify-between"><span className="text-secondary">Deneme Adı</span><span className="font-bold text-primary">{lastExam.exam.name}</span></div>
+                  <div className="flex justify-between"><span className="text-secondary">Sınıf Ortalaması</span><span className="font-bold text-primary">{lastExam.avg.toFixed(1)}</span></div>
+                  <div className="flex justify-between"><span className="text-secondary">En Yüksek Net</span><span className="text-olive font-bold">{lastExam.highest.toFixed(1)}</span></div>
+                  <div className="flex justify-between"><span className="text-secondary">En Düşük Net</span><span className="text-bordo font-bold">{lastExam.lowest.toFixed(1)}</span></div>
+                  <div className="flex justify-between"><span className="text-secondary">Öğrenci Farkı</span><span className="font-bold">{(lastExam.highest - lastExam.lowest).toFixed(1)}</span></div>
                 </div>
               ) : (
-                <p className="text-xs text-slate-400 italic">Bu sınıf için deneme verisi bulunamadı.</p>
+                <p className="text-xs text-stone italic">Bu sınıf için deneme verisi bulunamadı.</p>
               )}
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-6 bg-white border border-slate-200 p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div className="lg:col-span-6 bg-card border border-border rounded-2xl shadow-soft p-4 space-y-3">
+              <div className="flex items-center justify-between border-b border-border pb-3">
                 <div className="flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-red-600" />
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Zayıf Konular (Acil Müdahale)</h2>
+                  <AlertTriangle className="w-4 h-4 text-bordo" />
+                  <h2 className="text-sm font-semibold text-primary">Zayıf Konular (Acil Müdahale)</h2>
                 </div>
-                <span className="text-[10px] font-mono text-slate-500">Eşik: &lt;%50</span>
+                <span className="text-[10px] text-secondary">Eşik: &lt;%50</span>
               </div>
               {weakTopics.length > 0 ? (
                 <div className="space-y-2 text-xs">
                   {weakTopics.map((t) => (
-                    <div key={t.konu} className="flex items-center justify-between border-b border-slate-100 py-1">
-                      <span className="font-medium text-slate-900">{t.konu}</span>
+                    <div key={t.konu} className="flex items-center justify-between border-b border-background py-1">
+                      <span className="font-medium text-primary">{t.konu}</span>
                       <div className="flex items-center gap-3">
-                        <div className="w-24 h-1.5 bg-slate-200 border border-slate-300">
-                          <div className="h-full bg-red-500 transition-[width] duration-300 ease-out" style={{ width: `${t.basari}%` }} />
+                        <div className="w-24 h-1.5 bg-background rounded-full overflow-hidden">
+                          <div className="h-full bg-bordo transition-[width] duration-300 ease-out" style={{ width: `${t.basari}%` }} />
                         </div>
-                        <span className="font-mono font-bold text-red-600">%{t.basari}</span>
+                        <span className="font-bold text-bordo">%{t.basari}</span>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-slate-400 italic">Bu sınıf için zayıf konu bulunamadı (veya karne yüklenmedi). 👏</p>
+                <p className="text-xs text-stone italic">Bu sınıf için zayıf konu bulunamadı (veya karne yüklenmedi). 👏</p>
               )}
             </div>
 
-            <div className="lg:col-span-6 bg-white border border-slate-200 p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div className="lg:col-span-6 bg-card border border-border rounded-2xl shadow-soft p-4 space-y-3">
+              <div className="flex items-center justify-between border-b border-border pb-3">
                 <div className="flex items-center gap-2">
-                  <ThumbsUp className="w-4 h-4 text-emerald-600" />
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Güçlü Konular</h2>
+                  <ThumbsUp className="w-4 h-4 text-olive" />
+                  <h2 className="text-sm font-semibold text-primary">Güçlü Konular</h2>
                 </div>
-                <span className="text-[10px] font-mono text-slate-500">Eşik: ≥%70</span>
+                <span className="text-[10px] text-secondary">Eşik: ≥%70</span>
               </div>
               {strongTopics.length > 0 ? (
                 <div className="space-y-2 text-xs">
                   {strongTopics.map((t) => (
-                    <div key={t.konu} className="flex items-center justify-between border-b border-slate-100 py-1">
-                      <span className="font-medium text-slate-900">{t.konu}</span>
+                    <div key={t.konu} className="flex items-center justify-between border-b border-background py-1">
+                      <span className="font-medium text-primary">{t.konu}</span>
                       <div className="flex items-center gap-3">
-                        <div className="w-24 h-1.5 bg-slate-200 border border-slate-300">
-                          <div className="h-full bg-emerald-500 transition-[width] duration-300 ease-out" style={{ width: `${t.basari}%` }} />
+                        <div className="w-24 h-1.5 bg-background rounded-full overflow-hidden">
+                          <div className="h-full bg-olive transition-[width] duration-300 ease-out" style={{ width: `${t.basari}%` }} />
                         </div>
-                        <span className="font-mono font-bold text-emerald-600">%{t.basari}</span>
+                        <span className="font-bold text-olive">%{t.basari}</span>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-slate-400 italic">Bu sınıf için güçlü konu bulunamadı (veya karne yüklenmedi).</p>
+                <p className="text-xs text-stone italic">Bu sınıf için güçlü konu bulunamadı (veya karne yüklenmedi).</p>
               )}
             </div>
           </div>
 
+          {/* Bireysel koç hesabında Sınıf Defteri ve Devamsızlık Özeti
+              kavramsal olarak anlamsız (birebir dersler, "kim geldi kim
+              gelmedi" yok) — bu blok tamamen gizlenir. */}
+          {!isBireyselKoc && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-8 bg-white border border-slate-200 p-4 space-y-3">
-              <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 pb-2">
+            <div className="lg:col-span-8 bg-card border border-border rounded-2xl shadow-soft p-4 space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2 border-b border-border pb-3">
                 <div className="flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-slate-700" />
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Sınıf Defteri</h2>
+                  <BookOpen className="w-4 h-4 text-primary" />
+                  <h2 className="text-sm font-semibold text-primary">Sınıf Defteri</h2>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <select
                     value={defterDersFilter}
                     onChange={(e) => setDefterDersFilter(e.target.value)}
-                    className="border border-slate-300 bg-white text-[11px] px-2 py-1 text-slate-700 focus:outline-none focus:border-slate-900"
+                    className="border border-border bg-card text-[11px] px-2.5 py-1.5 rounded-full text-primary focus:outline-none focus:border-teal transition-colors"
                   >
                     <option value="">Tüm Dersler</option>
                     {defterDersler.map((d) => (
@@ -743,17 +778,35 @@ export default function SiniflarPage() {
                     ].map((r) => (
                       <button
                         key={r.label}
-                        onClick={() => setDefterRange(r.val)}
-                        className={`border text-[11px] px-2 py-1 transition-colors ${
-                          defterRange === r.val
-                            ? "bg-slate-900 text-white border-slate-900 font-semibold"
-                            : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
+                        onClick={() => { setDefterRange(r.val); setDefterSpecificDate(""); }}
+                        className={`border text-[11px] px-3 py-1.5 rounded-full transition-colors ${
+                          !defterSpecificDate && defterRange === r.val
+                            ? "bg-primary text-white border-teal font-semibold"
+                            : "bg-card text-secondary border-border hover:bg-background"
                         }`}
                       >
                         {r.label}
                       </button>
                     ))}
                   </div>
+                  <input
+                    type="date"
+                    value={defterSpecificDate}
+                    onChange={(e) => setDefterSpecificDate(e.target.value)}
+                    title="Belirli bir tarihe git"
+                    className={`border text-[11px] px-3 py-1.5 rounded-full focus:outline-none transition-colors ${
+                      defterSpecificDate ? "border-teal bg-primary text-white font-semibold" : "border-border bg-card text-secondary"
+                    }`}
+                  />
+                  {defterSpecificDate && (
+                    <button
+                      onClick={() => setDefterSpecificDate("")}
+                      title="Tarih filtresini temizle"
+                      className="border border-border bg-card text-secondary hover:text-primary hover:bg-background text-[11px] px-3 py-1.5 rounded-full transition-colors"
+                    >
+                      ✕
+                    </button>
+                  )}
                 </div>
               </div>
               {defterGroups.length > 0 ? (
@@ -761,18 +814,18 @@ export default function SiniflarPage() {
                   {defterGroups.map(([date, items]) => {
                     const isOpen = date === defterOpenDate;
                     return (
-                      <div key={date} className="border border-slate-200">
+                      <div key={date} className="border border-border rounded-xl overflow-hidden">
                         <button
                           type="button"
                           onClick={() => setDefterOpenDate(isOpen ? null : date)}
-                          className="w-full flex items-center justify-between px-3 py-2 bg-slate-50 hover:bg-slate-100 transition-colors text-left"
+                          className="w-full flex items-center justify-between px-3 py-2 bg-background hover:bg-sage/30 transition-colors text-left"
                         >
                           <div className="flex items-center gap-2">
-                            <ChevronRight className={`w-3.5 h-3.5 text-slate-400 transition-transform ${isOpen ? "rotate-90" : ""}`} />
-                            <span className="text-xs font-bold text-slate-900">{formatDate(date)}</span>
-                            <span className="text-[10px] text-slate-500 font-mono">{gunAdi(date)}</span>
+                            <ChevronRight className={`w-3.5 h-3.5 text-stone transition-transform ${isOpen ? "rotate-90" : ""}`} />
+                            <span className="text-xs font-bold text-primary">{formatDate(date)}</span>
+                            <span className="text-[10px] text-secondary">{gunAdi(date)}</span>
                           </div>
-                          <span className="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold px-2 py-0.5">
+                          <span className="bg-sage text-olive text-[10px] font-bold px-2.5 py-1 rounded-full">
                             {items.length} ders
                           </span>
                         </button>
@@ -782,12 +835,12 @@ export default function SiniflarPage() {
                         >
                           <div className="text-xs">
                             {items.map((o) => (
-                              <div key={o.id} className="flex items-center justify-between px-3 py-1.5 border-t border-slate-100">
+                              <div key={o.id} className="flex items-center justify-between px-3 py-1.5 border-t border-background">
                                 <div className="flex items-center gap-1.5">
-                                  <span className="font-semibold text-slate-900">{o.lesson}</span>
-                                  <span className="text-[11px] text-slate-400">({o.teacherName})</span>
+                                  <span className="font-semibold text-primary">{o.lesson}</span>
+                                  <span className="text-[11px] text-stone">({o.teacherName})</span>
                                 </div>
-                                <span className={o.topic ? "text-slate-600" : "text-slate-300 italic"}>
+                                <span className={o.topic ? "text-secondary" : "text-stone italic"}>
                                   {o.topic ? `İşlenen Konu: ${o.topic}` : "— konu girilmedi"}
                                 </span>
                               </div>
@@ -799,55 +852,90 @@ export default function SiniflarPage() {
                   })}
                 </div>
               ) : (
-                <div className="text-center py-8 text-slate-400 text-xs">
+                <div className="text-center py-8 text-stone text-xs">
                   <CalendarX className="w-6 h-6 mx-auto mb-2" />
                   Bu filtreye uyan kayıt bulunamadı.
                 </div>
               )}
             </div>
 
-            <div className="lg:col-span-4 bg-white border border-slate-200 p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div className="lg:col-span-4 bg-card border border-border rounded-2xl shadow-soft p-4 space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2 border-b border-border pb-3">
                 <div className="flex items-center gap-2">
-                  <UserX className="w-4 h-4 text-red-600" />
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Devamsızlık Özeti</h2>
+                  <UserX className="w-4 h-4 text-bordo" />
+                  <h2 className="text-sm font-semibold text-primary">Devamsızlık Özeti</h2>
                 </div>
-                <span className="text-[10px] font-mono text-slate-500">Bu ay</span>
+                <div className="flex items-center gap-1">
+                  <input
+                    type="date"
+                    value={devamsizlikSpecificDate}
+                    onChange={(e) => setDevamsizlikSpecificDate(e.target.value)}
+                    title="Belirli bir günün devamsızlığına bak"
+                    className={`border text-[11px] px-3 py-1.5 rounded-full focus:outline-none transition-colors ${
+                      devamsizlikSpecificDate ? "border-teal bg-primary text-white font-semibold" : "border-border bg-card text-secondary"
+                    }`}
+                  />
+                  {devamsizlikSpecificDate ? (
+                    <button
+                      onClick={() => setDevamsizlikSpecificDate("")}
+                      title="Tarih filtresini temizle"
+                      className="border border-border bg-card text-secondary hover:text-primary hover:bg-background text-[11px] px-3 py-1.5 rounded-full transition-colors"
+                    >
+                      ✕
+                    </button>
+                  ) : (
+                    <span className="text-[10px] text-secondary">Bu ay</span>
+                  )}
+                </div>
               </div>
-              {devamsizlikOzet.length > 0 ? (
+              {devamsizlikSpecificDate ? (
+                devamsizlikGunKayitlari.length > 0 ? (
+                  <div className="space-y-1.5 text-xs">
+                    {devamsizlikGunKayitlari.map((d) => (
+                      <div key={d.id} className="flex items-center justify-between border-b border-background py-1 last:border-0">
+                        <span className="font-medium text-primary">{d.studentName}</span>
+                        <span className="text-[11px] text-bordo">{d.lesson} — devamsız</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-stone italic">Bu gün için devamsızlık kaydı yok (o gün ders saati bazında yoklama girildiyse, kimse devamsız işaretlenmemiş demektir).</p>
+                )
+              ) : devamsizlikOzet.length > 0 ? (
                 <div className="space-y-1.5 text-xs">
                   {devamsizlikOzet.map((d) => (
-                    <div key={d.name} className="flex items-center justify-between border-b border-slate-100 py-1 last:border-0">
-                      <span className="font-medium text-slate-900">{d.name}</span>
-                      <span className="font-mono font-bold text-red-600">{d.count} gün</span>
+                    <div key={d.name} className="flex items-center justify-between border-b border-background py-1 last:border-0">
+                      <span className="font-medium text-primary">{d.name}</span>
+                      <span className="font-bold text-bordo">{d.count} gün</span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-slate-400 italic">Bu ay devamsızlık kaydı yok.</p>
+                <p className="text-xs text-stone italic">Bu ay devamsızlık kaydı yok.</p>
               )}
             </div>
           </div>
+          )}
         </div>
       ) : (
         <>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-lg font-bold text-slate-900 uppercase tracking-wider">Sınıflar</h1>
-              <p className="text-xs text-slate-500 mt-0.5">Okuldaki tüm sınıfları ve öğrencileri yönetin.</p>
+              <h1 className="text-2xl font-bold text-primary tracking-tight">Sınıflar</h1>
+              <p className="text-xs text-secondary mt-0.5">Okuldaki tüm sınıfları ve öğrencileri yönetin.</p>
             </div>
             {canManage && (
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => openBulkModal("create", "all")}
-                  className="flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700 text-xs"
+                  className="flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 border border-border bg-card hover:bg-background font-medium text-primary text-xs rounded-full transition-colors"
                 >
                   <UserCog className="w-3.5 h-3.5" />
                   <span>Tüm Öğrencilere Hesap İşlemleri</span>
                 </button>
                 <button
                   onClick={() => { setNewClassName(""); setClassModalOpen(true); }}
-                  className="flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs"
+                  className="flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 bg-olive text-white font-semibold hover:bg-opacity-90 text-xs rounded-full transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Yeni Sınıf Ekle</span>
@@ -863,47 +951,39 @@ export default function SiniflarPage() {
                 <div
                   key={cls.id}
                   onClick={() => { setSelectedClassId(cls.id); router.push(`/siniflar?class=${cls.id}`); }}
-                  className="bg-white border border-slate-200 p-4 cursor-pointer hover:border-slate-900 transition-all"
+                  className="relative bg-card border border-border rounded-2xl shadow-soft p-6 text-center cursor-pointer hover:border-teal hover:shadow-hover transition-all group"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-base font-bold text-slate-900">{cls.name}</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="bg-slate-100 border border-slate-200 text-slate-600 text-[10px] px-1.5 py-0.5 font-mono">
-                        {count} öğrenci
-                      </span>
-                      {canManage && (
-                        <button
-                          onClick={(e) => openEditClass(cls, e)}
-                          className="p-2 -m-1 text-slate-400 hover:text-slate-900 hover:bg-slate-100"
-                          title="Sınıf adını düzenle"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
+                  {canManage && (
+                    <button
+                      onClick={(e) => openEditClass(cls, e)}
+                      className="absolute top-2 right-2 p-1.5 text-stone hover:text-primary hover:bg-background rounded-lg transition-colors"
+                      title="Sınıf adını düzenle"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  <div className="w-12 h-12 mx-auto mb-2 bg-sage rounded-full flex items-center justify-center text-olive group-hover:bg-olive group-hover:text-white transition-colors">
+                    <Users className="w-6 h-6" />
                   </div>
-                  <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
-                    <Users className="w-3.5 h-3.5" />
-                    <span>{count} öğrenci</span>
-                  </div>
-                  <div className="mt-2 text-[10px] text-slate-400">Tıkla detayları gör</div>
+                  <div className="text-xl font-bold text-primary">{cls.name}</div>
+                  <div className="text-xs text-secondary mt-1">{count} öğrenci</div>
                 </div>
               );
             })}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs border-t border-slate-200 pt-4">
-            <div className="bg-white border border-slate-200 p-3">
-              <span className="text-slate-500 block">Toplam Sınıf</span>
-              <span className="text-2xl font-bold font-mono text-slate-900">{classes.length}</span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs border-t border-border pt-4">
+            <div className="bg-card border border-border rounded-2xl shadow-soft p-3">
+              <span className="text-secondary block">Toplam Sınıf</span>
+              <span className="text-2xl font-bold text-primary">{classes.length}</span>
             </div>
-            <div className="bg-white border border-slate-200 p-3">
-              <span className="text-slate-500 block">Toplam Öğrenci</span>
-              <span className="text-2xl font-bold font-mono text-slate-900">{students.length}</span>
+            <div className="bg-card border border-border rounded-2xl shadow-soft p-3">
+              <span className="text-secondary block">Toplam Öğrenci</span>
+              <span className="text-2xl font-bold text-primary">{students.length}</span>
             </div>
-            <div className="bg-white border border-slate-200 p-3">
-              <span className="text-slate-500 block">Sınıf Başına Ort. Öğrenci</span>
-              <span className="text-2xl font-bold font-mono text-slate-900">
+            <div className="bg-card border border-border rounded-2xl shadow-soft p-3">
+              <span className="text-secondary block">Sınıf Başına Ort. Öğrenci</span>
+              <span className="text-2xl font-bold text-primary">
                 {classes.length > 0 ? Math.round(students.length / classes.length) : 0}
               </span>
             </div>
@@ -915,7 +995,7 @@ export default function SiniflarPage() {
       <Modal open={classModalOpen} onClose={() => setClassModalOpen(false)} title="Yeni Sınıf Ekle" icon={Users} maxWidth="max-w-md">
         <form onSubmit={handleAddClass} className="space-y-3 text-xs">
           <div>
-            <label className="block text-slate-700 font-medium mb-1">Sınıf Adı *</label>
+            <label className="block text-primary font-medium mb-1">Sınıf Adı *</label>
             <input
               type="text"
               value={newClassName}
@@ -925,11 +1005,11 @@ export default function SiniflarPage() {
               placeholder="Örn: 12-A veya 9-B"
               className={inputCls}
             />
-            <p className="text-[10px] text-slate-400 mt-1">Sınıf adını tam yazın (örnek: 10-A).</p>
+            <p className="text-[10px] text-stone mt-1">Sınıf adını tam yazın (örnek: 10-A).</p>
           </div>
-          <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
-            <button type="button" onClick={() => setClassModalOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
-            <button type="submit" className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Sınıfı Ekle</button>
+          <div className="pt-3 flex justify-end gap-2 border-t border-border">
+            <button type="button" onClick={() => setClassModalOpen(false)} className="px-4 py-2 border border-border text-secondary hover:bg-background font-medium rounded-full transition-colors">İptal</button>
+            <button type="submit" className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 font-medium rounded-full transition-colors">Sınıfı Ekle</button>
           </div>
         </form>
       </Modal>
@@ -938,7 +1018,7 @@ export default function SiniflarPage() {
       <Modal open={editClassOpen} onClose={() => setEditClassOpen(false)} title="Sınıf Adını Düzenle" icon={Edit3} maxWidth="max-w-md">
         <form onSubmit={submitEditClass} className="space-y-3 text-xs">
           <div>
-            <label className="block text-slate-700 font-medium mb-1">Sınıf Adı *</label>
+            <label className="block text-primary font-medium mb-1">Sınıf Adı *</label>
             <input
               type="text"
               value={editClassName}
@@ -949,9 +1029,9 @@ export default function SiniflarPage() {
               className={inputCls}
             />
           </div>
-          <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
-            <button type="button" onClick={() => setEditClassOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
-            <button type="submit" className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Kaydet</button>
+          <div className="pt-3 flex justify-end gap-2 border-t border-border">
+            <button type="button" onClick={() => setEditClassOpen(false)} className="px-4 py-2 border border-border text-secondary hover:bg-background font-medium rounded-full transition-colors">İptal</button>
+            <button type="submit" className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 font-medium rounded-full transition-colors">Kaydet</button>
           </div>
         </form>
       </Modal>
@@ -959,27 +1039,27 @@ export default function SiniflarPage() {
       {/* Sınıf Değiştir (Transfer) Modal */}
       <Modal open={transferOpen} onClose={() => setTransferOpen(false)} title="Sınıf Değiştir" icon={ArrowRightLeft} maxWidth="max-w-md">
         <form onSubmit={submitTransfer} className="space-y-3 text-xs">
-          <p className="text-slate-600">
-            <strong className="text-slate-900">{transferStudent?.name}</strong> öğrencisini hangi sınıfa taşımak istiyorsunuz?
+          <p className="text-secondary">
+            <strong className="text-primary">{transferStudent?.name}</strong> öğrencisini hangi sınıfa taşımak istiyorsunuz?
           </p>
           <div>
-            <label className="block text-slate-700 font-medium mb-1">Yeni Sınıf *</label>
+            <label className="block text-primary font-medium mb-1">Yeni Sınıf *</label>
             <select value={transferTargetId} onChange={(e) => setTransferTargetId(e.target.value)} required className={inputCls}>
               <option value="">Sınıf Seçin</option>
               {transferOptions.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>
-            <p className="text-[10px] text-slate-400 mt-1">
+            <p className="text-[10px] text-stone mt-1">
               Yalnızca öğrencinin bulunduğu kademedeki (aynı sınıf seviyesi) sınıflar listelenir.
             </p>
             {transferOptions.length === 0 && (
-              <p className="text-[10px] text-amber-600 mt-1">Bu kademede taşınabilecek başka bir sınıf bulunmuyor.</p>
+              <p className="text-[10px] text-amber-700 mt-1">Bu kademede taşınabilecek başka bir sınıf bulunmuyor.</p>
             )}
           </div>
-          <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
-            <button type="button" onClick={() => setTransferOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
-            <button type="submit" disabled={transferOptions.length === 0} className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium disabled:opacity-40 disabled:cursor-not-allowed">Taşı</button>
+          <div className="pt-3 flex justify-end gap-2 border-t border-border">
+            <button type="button" onClick={() => setTransferOpen(false)} className="px-4 py-2 border border-border text-secondary hover:bg-background font-medium rounded-full transition-colors">İptal</button>
+            <button type="submit" disabled={transferOptions.length === 0} className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 font-medium rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Taşı</button>
           </div>
         </form>
       </Modal>
@@ -997,7 +1077,7 @@ export default function SiniflarPage() {
             { key: "email", label: "E-posta", placeholder: "örn: ahmet@gmail.com", required: false },
           ].map((f) => (
             <div key={f.key}>
-              <label className="block text-slate-700 font-medium mb-1">{f.label}</label>
+              <label className="block text-primary font-medium mb-1">{f.label}</label>
               <input
                 type={f.key === "email" ? "email" : "text"}
                 value={studentForm[f.key as keyof typeof studentForm]}
@@ -1011,7 +1091,7 @@ export default function SiniflarPage() {
             </div>
           ))}
           <div>
-            <label className="block text-slate-700 font-medium mb-1">Adres</label>
+            <label className="block text-primary font-medium mb-1">Adres</label>
             <textarea
               value={studentForm.address}
               onChange={(e) => setStudentForm((prev) => ({ ...prev, address: e.target.value }))}
@@ -1020,9 +1100,9 @@ export default function SiniflarPage() {
               className={`${inputCls} resize-none`}
             />
           </div>
-          <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
-            <button type="button" onClick={() => setStudentModalOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
-            <button type="submit" className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Öğrenciyi Ekle</button>
+          <div className="pt-3 flex justify-end gap-2 border-t border-border">
+            <button type="button" onClick={() => setStudentModalOpen(false)} className="px-4 py-2 border border-border text-secondary hover:bg-background font-medium rounded-full transition-colors">İptal</button>
+            <button type="submit" className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 font-medium rounded-full transition-colors">Öğrenciyi Ekle</button>
           </div>
         </form>
       </Modal>
@@ -1037,16 +1117,16 @@ export default function SiniflarPage() {
       >
         {bulkResults === null ? (
           <div className="space-y-3 text-xs">
-            <div className="flex items-center gap-1 border border-slate-300 bg-white p-1 font-mono w-fit">
+            <div className="flex items-center gap-1 border border-border bg-card p-1 rounded-full w-fit">
               <button
                 onClick={() => openBulkModal("create")}
-                className={bulkMode === "create" ? "px-3 py-1 bg-slate-900 text-white font-bold" : "px-3 py-1 hover:bg-slate-100 text-slate-600"}
+                className={bulkMode === "create" ? "px-3.5 py-1.5 bg-primary text-white font-semibold rounded-full" : "px-3.5 py-1.5 hover:bg-background text-secondary rounded-full transition-colors"}
               >
                 Hesap Oluştur
               </button>
               <button
                 onClick={() => openBulkModal("reset")}
-                className={bulkMode === "reset" ? "px-3 py-1 bg-slate-900 text-white font-bold" : "px-3 py-1 hover:bg-slate-100 text-slate-600"}
+                className={bulkMode === "reset" ? "px-3.5 py-1.5 bg-primary text-white font-semibold rounded-full" : "px-3.5 py-1.5 hover:bg-background text-secondary rounded-full transition-colors"}
               >
                 Şifre Sıfırla
               </button>
@@ -1057,7 +1137,7 @@ export default function SiniflarPage() {
               const eligible = pool.filter((s) => (bulkMode === "create" ? !s.hasAccount : s.hasAccount));
               const scopeLabel = bulkScope === "all" ? "okulda" : "bu sınıfta";
               return eligible.length === 0 ? (
-                <p className="text-slate-400 italic text-center py-6">
+                <p className="text-stone italic text-center py-6">
                   {bulkMode === "create" ? `Hesabı olmayan öğrenci yok (${scopeLabel}).` : `Hesabı olan öğrenci yok (${scopeLabel}).`}
                 </p>
               ) : (
@@ -1069,22 +1149,22 @@ export default function SiniflarPage() {
                         checked={bulkSelected.size === eligible.length}
                         onChange={(e) => setBulkSelected(e.target.checked ? new Set(eligible.map((s) => s.id)) : new Set())}
                       />
-                      <span className="text-slate-600">Tümünü Seç</span>
+                      <span className="text-secondary">Tümünü Seç</span>
                     </label>
-                    <span className="text-[10px] text-slate-400 font-mono">{bulkSelected.size} / {eligible.length} seçili</span>
+                    <span className="text-[10px] text-stone">{bulkSelected.size} / {eligible.length} seçili</span>
                   </div>
-                  <div className="border border-slate-200 divide-y divide-slate-100 max-h-72 overflow-y-auto scroll-area">
+                  <div className="border border-border divide-y divide-background max-h-72 overflow-y-auto scroll-area">
                     {eligible.map((s) => (
-                      <label key={s.id} className="flex items-center gap-2 px-2.5 py-1.5 hover:bg-slate-50 cursor-pointer">
+                      <label key={s.id} className="flex items-center gap-2 px-2.5 py-1.5 hover:bg-background cursor-pointer">
                         <input type="checkbox" checked={bulkSelected.has(s.id)} onChange={() => toggleBulkSelected(s.id)} />
-                        <span className="font-medium text-slate-900">{s.name}</span>
-                        {bulkScope === "all" && <span className="text-[10px] text-slate-400 font-mono">{className(s.classId)}</span>}
-                        <span className="text-[10px] text-slate-400 font-mono ml-auto">{s.schoolNo}</span>
+                        <span className="font-medium text-primary">{s.name}</span>
+                        {bulkScope === "all" && <span className="text-[10px] text-stone">{className(s.classId)}</span>}
+                        <span className="text-[10px] text-stone ml-auto">{s.schoolNo}</span>
                       </label>
                     ))}
                   </div>
                   {bulkMode === "create" && (
-                    <p className="text-[10px] text-slate-400">
+                    <p className="text-[10px] text-stone">
                       E-postası kayıtlı olmayan öğrenciler için otomatik olarak <code>okulno@ogrenci.local</code> formatında bir giriş e-postası oluşturulur — bu bilgiyi de şifreyle birlikte öğrenciye iletmeniz gerekir.
                     </p>
                   )}
@@ -1092,13 +1172,13 @@ export default function SiniflarPage() {
               );
             })()}
 
-            <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
-              <button type="button" onClick={() => setBulkModalOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
+            <div className="pt-3 flex justify-end gap-2 border-t border-border">
+              <button type="button" onClick={() => setBulkModalOpen(false)} className="px-4 py-2 border border-border text-secondary hover:bg-background font-medium rounded-full transition-colors">İptal</button>
               <button
                 type="button"
                 onClick={runBulk}
                 disabled={bulkSelected.size === 0 || bulkRunning}
-                className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium disabled:opacity-40"
+                className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 font-medium rounded-full transition-colors disabled:opacity-40"
               >
                 {bulkRunning ? "İşleniyor..." : bulkMode === "create" ? `${bulkSelected.size} Hesap Oluştur` : `${bulkSelected.size} Şifreyi Sıfırla`}
               </button>
@@ -1106,30 +1186,30 @@ export default function SiniflarPage() {
           </div>
         ) : (
           <div className="space-y-3 text-xs">
-            <p className="text-slate-500">
+            <p className="text-secondary">
               Aşağıdaki bilgileri öğrencilere iletin — bu ekran kapandıktan sonra şifreler bir daha gösterilmeyecek.
             </p>
-            <div className="border border-slate-200 overflow-x-auto">
+            <div className="border border-border overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase">
+                  <tr className="bg-background border-b border-border text-secondary uppercase">
                     <th className="p-2">AD SOYAD</th>
                     <th className="p-2">E-POSTA</th>
                     <th className="p-2">ŞİFRE</th>
                     <th className="p-2 text-right">DURUM</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-background">
                   {bulkResults.map((r) => (
                     <tr key={r.name + r.email}>
-                      <td className="p-2 font-medium text-slate-900">{r.name}</td>
-                      <td className="p-2 font-mono text-slate-600">{r.email}</td>
-                      <td className="p-2 font-mono text-slate-900">{r.password}</td>
+                      <td className="p-2 font-medium text-primary">{r.name}</td>
+                      <td className="p-2 text-secondary">{r.email}</td>
+                      <td className="p-2 text-primary">{r.password}</td>
                       <td className="p-2 text-right">
                         {r.ok ? (
-                          <span className="text-emerald-600 font-medium">✓ Başarılı</span>
+                          <span className="text-olive font-medium">✓ Başarılı</span>
                         ) : (
-                          <span className="text-red-600 font-medium" title={r.error}>✕ Hata</span>
+                          <span className="text-bordo font-medium" title={r.error}>✕ Hata</span>
                         )}
                       </td>
                     </tr>
@@ -1137,12 +1217,12 @@ export default function SiniflarPage() {
                 </tbody>
               </table>
             </div>
-            <div className="pt-2 flex justify-between border-t border-slate-100">
-              <button onClick={downloadBulkResultsPdf} className="flex items-center gap-1.5 px-3 py-2 border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium">
+            <div className="pt-3 flex justify-between border-t border-border">
+              <button onClick={downloadBulkResultsPdf} className="flex items-center gap-1.5 px-4 py-2 border border-border text-primary hover:bg-background font-medium rounded-full transition-colors">
                 <Download className="w-3.5 h-3.5" />
                 PDF İndir
               </button>
-              <button onClick={() => setBulkModalOpen(false)} className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Kapat</button>
+              <button onClick={() => setBulkModalOpen(false)} className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 font-medium rounded-full transition-colors">Kapat</button>
             </div>
           </div>
         )}

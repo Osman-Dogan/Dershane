@@ -50,6 +50,10 @@ const GUN_KISA: Record<string, string> = {
 export default function DersProgramiPage() {
   const acc = usePageAccess("dersProgrami");
   const { confirm, ConfirmDialog } = useConfirm();
+  // Bireysel koç hesabında bu sayfa "Kişisel Program" olarak görünür —
+  // sadece etiket değişir, veri modeli/mantık aynı kalır.
+  const isBireyselKoc = acc.session?.accountType === "bireysel_kocluk";
+  const pageTitle = isBireyselKoc ? "Kişisel Program" : "Ders Programı";
   // Ders programına ders ekleme/düzenleme artık sadece tam yetkili (yönetici)
   // kullanıcılara açık — "own" seviyesindeki öğretmenler artık ders ekleyemez,
   // sadece görüntüleyebilir (bkz. supabase/migrations/0015).
@@ -173,26 +177,26 @@ export default function DersProgramiPage() {
     showToast(`"${slot.name}" dersi silindi.`);
   }
 
-  const inputCls = "w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900 text-xs";
-  const labelCls = "block text-slate-700 font-medium mb-1 text-xs";
+  const inputCls = "w-full bg-card border border-border p-2.5 focus:outline-none focus:border-teal text-xs rounded-xl transition-colors";
+  const labelCls = "block text-secondary font-medium mb-1.5 text-xs";
 
   if (!acc.ready) return null;
   if (acc.level === "none") return <AccessDenied />;
 
   return (
     <>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-lg font-bold text-slate-900 uppercase tracking-wider">Ders Programı</h1>
+          <h1 className="text-2xl font-bold text-primary tracking-tight">{pageTitle}</h1>
           {selectedClass && (
-            <span className="font-bold text-slate-900 bg-slate-100 border border-slate-200 px-3 py-1 text-sm">{selectedClass.name}</span>
+            <span className="font-semibold text-olive bg-sage px-3 py-1 text-sm rounded-full">{selectedClass.name}</span>
           )}
         </div>
         {canManage && tab === "program" && (
           <button
             onClick={openAdd}
             disabled={selectedClassId === null}
-            className="flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs disabled:opacity-40"
+            className="flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 bg-olive text-white font-semibold hover:bg-opacity-90 text-xs disabled:opacity-40 rounded-full transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Ders Ekle</span>
@@ -200,16 +204,16 @@ export default function DersProgramiPage() {
         )}
       </div>
 
-      <div className="flex items-center gap-1 border border-slate-300 bg-white p-1 text-xs font-mono w-fit">
+      <div className="flex items-center gap-1 border border-border bg-card p-1 text-xs w-fit rounded-full">
         <button
           onClick={() => setTab("program")}
-          className={tab === "program" ? "px-3 py-1 bg-slate-900 text-white font-bold" : "px-3 py-1 hover:bg-slate-100 text-slate-600"}
+          className={tab === "program" ? "px-4 py-1.5 bg-primary text-white font-semibold rounded-full" : "px-4 py-1.5 hover:bg-background text-secondary rounded-full transition-colors"}
         >
           Program
         </button>
         <button
           onClick={() => setTab("gecmis")}
-          className={tab === "gecmis" ? "px-3 py-1 bg-slate-900 text-white font-bold" : "px-3 py-1 hover:bg-slate-100 text-slate-600"}
+          className={tab === "gecmis" ? "px-4 py-1.5 bg-primary text-white font-semibold rounded-full" : "px-4 py-1.5 hover:bg-background text-secondary rounded-full transition-colors"}
         >
           Geçmiş
         </button>
@@ -222,8 +226,8 @@ export default function DersProgramiPage() {
             onClick={() => setSelectedClassId(c.id)}
             className={
               c.id === selectedClassId
-                ? "border border-slate-900 bg-slate-900 text-white px-4 py-2.5 sm:py-1.5 text-xs font-medium"
-                : "border border-slate-300 bg-white text-slate-600 px-4 py-2.5 sm:py-1.5 text-xs font-medium hover:bg-slate-50"
+                ? "border border-primary bg-primary text-white px-4 py-2.5 sm:py-1.5 text-xs font-semibold rounded-full transition-colors"
+                : "border border-border bg-card text-secondary px-4 py-2.5 sm:py-1.5 text-xs font-medium hover:bg-background rounded-full transition-colors"
             }
           >
             {c.name}
@@ -240,52 +244,52 @@ export default function DersProgramiPage() {
               onClick={() => setMobilGun(d)}
               className={
                 d === mobilGun
-                  ? "border border-slate-900 bg-slate-900 text-white px-3 py-2 text-[11px] font-medium"
-                  : "border border-slate-300 bg-white text-slate-600 px-3 py-2 text-[11px] font-medium hover:bg-slate-50"
+                  ? "border border-primary bg-primary text-white px-3 py-2 text-[11px] font-semibold rounded-full transition-colors"
+                  : "border border-border bg-card text-secondary px-3 py-2 text-[11px] font-medium hover:bg-background rounded-full transition-colors"
               }
             >
               {GUN_KISA[d]}
             </button>
           ))}
         </div>
-        <div className="bg-white border border-slate-200 divide-y divide-slate-100">
+        <div className="bg-card border border-border divide-y divide-background rounded-2xl shadow-soft overflow-hidden">
           {periods.map((p) => {
             const slot = slots.find((s) => s.day === mobilGun && s.period === p.id);
             const teacher = slot?.teacherId ? teachers.find((t) => t.id === slot.teacherId) : undefined;
             const sonOturum = slot ? sonOturumFor(slot.id) : undefined;
             return (
-              <div key={p.id} className="p-3 flex items-start justify-between gap-2 text-xs">
+              <div key={p.id} className="p-3.5 flex items-start justify-between gap-2 text-xs">
                 <div className="flex gap-3">
                   <div className="shrink-0 w-16">
-                    <div className="font-mono text-slate-600">{p.label}</div>
-                    <div className="text-[10px] text-slate-400">{p.start}-{p.end}</div>
+                    <div className="text-secondary font-medium">{p.label}</div>
+                    <div className="text-[10px] text-stone">{p.start}-{p.end}</div>
                   </div>
                   {slot ? (
                     <div>
-                      <div className="font-medium text-slate-900">{slot.name}</div>
+                      <div className="font-medium text-primary">{slot.name}</div>
                       {teacher && (
                         canViewTeacherProfile ? (
-                          <Link href={`/ogretmenler?teacher=${teacher.id}`} className="text-[11px] text-slate-500 hover:underline hover:text-slate-900">
+                          <Link href={`/ogretmenler?teacher=${teacher.id}`} className="text-[11px] text-secondary hover:underline hover:text-primary">
                             {teacher.name}
                           </Link>
                         ) : (
-                          <div className="text-[11px] text-slate-500">{teacher.name}</div>
+                          <div className="text-[11px] text-secondary">{teacher.name}</div>
                         )
                       )}
                       {sonOturum?.topic && (
-                        <div className="text-[10px] text-slate-400 italic mt-0.5">Son konu: {sonOturum.topic}</div>
+                        <div className="text-[10px] text-stone italic mt-0.5">Son konu: {sonOturum.topic}</div>
                       )}
                     </div>
                   ) : (
-                    <span className="text-slate-300">—</span>
+                    <span className="text-stone">—</span>
                   )}
                 </div>
                 {slot && canEditSlot() && (
                   <div className="flex gap-1 shrink-0">
-                    <button onClick={() => openEdit(slot)} className="text-slate-400 hover:text-slate-900 p-2" title="Düzenle">
+                    <button onClick={() => openEdit(slot)} className="text-stone hover:text-primary p-2" title="Düzenle">
                       <Edit className="w-3.5 h-3.5" />
                     </button>
-                    <button onClick={() => remove(slot)} className="text-red-400 hover:text-red-700 p-2" title="Sil">
+                    <button onClick={() => remove(slot)} className="text-bordo/70 hover:text-bordo p-2" title="Sil">
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -298,59 +302,59 @@ export default function DersProgramiPage() {
       )}
 
       {tab === "program" && (
-      <div key={selectedClassId} className="hidden lg:block bg-white border border-slate-200 overflow-x-auto animate-content-in">
+      <div key={selectedClassId} className="hidden lg:block bg-card border border-border overflow-x-auto animate-content-in rounded-2xl shadow-soft">
         <table className="w-full">
           <thead>
             <tr>
-              <th className="min-w-[90px] bg-slate-50 font-mono uppercase text-[11px] text-slate-500 border-b border-slate-200 p-2">Ders Saati</th>
+              <th className="min-w-[90px] bg-background font-semibold uppercase text-[11px] text-secondary border-b border-border p-3">Ders Saati</th>
               {DAYS.map((d) => (
-                <th key={d} className="bg-slate-50 font-mono uppercase text-[11px] text-slate-500 border-b border-slate-200 p-2 text-center">{d}</th>
+                <th key={d} className="bg-background font-semibold uppercase text-[11px] text-secondary border-b border-border p-3 text-center">{d}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {periods.map((p) => (
-              <tr key={p.id} className="hover:bg-slate-50/50">
-                <td className="p-2 text-center border-b border-slate-100">
-                  <div className="font-mono text-slate-600 text-xs">{p.label}</div>
-                  <div className="text-[9px] text-slate-400">{p.start}-{p.end}</div>
+              <tr key={p.id} className="hover:bg-background/50 transition-colors">
+                <td className="p-3 text-center border-b border-background">
+                  <div className="text-secondary font-medium text-xs">{p.label}</div>
+                  <div className="text-[9px] text-stone">{p.start}-{p.end}</div>
                 </td>
                 {DAYS.map((day) => {
                   const slot = slots.find((s) => s.day === day && s.period === p.id);
                   const teacher = slot?.teacherId ? teachers.find((t) => t.id === slot.teacherId) : undefined;
                   const sonOturum = slot ? sonOturumFor(slot.id) : undefined;
                   return (
-                    <td key={day} className="p-2 text-center border-b border-slate-100 align-middle relative group">
+                    <td key={day} className="p-3 text-center border-b border-background align-middle relative group">
                       {slot ? (
                         <>
-                          <div className="font-medium text-slate-900 text-xs">{slot.name}</div>
+                          <div className="font-medium text-primary text-xs">{slot.name}</div>
                           {teacher && (
                             canViewTeacherProfile ? (
-                              <Link href={`/ogretmenler?teacher=${teacher.id}`} className="block text-[10px] text-slate-500 hover:underline hover:text-slate-900">
+                              <Link href={`/ogretmenler?teacher=${teacher.id}`} className="block text-[10px] text-secondary hover:underline hover:text-primary">
                                 {teacher.name}
                               </Link>
                             ) : (
-                              <div className="text-[10px] text-slate-500">{teacher.name}</div>
+                              <div className="text-[10px] text-secondary">{teacher.name}</div>
                             )
                           )}
                           {sonOturum?.topic && (
-                            <div className="text-[9px] text-slate-400 italic mt-0.5" title={`${sonOturum.date} tarihli son konu`}>
+                            <div className="text-[9px] text-stone italic mt-0.5" title={`${sonOturum.date} tarihli son konu`}>
                               Son konu: {sonOturum.topic}
                             </div>
                           )}
                           {canEditSlot() && (
                             <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <button onClick={() => openEdit(slot)} className="text-slate-400 hover:text-slate-900 p-0.5" title="Düzenle">
+                              <button onClick={() => openEdit(slot)} className="text-stone hover:text-primary p-0.5" title="Düzenle">
                                 <Edit className="w-3 h-3" />
                               </button>
-                              <button onClick={() => remove(slot)} className="text-red-400 hover:text-red-700 p-0.5" title="Sil">
+                              <button onClick={() => remove(slot)} className="text-bordo/70 hover:text-bordo p-0.5" title="Sil">
                                 <Trash2 className="w-3 h-3" />
                               </button>
                             </div>
                           )}
                         </>
                       ) : (
-                        <span className="text-slate-300 text-xs">—</span>
+                        <span className="text-stone text-xs">—</span>
                       )}
                     </td>
                   );
@@ -363,7 +367,7 @@ export default function DersProgramiPage() {
       )}
 
       {tab === "program" && (
-        <div className="text-[10px] text-slate-400 border-t border-slate-200 pt-3 flex justify-between">
+        <div className="text-[11px] text-secondary border-t border-border pt-3 flex justify-between">
           <span>Toplam {slots.length} ders ({selectedClass?.name ?? "-"})</span>
           <span>Ders eklemek için &quot;Ders Ekle&quot; butonunu kullanın.</span>
         </div>
@@ -420,9 +424,9 @@ export default function DersProgramiPage() {
               ))}
             </select>
           </div>
-          <div className="pt-2 flex justify-end gap-2 border-t border-slate-100 text-xs">
-            <button type="button" onClick={() => setAddOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
-            <button type="submit" className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">{editingSlot ? "Güncelle" : "Ekle"}</button>
+          <div className="pt-3 mt-1 flex justify-end gap-2 border-t border-border text-xs">
+            <button type="button" onClick={() => setAddOpen(false)} className="px-4 py-2 border border-border text-secondary hover:bg-background font-medium rounded-full transition-colors">İptal</button>
+            <button type="submit" className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 font-medium rounded-full transition-colors">{editingSlot ? "Güncelle" : "Ekle"}</button>
           </div>
         </form>
       </Modal>
@@ -450,9 +454,9 @@ function GecmisGorunumu({
   oturumlar: DersOturumu[];
   selectedClassName: string | undefined;
 }) {
-  const inputCls = "w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900 text-xs";
+  const inputCls = "w-full bg-card border border-border p-2.5 focus:outline-none focus:border-teal text-xs rounded-xl transition-colors";
 
-  const emptyStateCls = "text-xs text-slate-400 italic py-8 text-center border border-slate-200 bg-white";
+  const emptyStateCls = "text-xs text-stone italic py-8 text-center border border-border bg-card rounded-2xl";
 
   let body: React.ReactNode;
 
@@ -469,26 +473,26 @@ function GecmisGorunumu({
       body = <p className={emptyStateCls}>Bu tarihte planlanmış ders bulunmuyor.</p>;
     } else {
       body = (
-        <div className="bg-white border border-slate-200 divide-y divide-slate-100">
+        <div className="bg-card border border-border divide-y divide-background rounded-2xl shadow-soft overflow-hidden">
           {gunSlots.map((slot) => {
             const period = periods.find((p) => p.id === slot.period);
             const teacher = slot.teacherId ? teachers.find((t) => t.id === slot.teacherId) : undefined;
             const oturum = oturumlar.find((o) => o.slotId === slot.id && o.date === gecmisDate);
             return (
-              <div key={slot.id} className="p-3 text-xs">
+              <div key={slot.id} className="p-3.5 text-xs">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="font-medium text-slate-900">{slot.name}</span>
-                    <span className="text-slate-400 mx-1.5">·</span>
-                    <span className="font-mono text-slate-500">{period?.label} ({period?.start}-{period?.end})</span>
+                    <span className="font-medium text-primary">{slot.name}</span>
+                    <span className="text-stone mx-1.5">·</span>
+                    <span className="text-secondary">{period?.label} ({period?.start}-{period?.end})</span>
                   </div>
-                  <span className="text-slate-500">{teacher?.name ?? "-"}</span>
+                  <span className="text-secondary">{teacher?.name ?? "-"}</span>
                 </div>
                 {oturum &&
                   (oturum.topic ? (
-                    <p className="text-[11px] text-slate-400 mt-1">İşlenen Konu: {oturum.topic}</p>
+                    <p className="text-[11px] text-secondary mt-1">İşlenen Konu: {oturum.topic}</p>
                   ) : (
-                    <p className="text-[11px] text-slate-400 italic mt-1">— konu girilmedi</p>
+                    <p className="text-[11px] text-stone italic mt-1">— konu girilmedi</p>
                   ))}
               </div>
             );
@@ -501,7 +505,7 @@ function GecmisGorunumu({
   return (
     <>
       <div className="flex items-center gap-2">
-        <label className="text-xs font-medium text-slate-700">Tarih</label>
+        <label className="text-xs font-medium text-secondary">Tarih</label>
         <input
           type="date"
           value={gecmisDate}
@@ -510,7 +514,7 @@ function GecmisGorunumu({
         />
       </div>
       {body}
-      <div className="text-[10px] text-slate-400 border-t border-slate-200 pt-3">
+      <div className="text-[11px] text-secondary border-t border-border pt-3">
         {selectedClassName ?? "-"} sınıfının geçmiş ders kayıtları.
       </div>
     </>

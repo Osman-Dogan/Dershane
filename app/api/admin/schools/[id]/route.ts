@@ -31,13 +31,17 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!existing) return NextResponse.json({ error: "Okul bulunamadı." }, { status: 404 });
 
   const body = await request.json();
-  const { planId, subStart, subEnd, status, ownerName, ownerEmail, ownerPassword } = body;
+  const { planId, subStart, subEnd, status, ownerName, ownerEmail, ownerPassword, accountType } = body;
+  if (accountType !== undefined && accountType !== "dershane" && accountType !== "bireysel_kocluk") {
+    return NextResponse.json({ error: "Geçersiz hesap türü." }, { status: 400 });
+  }
 
   const schoolPatch: Record<string, unknown> = {};
   if (planId !== undefined) schoolPatch.plan_id = planId;
   if (subStart !== undefined) schoolPatch.sub_start = subStart;
   if (subEnd !== undefined) schoolPatch.sub_end = subEnd;
   if (status !== undefined) schoolPatch.status = status;
+  if (accountType !== undefined) schoolPatch.account_type = accountType;
   if (Object.keys(schoolPatch).length > 0) {
     const { error } = await admin.from("schools").update(schoolPatch).eq("id", id);
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });

@@ -23,13 +23,13 @@ export default function Modal({ open, onClose, title, icon: Icon, maxWidth = "ma
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className={`bg-white border-2 border-slate-900 w-full ${maxWidth} p-3 sm:p-5 space-y-4 max-h-[90vh] overflow-y-auto animate-modal-panel`}>
-        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+      <div className={`bg-card border border-border shadow-hover rounded-2xl w-full ${maxWidth} p-4 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto animate-modal-panel`}>
+        <div className="flex items-center justify-between border-b border-border pb-3">
           <div className="flex items-center gap-2">
-            {Icon && <Icon className="w-4 h-4 text-slate-900" />}
-            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">{title}</h3>
+            {Icon && <Icon className="w-4 h-4 text-teal" />}
+            <h3 className="text-sm font-bold text-primary">{title}</h3>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-900 p-2 -m-1">
+          <button onClick={onClose} className="text-secondary hover:text-primary p-2 -m-1 rounded-full hover:bg-background">
             <X className="w-4 h-4" />
           </button>
         </div>

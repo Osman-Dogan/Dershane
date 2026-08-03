@@ -10,7 +10,6 @@ import {
   Clock,
   FileText,
   LineChart as LineChartIcon,
-  MessageSquare,
 } from "lucide-react";
 import { LineChart } from "@/components/ui/Charts";
 import { ACADEMIC_YEAR_EVENT } from "@/lib/academic-year";
@@ -20,7 +19,6 @@ import { getDersProgramiForClass, DAYS, DERS_PROGRAMI_EVENT, type DersSlot } fro
 import { getLessonHours, LESSON_HOURS_EVENT, type LessonHour } from "@/lib/lesson-hours";
 import { getEtutlerForStudent, ETUT_EVENT, type Etut } from "@/lib/etut";
 import { getHomeworksForStudent, HOMEWORK_EVENT } from "@/lib/homeworks";
-import { getNotlarForStudent, GORUSME_EVENT, type GorusmeNotu } from "@/lib/gorusme-notlari";
 import type { Exam, ExamResult, Homework, Student } from "@/lib/types";
 
 function bugunISO(): string {
@@ -40,7 +38,6 @@ export default function OgrenciPanelDashboard() {
   const [exams, setExams] = useState<Exam[]>([]);
   const [homeworks, setHomeworks] = useState<Homework[]>([]);
   const [etutler, setEtutler] = useState<Etut[]>([]);
-  const [notes, setNotes] = useState<GorusmeNotu[]>([]);
   const [slots, setSlots] = useState<DersSlot[]>([]);
   const [periods, setPeriods] = useState<LessonHour[]>([]);
   const [chartType, setChartType] = useState<"TYT" | "AYT">("TYT");
@@ -50,12 +47,11 @@ export default function OgrenciPanelDashboard() {
       const s = await getCurrentStudent();
       setStudent(s);
       if (!s) return;
-      const [r, allExams, hw, et, nt, ds, lh] = await Promise.all([
+      const [r, allExams, hw, et, ds, lh] = await Promise.all([
         getResultsForStudent(s.id),
         getAllExams(),
         getHomeworksForStudent(s.id),
         getEtutlerForStudent(s.id, s.classId),
-        getNotlarForStudent(s.id),
         getDersProgramiForClass(s.classId),
         getLessonHours(),
       ]);
@@ -63,7 +59,6 @@ export default function OgrenciPanelDashboard() {
       setExams(allExams);
       setHomeworks(hw);
       setEtutler(et);
-      setNotes(nt);
       setSlots(ds);
       setPeriods(lh);
     }
@@ -71,14 +66,12 @@ export default function OgrenciPanelDashboard() {
     window.addEventListener(ACADEMIC_YEAR_EVENT, load);
     window.addEventListener(HOMEWORK_EVENT, load);
     window.addEventListener(ETUT_EVENT, load);
-    window.addEventListener(GORUSME_EVENT, load);
     window.addEventListener(DERS_PROGRAMI_EVENT, load);
     window.addEventListener(LESSON_HOURS_EVENT, load);
     return () => {
       window.removeEventListener(ACADEMIC_YEAR_EVENT, load);
       window.removeEventListener(HOMEWORK_EVENT, load);
       window.removeEventListener(ETUT_EVENT, load);
-      window.removeEventListener(GORUSME_EVENT, load);
       window.removeEventListener(DERS_PROGRAMI_EVENT, load);
       window.removeEventListener(LESSON_HOURS_EVENT, load);
     };
@@ -168,20 +161,8 @@ export default function OgrenciPanelDashboard() {
         date: lastExam.exam.date,
       });
     }
-    const lastNote = [...notes].sort((a, b) => b.date.localeCompare(a.date))[0];
-    if (lastNote) {
-      items.push({
-        key: "note",
-        icon: MessageSquare,
-        iconCls: "text-amber-600",
-        bg: "bg-slate-50",
-        title: lastNote.type,
-        sub: lastNote.createdByName,
-        date: lastNote.date,
-      });
-    }
     return items.sort((a, b) => b.date.localeCompare(a.date));
-  }, [homeworks, student, nextEtut, examRows, notes]);
+  }, [homeworks, student, nextEtut, examRows]);
 
   const todayDayName = gunAdiForDate(bugunISO());
 

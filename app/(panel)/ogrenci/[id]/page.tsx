@@ -10,6 +10,7 @@ import {
   Download,
   Edit3,
   Eye,
+  FileDown,
   GraduationCap,
   KeyRound,
   LineChart as LineChartIcon,
@@ -27,6 +28,7 @@ import { LineChart } from "@/components/ui/Charts";
 import { ACADEMIC_YEAR_EVENT } from "@/lib/academic-year";
 import { className, deleteStudent, formatDate, getAllExams, getClasses, getResultsForStudent, getStudents, ROSTER_EVENT, totalNet, updateStudent } from "@/lib/data";
 import { ETUT_EVENT, getEtutlerForStudent, type Etut, type EtutStatus } from "@/lib/etut";
+import { getAttendanceForStudent, ETUT_ATTENDANCE_EVENT } from "@/lib/etut-attendance";
 import { getHomeworksForStudent, HOMEWORK_EVENT, updateHomeworkProgress } from "@/lib/homeworks";
 import { getKarnesForStudent, KARNE_EVENT, type KarneRecord } from "@/lib/karne";
 import {
@@ -63,10 +65,10 @@ const ETUT_STATUS_LABEL: Record<EtutStatus, string> = {
   ertelendi: "Ertelendi",
 };
 const ETUT_STATUS_CLASS: Record<EtutStatus, string> = {
-  planlandi: "bg-blue-50 text-blue-700 border-blue-200",
-  yapildi: "bg-green-50 text-green-700 border-green-200",
-  iptal: "bg-red-50 text-red-700 border-red-200",
-  ertelendi: "bg-amber-50 text-amber-700 border-amber-200",
+  planlandi: "bg-sage text-olive",
+  yapildi: "bg-teal/15 text-teal",
+  iptal: "bg-bordo/10 text-bordo",
+  ertelendi: "bg-amber-50 text-amber-700",
 };
 
 type DersKey = "turkce" | "matematik" | "sosyal" | "fen";
@@ -102,13 +104,13 @@ function classifyDers(dersName: string): DersKey {
 function homeworkStatusForStudent(hw: Homework, studentId: string) {
   const done = !!hw.progress[studentId];
   if (done) {
-    return { badge: "Tamamlandı", badgeCls: "bg-green-50 text-green-700 border-green-200", noteCls: "text-green-600", note: `Tamamlandı (${formatDate(hw.dueDate)})`, done: true, late: false };
+    return { badge: "Tamamlandı", badgeCls: "bg-teal/15 text-teal", noteCls: "text-olive", note: `Tamamlandı (${formatDate(hw.dueDate)})`, done: true, late: false };
   }
   const late = new Date(hw.dueDate) < new Date();
   if (late) {
-    return { badge: "Gecikti", badgeCls: "bg-red-50 text-red-700 border-red-200", noteCls: "text-red-600", note: `Gecikti (Son: ${formatDate(hw.dueDate)})`, done: false, late: true };
+    return { badge: "Gecikti", badgeCls: "bg-bordo/10 text-bordo", noteCls: "text-bordo", note: `Gecikti (Son: ${formatDate(hw.dueDate)})`, done: false, late: true };
   }
-  return { badge: "Devam Ediyor", badgeCls: "bg-amber-50 text-amber-700 border-amber-200", noteCls: "text-amber-600", note: `Son Teslim: ${formatDate(hw.dueDate)}`, done: false, late: false };
+  return { badge: "Devam Ediyor", badgeCls: "bg-amber-50 text-amber-700", noteCls: "text-amber-700", note: `Son Teslim: ${formatDate(hw.dueDate)}`, done: false, late: false };
 }
 
 export default function OgrenciPage() {
@@ -126,6 +128,7 @@ export default function OgrenciPage() {
   const [writtenExams, setWrittenExams] = useState<WrittenExam[]>([]);
   const [karneRecords, setKarneRecords] = useState<KarneRecord[]>([]);
   const [etutler, setEtutler] = useState<Etut[]>([]);
+  const [etutAttendance, setEtutAttendance] = useState<Map<string, boolean>>(new Map());
   const [homeworks, setHomeworks] = useState<Homework[]>([]);
   const [student, setStudent] = useState<Student | undefined>(undefined);
   const [editOpen, setEditOpen] = useState(false);
@@ -190,6 +193,7 @@ export default function OgrenciPage() {
       setStudent(s);
       setKarneRecords(studentKarnes);
       setEtutler(s ? await getEtutlerForStudent(studentId, s.classId) : []);
+      setEtutAttendance(await getAttendanceForStudent(studentId));
       setHomeworks(studentHomeworks);
       setNotes(studentNotes);
       setDevamsizliklar(studentDevamsizlik);
@@ -202,6 +206,7 @@ export default function OgrenciPage() {
     window.addEventListener(ROSTER_EVENT, load);
     window.addEventListener(KARNE_EVENT, load);
     window.addEventListener(ETUT_EVENT, load);
+    window.addEventListener(ETUT_ATTENDANCE_EVENT, load);
     window.addEventListener(HOMEWORK_EVENT, load);
     window.addEventListener(GORUSME_EVENT, load);
     window.addEventListener(DEVAMSIZLIK_EVENT, load);
@@ -212,6 +217,7 @@ export default function OgrenciPage() {
       window.removeEventListener(ROSTER_EVENT, load);
       window.removeEventListener(KARNE_EVENT, load);
       window.removeEventListener(ETUT_EVENT, load);
+      window.removeEventListener(ETUT_ATTENDANCE_EVENT, load);
       window.removeEventListener(HOMEWORK_EVENT, load);
       window.removeEventListener(GORUSME_EVENT, load);
       window.removeEventListener(DEVAMSIZLIK_EVENT, load);
@@ -492,7 +498,7 @@ export default function OgrenciPage() {
 
   if (!student) {
     return (
-      <div className="text-sm text-slate-600">
+      <div className="text-sm text-secondary">
         Öğrenci bulunamadı.{" "}
         <Link href="/siniflar" className="underline">Sınıflar sayfasına dön</Link>
       </div>
@@ -501,23 +507,23 @@ export default function OgrenciPage() {
 
   return (
     <>
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between border-b border-slate-200 pb-4">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-3">
           <Link
             href={`/siniflar?class=${student.classId}`}
-            className="p-2.5 -m-1 border border-slate-300 hover:bg-slate-100 text-slate-600 transition-colors shrink-0"
+            className="p-2.5 -m-1 border border-border hover:bg-background text-secondary transition-colors shrink-0 rounded-xl"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-900">{student.name}</h1>
-              <span className="bg-slate-100 border border-slate-200 text-slate-700 text-xs px-2 py-0.5 font-mono font-semibold">
+              <h1 className="text-xl font-bold text-primary">{student.name}</h1>
+              <span className="bg-background border border-border text-primary text-xs px-2.5 py-0.5 font-semibold rounded-full">
                 {className(student.classId)}
               </span>
-              <span className="text-xs text-slate-400 font-mono">#{student.schoolNo}</span>
+              <span className="text-xs text-stone">#{student.schoolNo}</span>
               {student.alan && (
-                <span className="bg-slate-900 text-white text-[10px] px-2 py-0.5 font-mono font-bold uppercase">{student.alan}</span>
+                <span className="bg-sage text-olive text-[10px] px-2.5 py-0.5 font-bold uppercase rounded-full">{student.alan}</span>
               )}
             </div>
           </div>
@@ -527,14 +533,14 @@ export default function OgrenciPage() {
             <>
               <button
                 onClick={openEdit}
-                className="flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700"
+                className="flex items-center gap-1.5 px-4 py-2.5 sm:py-1.5 border border-border bg-card hover:bg-background font-medium text-primary rounded-full transition-colors"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>Düzenle</span>
               </button>
               <button
                 onClick={handleDelete}
-                className="flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 border border-red-200 bg-white hover:bg-red-50 font-medium text-red-600"
+                className="flex items-center gap-1.5 px-4 py-2.5 sm:py-1.5 border border-bordo/20 bg-card hover:bg-bordo/5 font-medium text-bordo rounded-full transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Sil</span>
@@ -542,7 +548,7 @@ export default function OgrenciPage() {
               {student.hasAccount ? (
                 <button
                   onClick={openAccountSettings}
-                  className="flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700"
+                  className="flex items-center gap-1.5 px-4 py-2.5 sm:py-1.5 border border-border bg-card hover:bg-background font-medium text-primary rounded-full transition-colors"
                 >
                   <UserCog className="w-3.5 h-3.5" />
                   <span>Giriş Bilgilerini Düzenle</span>
@@ -550,7 +556,7 @@ export default function OgrenciPage() {
               ) : (
                 <button
                   onClick={openAccountModal}
-                  className="flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700"
+                  className="flex items-center gap-1.5 px-4 py-2.5 sm:py-1.5 border border-border bg-card hover:bg-background font-medium text-primary rounded-full transition-colors"
                 >
                   <UserCog className="w-3.5 h-3.5" />
                   <span>Hesap Oluştur</span>
@@ -560,7 +566,7 @@ export default function OgrenciPage() {
           )}
           <button
             onClick={downloadStudentReport}
-            className="flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700"
+            className="flex items-center gap-1.5 px-4 py-2.5 sm:py-1.5 border border-border bg-card hover:bg-background font-medium text-primary rounded-full transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Rapor İndir</span>
@@ -568,14 +574,14 @@ export default function OgrenciPage() {
           {canAddNote && (
             <button
               onClick={() => { setNoteForm(emptyNoteForm); setNoteModalOpen(true); }}
-              className="flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700"
+              className="flex items-center gap-1.5 px-4 py-2.5 sm:py-1.5 border border-border bg-card hover:bg-background font-medium text-primary rounded-full transition-colors"
             >
               <MessageSquare className="w-3.5 h-3.5" />
               <span>Görüşme Notu Ekle</span>
             </button>
           )}
           {canToggleHomework && (
-            <Link href="/odevler" className="flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800">
+            <Link href="/odevler" className="flex items-center gap-1.5 px-4 py-2.5 sm:py-1.5 bg-olive text-white font-semibold hover:bg-opacity-90 rounded-full transition-colors">
               <PlusCircle className="w-3.5 h-3.5" />
               <span>Ödev Ata</span>
             </Link>
@@ -584,55 +590,55 @@ export default function OgrenciPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-        <div className="bg-white border border-slate-200 p-4 space-y-1">
-          <span className="text-slate-500 font-medium block">TYT Net Ortalaması</span>
+        <div className="bg-card border border-border rounded-2xl shadow-soft p-4 space-y-1">
+          <span className="text-secondary font-medium block">TYT Net Ortalaması</span>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono text-slate-900">{tytStats.avg !== null ? tytStats.avg.toFixed(1) : "-"}</span>
+            <span className="text-2xl font-bold text-primary">{tytStats.avg !== null ? tytStats.avg.toFixed(1) : "-"}</span>
             {tytStats.trend !== null && (
-              <span className={`font-mono text-[11px] font-semibold ${tytStats.trend >= 0 ? "text-emerald-600" : "text-red-600"}`}>
+              <span className={`text-[11px] font-semibold ${tytStats.trend >= 0 ? "text-olive" : "text-bordo"}`}>
                 {tytStats.trend >= 0 ? "▲" : "▼"} {tytStats.trend >= 0 ? "+" : ""}{tytStats.trend.toFixed(1)}
               </span>
             )}
           </div>
         </div>
-        <div className="bg-white border border-slate-200 p-4 space-y-1">
-          <span className="text-slate-500 font-medium block">AYT Net Ortalaması</span>
+        <div className="bg-card border border-border rounded-2xl shadow-soft p-4 space-y-1">
+          <span className="text-secondary font-medium block">AYT Net Ortalaması</span>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono text-slate-900">{aytStats.avg !== null ? aytStats.avg.toFixed(1) : "-"}</span>
+            <span className="text-2xl font-bold text-primary">{aytStats.avg !== null ? aytStats.avg.toFixed(1) : "-"}</span>
             {aytStats.trend !== null && (
-              <span className={`font-mono text-[11px] font-semibold ${aytStats.trend >= 0 ? "text-emerald-600" : "text-red-600"}`}>
+              <span className={`text-[11px] font-semibold ${aytStats.trend >= 0 ? "text-olive" : "text-bordo"}`}>
                 {aytStats.trend >= 0 ? "▲" : "▼"} {aytStats.trend >= 0 ? "+" : ""}{aytStats.trend.toFixed(1)}
               </span>
             )}
           </div>
         </div>
-        <div className="bg-white border border-slate-200 p-4 space-y-1">
-          <span className="text-slate-500 font-medium block">Ödev Tamamlama Oranı</span>
+        <div className="bg-card border border-border rounded-2xl shadow-soft p-4 space-y-1">
+          <span className="text-secondary font-medium block">Ödev Tamamlama Oranı</span>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono text-slate-900">{homeworkCompletionPct !== null ? `%${homeworkCompletionPct}` : "-"}</span>
-            <span className="text-slate-500 font-mono text-[11px]">{homeworks.length > 0 ? `${homeworkDoneCount}/${homeworks.length}` : ""}</span>
+            <span className="text-2xl font-bold text-primary">{homeworkCompletionPct !== null ? `%${homeworkCompletionPct}` : "-"}</span>
+            <span className="text-secondary text-[11px]">{homeworks.length > 0 ? `${homeworkDoneCount}/${homeworks.length}` : ""}</span>
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-8 space-y-6">
-          <div className="bg-white border border-slate-200 p-4 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="bg-card border border-border rounded-2xl shadow-soft p-4 space-y-4">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
-                <LineChartIcon className="w-4 h-4 text-slate-700" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Net Gelişim Grafiği</h2>
+                <LineChartIcon className="w-4 h-4 text-primary" />
+                <h2 className="text-sm font-semibold text-primary">Net Gelişim Grafiği</h2>
               </div>
-              <div className="flex bg-slate-100 p-0.5 border border-slate-200 text-[10px] font-mono">
+              <div className="flex bg-background p-0.5 border border-border text-[10px] rounded-full">
                 <button
                   onClick={() => setChartType("TYT")}
-                  className={chartType === "TYT" ? "px-2.5 py-1 bg-slate-900 text-white font-bold" : "px-2.5 py-1 text-slate-600 hover:text-slate-900"}
+                  className={chartType === "TYT" ? "px-3 py-1 bg-primary text-white font-semibold rounded-full" : "px-3 py-1 text-secondary hover:text-primary"}
                 >
                   TYT
                 </button>
                 <button
                   onClick={() => setChartType("AYT")}
-                  className={chartType === "AYT" ? "px-2.5 py-1 bg-slate-900 text-white font-bold" : "px-2.5 py-1 text-slate-600 hover:text-slate-900"}
+                  className={chartType === "AYT" ? "px-3 py-1 bg-primary text-white font-semibold rounded-full" : "px-3 py-1 text-secondary hover:text-primary"}
                 >
                   AYT
                 </button>
@@ -643,45 +649,45 @@ export default function OgrenciPage() {
                 <LineChart
                   labels={chartExamRows.map((r) => r.exam.name)}
                   values={chartExamRows.map((r) => r.total)}
-                  color={chartType === "TYT" ? "#0f172a" : "#64748b"}
+                  color={chartType === "TYT" ? "#4A6A6A" : "#4A5B4E"}
                 />
               ) : (
-                <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                <div className="h-full flex items-center justify-center text-xs text-stone">
                   Bu türde henüz sınav sonucu yok.
                 </div>
               )}
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+          <div className="bg-card border border-border rounded-2xl shadow-soft p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Ders Bazlı Başarı & Konular</h2>
-                <span className="bg-slate-100 border border-slate-200 text-slate-600 text-[10px] px-1.5 py-0.5 font-mono font-bold">{chartType}</span>
+                <h2 className="text-sm font-semibold text-primary">Ders Bazlı Başarı & Konular</h2>
+                <span className="bg-background border border-border text-secondary text-[10px] px-2 py-0.5 font-semibold rounded-full">{chartType}</span>
               </div>
-              <span className="text-[10px] text-slate-500 font-mono">Zayıf Konu Eşiği: &lt;%50</span>
+              <span className="text-[10px] text-secondary">Zayıf Konu Eşiği: &lt;%50</span>
             </div>
 
             <div className="space-y-4 text-xs">
               {subjectRows.map((s) => (
                 <div key={s.key}>
                   <div className="flex justify-between font-medium mb-1">
-                    <span className="text-slate-900 font-semibold">{s.label}</span>
-                    <span className="font-mono text-slate-600">
+                    <span className="text-primary font-semibold">{s.label}</span>
+                    <span className="text-secondary">
                       {s.avg !== null ? `%${s.pct} Başarı (${s.avg.toFixed(2)} Net)` : "Sonuç yok"}
                     </span>
                   </div>
-                  <div className="h-1.5 bg-slate-200 border border-slate-300">
-                    <div className="h-full bg-slate-900 transition-[width] duration-300 ease-out" style={{ width: `${s.pct ?? 0}%` }}></div>
+                  <div className="h-1.5 bg-background rounded-full overflow-hidden">
+                    <div className="h-full bg-teal transition-[width] duration-300 ease-out" style={{ width: `${s.pct ?? 0}%` }}></div>
                   </div>
                   <div className="flex flex-wrap gap-1.5 mt-1.5 text-[11px]">
                     {s.topics.length === 0 && (
-                      <span className="text-slate-400 italic">Konu bazlı veri yok (karne yüklenmedi)</span>
+                      <span className="text-stone italic">Konu bazlı veri yok (karne yüklenmedi)</span>
                     )}
                     {s.topics.map((t) => (
                       <span
                         key={t.konu}
-                        className={`px-1.5 py-0.5 border font-mono ${topicPillClass(t.basari)}`}
+                        className={`px-2 py-0.5 rounded-full ${topicPillClass(t.basari)}`}
                       >
                         {t.konu} <span className="opacity-70">%{t.basari}</span>
                       </span>
@@ -692,19 +698,19 @@ export default function OgrenciPage() {
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+          <div className="bg-card border border-border rounded-2xl shadow-soft p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
-                <GraduationCap className="w-4 h-4 text-slate-700" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Katıldığı Sınavlar</h2>
+                <GraduationCap className="w-4 h-4 text-primary" />
+                <h2 className="text-sm font-semibold text-primary">Katıldığı Sınavlar</h2>
               </div>
-              <button onClick={() => setExamsModalOpen(true)} className="text-xs text-slate-600 underline hover:text-slate-900">Tümünü Gör</button>
+              <button onClick={() => setExamsModalOpen(true)} className="text-xs text-secondary underline hover:text-primary">Tümünü Gör</button>
             </div>
 
             <div className="overflow-x-auto">
             <table className="w-full text-left text-xs min-w-[480px]">
               <thead>
-                <tr className="bg-slate-50 border-y border-slate-200 font-mono text-slate-500">
+                <tr className="bg-background border-y border-border text-secondary">
                   <th className="p-2">SINAV ADI</th>
                   <th className="p-2">TÜR</th>
                   <th className="p-2">TARİH</th>
@@ -712,48 +718,48 @@ export default function OgrenciPage() {
                   <th className="p-2 text-right">TOPLAM</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 font-mono">
+              <tbody className="divide-y divide-background">
                 {examRows.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="p-4 text-center text-slate-500 font-sans">Sınav sonucu bulunamadı.</td>
+                    <td colSpan={5} className="p-4 text-center text-secondary font-sans">Sınav sonucu bulunamadı.</td>
                   </tr>
                 )}
                 {examRows.slice(0, 3).map(({ exam, result, total }) => (
-                  <tr key={exam.id} className="hover:bg-slate-50">
+                  <tr key={exam.id} className="hover:bg-background">
                     <td className="p-2">
-                      <Link href={`/sinavlar/${exam.id}`} className="font-sans font-medium text-slate-900 hover:underline">
+                      <Link href={`/sinavlar/${exam.id}`} className="font-sans font-medium text-primary hover:underline">
                         {exam.name}
                       </Link>
                     </td>
                     <td className="p-2">
-                      <span className="bg-slate-100 border border-slate-200 px-1 py-0.5 text-slate-700">{exam.type}</span>
+                      <span className="bg-background border border-border px-2 py-0.5 text-primary rounded-full">{exam.type}</span>
                     </td>
-                    <td className="p-2 text-slate-500">{formatDate(exam.date)}</td>
-                    <td className="p-2 text-slate-600">
+                    <td className="p-2 text-secondary">{formatDate(exam.date)}</td>
+                    <td className="p-2 text-secondary">
                       {result.turkce} / {result.matematik} / {result.sosyal} / {result.fen}
                     </td>
-                    <td className="p-2 font-bold text-right text-slate-900">{total.toFixed(2)}</td>
+                    <td className="p-2 font-bold text-right text-primary">{total.toFixed(2)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             </div>
             {examRows.length > 3 && (
-              <div className="text-[10px] text-slate-400 text-center pt-1">+{examRows.length - 3} sınav daha</div>
+              <div className="text-[10px] text-stone text-center pt-1">+{examRows.length - 3} sınav daha</div>
             )}
           </div>
 
-          <div className="bg-white border border-slate-200 p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+          <div className="bg-card border border-border rounded-2xl shadow-soft p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
-                <Edit3 className="w-4 h-4 text-slate-700" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Yazılı Notları</h2>
+                <Edit3 className="w-4 h-4 text-primary" />
+                <h2 className="text-sm font-semibold text-primary">Yazılı Notları</h2>
               </div>
-              <div className="flex items-center gap-3 text-[10px] text-slate-500">
+              <div className="flex items-center gap-3 text-[10px] text-secondary">
                 <span>
-                  Ortalama: <strong className="text-slate-900 font-mono">{writtenAverage ?? "-"}</strong>
+                  Ortalama: <strong className="text-primary">{writtenAverage ?? "-"}</strong>
                 </span>
-                <button onClick={() => setWrittenModalOpen(true)} className="text-slate-600 underline hover:text-slate-900">
+                <button onClick={() => setWrittenModalOpen(true)} className="text-secondary underline hover:text-primary">
                   Tümünü Gör
                 </button>
               </div>
@@ -762,27 +768,27 @@ export default function OgrenciPage() {
             <div className="overflow-x-auto">
             <table className="w-full text-left text-xs min-w-[380px]">
               <thead>
-                <tr className="bg-slate-50 border-y border-slate-200 font-mono text-slate-500">
+                <tr className="bg-background border-y border-border text-secondary">
                   <th className="p-2">DERS</th>
                   <th className="p-2">YAZILI TÜRÜ</th>
                   <th className="p-2">TARİH</th>
                   <th className="p-2 text-right">NOT</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-background">
                 {sortedWrittenExams.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="p-4 text-center text-slate-500">Yazılı kaydı bulunamadı.</td>
+                    <td colSpan={4} className="p-4 text-center text-secondary">Yazılı kaydı bulunamadı.</td>
                   </tr>
                 )}
                 {sortedWrittenExams.slice(0, 3).map((w) => {
-                  const scoreColor = w.score >= 70 ? "text-emerald-600" : w.score >= 50 ? "text-amber-600" : "text-red-600";
+                  const scoreColor = w.score >= 70 ? "text-olive" : w.score >= 50 ? "text-amber-700" : "text-bordo";
                   return (
-                    <tr key={w.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="p-2 text-slate-700">{w.lesson}</td>
-                      <td className="p-2 text-slate-600">{w.examType}</td>
-                      <td className="p-2 text-slate-600 font-mono">{formatDate(w.date)}</td>
-                      <td className={`p-2 font-mono font-bold text-right ${scoreColor}`}>{w.score}</td>
+                    <tr key={w.id} className="hover:bg-background transition-colors">
+                      <td className="p-2 text-primary">{w.lesson}</td>
+                      <td className="p-2 text-secondary">{w.examType}</td>
+                      <td className="p-2 text-secondary">{formatDate(w.date)}</td>
+                      <td className={`p-2 font-bold text-right ${scoreColor}`}>{w.score}</td>
                     </tr>
                   );
                 })}
@@ -790,215 +796,226 @@ export default function OgrenciPage() {
             </table>
             </div>
             {sortedWrittenExams.length > 3 && (
-              <div className="text-[10px] text-slate-400 text-center pt-1">+{sortedWrittenExams.length - 3} yazılı daha</div>
+              <div className="text-[10px] text-stone text-center pt-1">+{sortedWrittenExams.length - 3} yazılı daha</div>
             )}
           </div>
         </div>
 
         <div className="lg:col-span-4 space-y-6">
-          <div className="bg-white border border-slate-200 p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+          <div className="bg-card border border-border rounded-2xl shadow-soft p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-1.5">
-                <CheckSquare className="w-4 h-4 text-slate-700" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Aktif Ödevler</h2>
+                <CheckSquare className="w-4 h-4 text-primary" />
+                <h2 className="text-sm font-semibold text-primary">Aktif Ödevler</h2>
               </div>
-              <button onClick={() => setHomeworkModalOpen(true)} className="text-[10px] text-slate-600 underline hover:text-slate-900">Tümünü Gör</button>
+              <button onClick={() => setHomeworkModalOpen(true)} className="text-[10px] text-secondary underline hover:text-primary">Tümünü Gör</button>
             </div>
 
             <div className="space-y-2 text-xs pr-1 max-h-72 overflow-y-auto scroll-area">
               {sortedHomeworks.length === 0 && (
-                <p className="text-xs text-slate-400 italic">Ödev bulunamadı.</p>
+                <p className="text-xs text-stone italic">Ödev bulunamadı.</p>
               )}
               {sortedHomeworks.slice(0, 4).map((hw) => {
                 const status = homeworkStatusForStudent(hw, studentId);
                 return (
                   <div
                     key={hw.id}
-                    className={`flex items-start gap-2 p-2 border ${status.late ? "border-red-200 bg-red-50/30" : "border-slate-200 bg-white"}`}
+                    className={`flex items-start gap-2 p-2.5 rounded-xl border ${status.late ? "border-bordo/20 bg-bordo/5" : "border-border bg-card"}`}
                   >
                     <input
                       type="checkbox"
-                      className="mt-0.5 accent-slate-900 transition-transform active:scale-90 duration-150"
+                      className="mt-0.5 accent-primary transition-transform active:scale-90 duration-150"
                       checked={status.done}
                       disabled={!canToggleHomework}
                       onChange={(e) => toggleHomework(hw, e.target.checked)}
                     />
                     <div className="flex-1">
-                      <div className={`font-medium ${status.done ? "line-through text-slate-400" : "text-slate-900"}`}>{hw.title}</div>
+                      <div className={`font-medium ${status.done ? "line-through text-stone" : "text-primary"}`}>{hw.title}</div>
                       <div className={`text-[10px] font-semibold ${status.noteCls}`}>{status.note}</div>
                     </div>
-                    <span className={`border text-[10px] px-1 font-mono shrink-0 ${status.badgeCls}`}>{status.badge}</span>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full shrink-0 ${status.badgeCls}`}>{status.badge}</span>
                   </div>
                 );
               })}
             </div>
             {sortedHomeworks.length > 4 && (
-              <div className="text-[10px] text-slate-400 text-center pt-1">+{sortedHomeworks.length - 4} ödev daha</div>
+              <div className="text-[10px] text-stone text-center pt-1">+{sortedHomeworks.length - 4} ödev daha</div>
             )}
           </div>
 
-          <div className="bg-white border border-slate-200 p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+          <div className="bg-card border border-border rounded-2xl shadow-soft p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-1.5">
-                <CalendarClock className="w-4 h-4 text-slate-700" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Etütler</h2>
+                <CalendarClock className="w-4 h-4 text-primary" />
+                <h2 className="text-sm font-semibold text-primary">Etütler</h2>
               </div>
-              <button onClick={() => setEtutModalOpen(true)} className="text-[10px] text-slate-600 underline hover:text-slate-900">Tümünü Gör</button>
+              <button onClick={() => setEtutModalOpen(true)} className="text-[10px] text-secondary underline hover:text-primary">Tümünü Gör</button>
             </div>
 
             <div className="space-y-2 text-xs pr-1 max-h-72 overflow-y-auto scroll-area">
               {sortedEtutler.length === 0 && (
-                <p className="text-xs text-slate-400 italic">Etüt kaydı bulunamadı.</p>
+                <p className="text-xs text-stone italic">Etüt kaydı bulunamadı.</p>
               )}
               {sortedEtutler.slice(0, 3).map((e) => {
                 const teacher = teachers.find((t) => t.id === e.teacherId);
                 return (
-                  <div key={e.id} className="p-2 border border-slate-200 bg-white space-y-0.5">
+                  <div key={e.id} className="p-2.5 rounded-xl border border-border bg-card space-y-0.5">
                     <div className="flex justify-between items-start">
                       <div>
-                        <span className="font-medium text-slate-900 text-[11px]">{e.lesson}</span>
-                        <span className="text-[10px] text-slate-500 ml-1">{e.topic}</span>
+                        <span className="font-medium text-primary text-[11px]">{e.lesson}</span>
+                        <span className="text-[10px] text-secondary ml-1">{e.topic}</span>
                       </div>
-                      <span className={`text-[9px] font-mono font-bold uppercase border px-1 ${ETUT_STATUS_CLASS[e.status]}`}>
+                      <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${ETUT_STATUS_CLASS[e.status]}`}>
                         {ETUT_STATUS_LABEL[e.status]}
                       </span>
                     </div>
-                    <div className="flex justify-between text-[10px] text-slate-500">
+                    <div className="flex justify-between text-[10px] text-secondary">
                       <span>{formatDate(e.date)} {e.start}-{e.end}</span>
-                      <span>{teacher?.name ?? "-"}</span>
+                      <span className="flex items-center gap-1.5">
+                        {etutAttendance.has(e.id) && (
+                          <span className={`text-[9px] font-bold uppercase ${etutAttendance.get(e.id) ? "text-olive" : "text-bordo"}`}>
+                            {etutAttendance.get(e.id) ? "Geldi" : "Gelmedi"}
+                          </span>
+                        )}
+                        <span>{teacher?.name ?? "-"}</span>
+                      </span>
                     </div>
                   </div>
                 );
               })}
             </div>
             {sortedEtutler.length > 3 && (
-              <div className="text-[10px] text-slate-400 text-center pt-1">+{sortedEtutler.length - 3} etüt daha</div>
+              <div className="text-[10px] text-stone text-center pt-1">+{sortedEtutler.length - 3} etüt daha</div>
             )}
           </div>
 
-          <div className="bg-white border border-slate-200 p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+          <div className="bg-card border border-border rounded-2xl shadow-soft p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-1.5">
-                <MessageSquare className="w-4 h-4 text-slate-700" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Görüşme Notları</h2>
+                <MessageSquare className="w-4 h-4 text-primary" />
+                <h2 className="text-sm font-semibold text-primary">Görüşme Notları</h2>
               </div>
-              <button onClick={() => setNotesModalOpen(true)} className="text-[10px] text-slate-600 underline hover:text-slate-900">Tümünü Gör</button>
+              <button onClick={() => setNotesModalOpen(true)} className="text-[10px] text-secondary underline hover:text-primary">Tümünü Gör</button>
             </div>
 
             <div className="space-y-2 text-xs pr-1 max-h-72 overflow-y-auto scroll-area">
               {notes.length === 0 && (
-                <p className="text-slate-400 text-center py-3">Henüz görüşme notu eklenmemiş.</p>
+                <p className="text-stone text-center py-3">Henüz görüşme notu eklenmemiş.</p>
               )}
               {notes.slice(0, 3).map((n) => (
-                <div key={n.id} className="p-2.5 bg-slate-50 border border-slate-200 space-y-1">
-                  <div className="flex justify-between text-[10px] text-slate-500 font-mono">
+                <div key={n.id} className="p-2.5 bg-background border border-border rounded-xl space-y-1">
+                  <div className="flex justify-between text-[10px] text-secondary">
                     <span>{formatDate(n.date)} — {n.type}</span>
                     <span>{n.createdByName}</span>
                   </div>
-                  <p className="text-slate-800">{n.text}</p>
+                  <p className="text-primary">{n.text}</p>
                 </div>
               ))}
             </div>
             {notes.length > 3 && (
-              <div className="text-[10px] text-slate-400 text-center pt-1">+{notes.length - 3} not daha</div>
+              <div className="text-[10px] text-stone text-center pt-1">+{notes.length - 3} not daha</div>
             )}
           </div>
 
-          <div className="bg-white border border-slate-200 p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+          <div className="bg-card border border-border rounded-2xl shadow-soft p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-1.5">
-                <NotebookTabs className="w-4 h-4 text-slate-700" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Çalışma Programı</h2>
+                <NotebookTabs className="w-4 h-4 text-primary" />
+                <h2 className="text-sm font-semibold text-primary">Çalışma Programı</h2>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {latestProgram && (
                   <button
                     onClick={() => setProgramPreview(latestProgram)}
-                    className="flex items-center gap-1 text-[10px] text-slate-600 hover:text-slate-900"
+                    className="flex items-center gap-1 text-[10px] text-secondary hover:text-primary"
                   >
                     <Eye className="w-3 h-3" />
                     Görüntüle
                   </button>
                 )}
-                <button onClick={() => setProgramModalOpen(true)} className="text-[10px] text-slate-600 underline hover:text-slate-900">Tümünü Gör</button>
+                <button onClick={() => setProgramModalOpen(true)} className="text-[10px] text-secondary underline hover:text-primary">Tümünü Gör</button>
               </div>
             </div>
 
             {latestProgram ? (
-              <div className="text-xs text-slate-700 space-y-1">
+              <div className="text-xs text-primary space-y-1">
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Son Hafta:</span>
-                  <span className="font-mono font-bold text-slate-900">{formatProgramWeekLabel(latestProgram.weekStart)}</span>
+                  <span className="text-secondary">Son Program:</span>
+                  <span className="font-bold text-primary truncate max-w-[60%] text-right">{latestProgram.name}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Görev Sayısı:</span>
-                  <span className="font-mono text-slate-900">{Object.keys(latestProgram.cells).length}</span>
+                  <span className="text-secondary">Hafta:</span>
+                  <span className="text-primary">{formatProgramWeekLabel(latestProgram.weekStart)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Toplam Program:</span>
-                  <span className="font-mono text-slate-900">{programHistory.length} hafta</span>
+                  <span className="text-secondary">Görev Sayısı:</span>
+                  <span className="text-primary">{Object.keys(latestProgram.cells).length}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-secondary">Toplam Program:</span>
+                  <span className="text-primary">{programHistory.length}</span>
                 </div>
               </div>
             ) : (
-              <p className="text-slate-400 text-center py-3">Henüz çalışma programı oluşturulmadı.</p>
+              <p className="text-stone text-center py-3">Henüz çalışma programı oluşturulmadı.</p>
             )}
           </div>
 
-          <div className="bg-white border border-slate-200 p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+          <div className="bg-card border border-border rounded-2xl shadow-soft p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-1.5">
-                <UserX className="w-4 h-4 text-red-600" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Devamsızlık</h2>
+                <UserX className="w-4 h-4 text-bordo" />
+                <h2 className="text-sm font-semibold text-primary">Devamsızlık</h2>
               </div>
-              <button onClick={() => setDevamsizlikModalOpen(true)} className="text-[10px] text-slate-600 underline hover:text-slate-900">Tümünü Gör</button>
+              <button onClick={() => setDevamsizlikModalOpen(true)} className="text-[10px] text-secondary underline hover:text-primary">Tümünü Gör</button>
             </div>
 
             <div className="space-y-1.5 text-xs">
               {devamsizliklar.length === 0 && (
-                <p className="text-slate-400 text-center py-3">Devamsızlık kaydı bulunmuyor.</p>
+                <p className="text-stone text-center py-3">Devamsızlık kaydı bulunmuyor.</p>
               )}
               {devamsizliklar.slice(0, 3).map((d) => (
-                <div key={d.id} className="flex items-center justify-between border-b border-slate-100 py-1 last:border-0">
-                  <span className="font-medium text-slate-900">{d.lesson}</span>
-                  <span className="font-mono text-[10px] text-slate-500">{formatDate(d.date)}</span>
+                <div key={d.id} className="flex items-center justify-between border-b border-background py-1 last:border-0">
+                  <span className="font-medium text-primary">{d.lesson}</span>
+                  <span className="text-[10px] text-secondary">{formatDate(d.date)}</span>
                 </div>
               ))}
             </div>
             {devamsizliklar.length > 3 && (
-              <div className="text-[10px] text-slate-400 text-center pt-1">+{devamsizliklar.length - 3} kayıt daha</div>
+              <div className="text-[10px] text-stone text-center pt-1">+{devamsizliklar.length - 3} kayıt daha</div>
             )}
           </div>
 
-          <div className="bg-white border border-slate-200 p-4 space-y-2 text-xs">
-            <div className="flex items-center gap-1.5 border-b border-slate-100 pb-2">
-              <User className="w-4 h-4 text-slate-700" />
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Veli & İletişim Bilgileri</h2>
+          <div className="bg-card border border-border rounded-2xl shadow-soft p-4 space-y-2 text-xs">
+            <div className="flex items-center gap-1.5 border-b border-border pb-3">
+              <User className="w-4 h-4 text-primary" />
+              <h2 className="text-sm font-semibold text-primary">Veli & İletişim Bilgileri</h2>
             </div>
 
-            <div className="space-y-2 pt-1 text-slate-700">
+            <div className="space-y-2 pt-1 text-primary">
               <div className="flex justify-between">
-                <span className="text-slate-500">TC Kimlik No:</span>
+                <span className="text-secondary">TC Kimlik No:</span>
                 <span className="font-mono">{student.tc}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Veli Adı:</span>
+                <span className="text-secondary">Veli Adı:</span>
                 <span className="font-medium">{student.veli}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Veli Telefon:</span>
+                <span className="text-secondary">Veli Telefon:</span>
                 <span className="font-mono">{student.veliTel}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Öğrenci Telefon:</span>
+                <span className="text-secondary">Öğrenci Telefon:</span>
                 <span className="font-mono">{student.tel}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">E-Posta:</span>
-                <span className="font-mono text-[11px]">{student.email}</span>
+                <span className="text-secondary">E-Posta:</span>
+                <span className="text-[11px]">{student.email}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Adres:</span>
-                <span className="text-slate-600">{student.address}</span>
+                <span className="text-secondary">Adres:</span>
+                <span className="text-secondary">{student.address}</span>
               </div>
             </div>
           </div>
@@ -1017,7 +1034,7 @@ export default function OgrenciPage() {
             { key: "email", label: "E-posta", placeholder: "örn: ahmet@gmail.com" },
           ].map((f) => (
             <div key={f.key}>
-              <label className="block text-slate-700 font-medium mb-1">{f.label}</label>
+              <label className="block text-primary font-medium mb-1">{f.label}</label>
               <input
                 // "email" tipi kullanılmıyor: bu formda öğrencinin e-postası
                 // ayarlanmamışsa "-" sentinel değeriyle dolduruluyor (bkz.
@@ -1031,17 +1048,17 @@ export default function OgrenciPage() {
                 placeholder={f.placeholder}
                 pattern={f.pattern}
                 maxLength={f.maxLength}
-                className="w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900"
+                className="w-full bg-card border border-border p-2.5 rounded-xl focus:outline-none focus:border-teal transition-colors"
               />
             </div>
           ))}
           <div>
-            <label className="block text-slate-700 font-medium mb-1">Sınıf *</label>
+            <label className="block text-primary font-medium mb-1">Sınıf *</label>
             <select
               value={editForm.classId}
               onChange={(e) => setEditForm((prev) => ({ ...prev, classId: e.target.value }))}
               required
-              className="w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900"
+              className="w-full bg-card border border-border p-2.5 rounded-xl focus:outline-none focus:border-teal transition-colors"
             >
               <option value="">Sınıf Seçin</option>
               {classes.map((c) => (
@@ -1050,11 +1067,11 @@ export default function OgrenciPage() {
             </select>
           </div>
           <div>
-            <label className="block text-slate-700 font-medium mb-1">Alan</label>
+            <label className="block text-primary font-medium mb-1">Alan</label>
             <select
               value={editForm.alan}
               onChange={(e) => setEditForm((prev) => ({ ...prev, alan: e.target.value }))}
-              className="w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900"
+              className="w-full bg-card border border-border p-2.5 rounded-xl focus:outline-none focus:border-teal transition-colors"
             >
               <option value="">Seçilmedi</option>
               <option value="Sayısal">Sayısal</option>
@@ -1063,18 +1080,18 @@ export default function OgrenciPage() {
             </select>
           </div>
           <div>
-            <label className="block text-slate-700 font-medium mb-1">Adres</label>
+            <label className="block text-primary font-medium mb-1">Adres</label>
             <textarea
               value={editForm.address}
               onChange={(e) => setEditForm((prev) => ({ ...prev, address: e.target.value }))}
               rows={2}
               placeholder="Örn: Çankaya / Ankara"
-              className="w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900 resize-none"
+              className="w-full bg-card border border-border p-2.5 rounded-xl focus:outline-none focus:border-teal resize-none transition-colors"
             />
           </div>
-          <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
-            <button type="button" onClick={() => setEditOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
-            <button type="submit" className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Kaydet</button>
+          <div className="pt-3 flex justify-end gap-2 border-t border-border">
+            <button type="button" onClick={() => setEditOpen(false)} className="px-4 py-2 border border-border text-secondary hover:bg-background font-medium rounded-full transition-colors">İptal</button>
+            <button type="submit" className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 font-medium rounded-full transition-colors">Kaydet</button>
           </div>
         </form>
       </Modal>
@@ -1082,19 +1099,19 @@ export default function OgrenciPage() {
       <Modal open={accountModalOpen} onClose={() => setAccountModalOpen(false)} title="Öğrenci Paneli Hesabı Oluştur" icon={UserCog} maxWidth="max-w-md">
         <form onSubmit={submitAccount} className="space-y-3 text-xs">
           <div>
-            <label className="block text-slate-700 font-medium mb-1">E-posta *</label>
+            <label className="block text-primary font-medium mb-1">E-posta *</label>
             <input
               type="text"
               value={accountForm.email}
               onChange={(e) => setAccountForm((f) => ({ ...f, email: e.target.value }))}
               required
               placeholder="ornek@ogrenci.com"
-              className="w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900"
+              className="w-full bg-card border border-border p-2.5 rounded-xl focus:outline-none focus:border-teal transition-colors"
             />
           </div>
           <div>
-            <label className="block text-slate-700 font-medium mb-1">
-              Şifre * <span className="text-slate-400 font-normal">(giriş için)</span>
+            <label className="block text-primary font-medium mb-1">
+              Şifre * <span className="text-stone font-normal">(giriş için)</span>
             </label>
             <div className="flex gap-1">
               <input
@@ -1102,24 +1119,24 @@ export default function OgrenciPage() {
                 value={accountForm.password}
                 onChange={(e) => setAccountForm((f) => ({ ...f, password: e.target.value }))}
                 required
-                className="w-full bg-white border border-slate-300 p-2 font-mono focus:outline-none focus:border-slate-900"
+                className="w-full bg-card border border-border p-2.5 rounded-xl focus:outline-none focus:border-teal transition-colors"
               />
               <button
                 type="button"
                 onClick={() => setAccountForm((f) => ({ ...f, password: generatePassword() }))}
                 title="Şifre Oluştur"
-                className="px-2 border border-slate-300 text-slate-600 hover:bg-slate-50 shrink-0"
+                className="px-3 border border-border text-secondary hover:bg-background shrink-0 rounded-xl transition-colors"
               >
                 <KeyRound className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
-          <p className="text-[10px] text-slate-400">
+          <p className="text-[10px] text-stone">
             Öğrenci bu bilgilerle /login sayfasından giriş yaparak kendi panelini (Öğrenci Paneli) görüntüleyebilir.
           </p>
-          <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
-            <button type="button" onClick={() => setAccountModalOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
-            <button type="submit" className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Hesap Oluştur</button>
+          <div className="pt-3 flex justify-end gap-2 border-t border-border">
+            <button type="button" onClick={() => setAccountModalOpen(false)} className="px-4 py-2 border border-border text-secondary hover:bg-background font-medium rounded-full transition-colors">İptal</button>
+            <button type="submit" className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 font-medium rounded-full transition-colors">Hesap Oluştur</button>
           </div>
         </form>
       </Modal>
@@ -1127,48 +1144,48 @@ export default function OgrenciPage() {
       <Modal open={settingsModalOpen} onClose={() => setSettingsModalOpen(false)} title="Giriş Bilgilerini Düzenle" icon={UserCog} maxWidth="max-w-md">
         <form onSubmit={submitAccountSettings} className="space-y-3 text-xs">
           <div>
-            <label className="block text-slate-700 font-medium mb-1">E-posta</label>
+            <label className="block text-primary font-medium mb-1">E-posta</label>
             <input
               type="text"
               value={settingsForm.email}
               onChange={(e) => setSettingsForm((f) => ({ ...f, email: e.target.value }))}
               placeholder="ornek@ogrenci.com"
-              className="w-full bg-white border border-slate-300 p-2 focus:outline-none focus:border-slate-900"
+              className="w-full bg-card border border-border p-2.5 rounded-xl focus:outline-none focus:border-teal transition-colors"
             />
           </div>
           <div>
-            <label className="block text-slate-700 font-medium mb-1">
-              Yeni Şifre <span className="text-slate-400 font-normal">(değiştirmek istemiyorsanız boş bırakın)</span>
+            <label className="block text-primary font-medium mb-1">
+              Yeni Şifre <span className="text-stone font-normal">(değiştirmek istemiyorsanız boş bırakın)</span>
             </label>
             <div className="flex gap-1">
               <input
                 type="text"
                 value={settingsForm.password}
                 onChange={(e) => setSettingsForm((f) => ({ ...f, password: e.target.value }))}
-                className="w-full bg-white border border-slate-300 p-2 font-mono focus:outline-none focus:border-slate-900"
+                className="w-full bg-card border border-border p-2.5 rounded-xl focus:outline-none focus:border-teal transition-colors"
               />
               <button
                 type="button"
                 onClick={() => setSettingsForm((f) => ({ ...f, password: generatePassword() }))}
                 title="Şifre Oluştur"
-                className="px-2 border border-slate-300 text-slate-600 hover:bg-slate-50 shrink-0"
+                className="px-3 border border-border text-secondary hover:bg-background shrink-0 rounded-xl transition-colors"
               >
                 <KeyRound className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
-          <p className="text-[10px] text-slate-400">
+          <p className="text-[10px] text-stone">
             Mevcut şifre burada gösterilemez — Supabase Auth şifreleri tek yönlü (hash) sakladığından hiçbir yerde
             düz metin olarak okunamaz. Sadece yeni bir şifre belirleyebilirsiniz.
           </p>
-          <div className="pt-2 flex items-center justify-between border-t border-slate-100">
-            <button type="button" onClick={handleRemoveAccount} className="text-red-600 hover:text-red-800 font-medium flex items-center gap-1">
+          <div className="pt-2 flex items-center justify-between border-t border-background">
+            <button type="button" onClick={handleRemoveAccount} className="text-bordo hover:text-bordo/80 font-medium flex items-center gap-1">
               <Trash2 className="w-3.5 h-3.5" />
               Hesabı Kaldır
             </button>
             <div className="flex gap-2">
-              <button type="button" onClick={() => setSettingsModalOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
-              <button type="submit" className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Kaydet</button>
+              <button type="button" onClick={() => setSettingsModalOpen(false)} className="px-4 py-2 border border-border text-secondary hover:bg-background font-medium rounded-full transition-colors">İptal</button>
+              <button type="submit" className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 font-medium rounded-full transition-colors">Kaydet</button>
             </div>
           </div>
         </form>
@@ -1178,7 +1195,7 @@ export default function OgrenciPage() {
         <div className="overflow-x-auto">
         <table className="w-full text-left text-xs min-w-[480px]">
           <thead>
-            <tr className="bg-slate-50 border-y border-slate-200 font-mono text-slate-500 uppercase">
+            <tr className="bg-background border-y border-border text-secondary uppercase">
               <th className="p-2">SINAV ADI</th>
               <th className="p-2">TÜR</th>
               <th className="p-2">TARİH</th>
@@ -1186,169 +1203,180 @@ export default function OgrenciPage() {
               <th className="p-2 text-right">TOPLAM</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 font-mono">
+          <tbody className="divide-y divide-background">
             {examRows.length === 0 && (
               <tr>
-                <td colSpan={5} className="p-4 text-center text-slate-500 font-sans">Sınav sonucu bulunamadı.</td>
+                <td colSpan={5} className="p-4 text-center text-secondary font-sans">Sınav sonucu bulunamadı.</td>
               </tr>
             )}
             {examRows.map(({ exam, result, total }) => (
-              <tr key={exam.id} className="hover:bg-slate-50">
-                <td className="p-2 font-sans font-medium text-slate-900">{exam.name}</td>
-                <td className="p-2"><span className="bg-slate-100 border border-slate-200 px-1 py-0.5 text-slate-700">{exam.type}</span></td>
-                <td className="p-2 text-slate-500">{formatDate(exam.date)}</td>
-                <td className="p-2 text-slate-600">{result.turkce} / {result.matematik} / {result.sosyal} / {result.fen}</td>
-                <td className="p-2 font-bold text-right text-slate-900">{total.toFixed(2)}</td>
+              <tr key={exam.id} className="hover:bg-background">
+                <td className="p-2 font-sans font-medium text-primary">{exam.name}</td>
+                <td className="p-2"><span className="bg-background border border-border px-2 py-0.5 text-primary rounded-full">{exam.type}</span></td>
+                <td className="p-2 text-secondary">{formatDate(exam.date)}</td>
+                <td className="p-2 text-secondary">{result.turkce} / {result.matematik} / {result.sosyal} / {result.fen}</td>
+                <td className="p-2 font-bold text-right text-primary">{total.toFixed(2)}</td>
               </tr>
             ))}
           </tbody>
         </table>
         </div>
-        <div className="text-[10px] text-slate-400 text-center pt-2">{examRows.length} sınav gösteriliyor</div>
-        <div className="pt-2 flex justify-end border-t border-slate-100">
-          <button onClick={() => setExamsModalOpen(false)} className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium">Kapat</button>
+        <div className="text-[10px] text-stone text-center pt-2">{examRows.length} sınav gösteriliyor</div>
+        <div className="pt-3 flex justify-end border-t border-border">
+          <button onClick={() => setExamsModalOpen(false)} className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 text-xs font-medium rounded-full transition-colors">Kapat</button>
         </div>
       </Modal>
 
       <Modal open={writtenModalOpen} onClose={() => setWrittenModalOpen(false)} title="Tüm Yazılı Notları" icon={Edit3} maxWidth="max-w-3xl">
-        <div className="bg-slate-50 border border-slate-200 p-2 text-xs text-center mb-1">
-          Genel Ortalama: <strong className="text-slate-900 font-mono">{writtenAverage ?? "-"}</strong>
+        <div className="bg-background border border-border p-2.5 rounded-xl text-xs text-center mb-1">
+          Genel Ortalama: <strong className="text-primary">{writtenAverage ?? "-"}</strong>
         </div>
         <div className="overflow-x-auto">
         <table className="w-full text-left text-xs min-w-[360px]">
           <thead>
-            <tr className="bg-slate-50 border-y border-slate-200 font-mono text-slate-500 uppercase">
+            <tr className="bg-background border-y border-border text-secondary uppercase">
               <th className="p-2">DERS</th>
               <th className="p-2">YAZILI TÜRÜ</th>
               <th className="p-2">TARİH</th>
               <th className="p-2 text-right">NOT</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-background">
             {sortedWrittenExams.length === 0 && (
               <tr>
-                <td colSpan={4} className="p-4 text-center text-slate-500">Yazılı kaydı bulunamadı.</td>
+                <td colSpan={4} className="p-4 text-center text-secondary">Yazılı kaydı bulunamadı.</td>
               </tr>
             )}
             {sortedWrittenExams.map((w) => {
-              const scoreColor = w.score >= 70 ? "text-emerald-600" : w.score >= 50 ? "text-amber-600" : "text-red-600";
+              const scoreColor = w.score >= 70 ? "text-olive" : w.score >= 50 ? "text-amber-700" : "text-bordo";
               return (
-                <tr key={w.id} className="hover:bg-slate-50">
-                  <td className="p-2 text-slate-700">{w.lesson}</td>
-                  <td className="p-2 text-slate-600">{w.examType}</td>
-                  <td className="p-2 text-slate-600 font-mono">{formatDate(w.date)}</td>
-                  <td className={`p-2 font-mono font-bold text-right ${scoreColor}`}>{w.score}</td>
+                <tr key={w.id} className="hover:bg-background">
+                  <td className="p-2 text-primary">{w.lesson}</td>
+                  <td className="p-2 text-secondary">{w.examType}</td>
+                  <td className="p-2 text-secondary">{formatDate(w.date)}</td>
+                  <td className={`p-2 font-bold text-right ${scoreColor}`}>{w.score}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
         </div>
-        <div className="pt-2 flex justify-end border-t border-slate-100">
-          <button onClick={() => setWrittenModalOpen(false)} className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium">Kapat</button>
+        <div className="pt-3 flex justify-end border-t border-border">
+          <button onClick={() => setWrittenModalOpen(false)} className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 text-xs font-medium rounded-full transition-colors">Kapat</button>
         </div>
       </Modal>
 
       <Modal open={homeworkModalOpen} onClose={() => setHomeworkModalOpen(false)} title="Tüm Ödevler" icon={CheckSquare} maxWidth="max-w-3xl">
         <div className="space-y-2 text-xs">
           {sortedHomeworks.length === 0 && (
-            <p className="text-xs text-slate-400 italic">Ödev bulunamadı.</p>
+            <p className="text-xs text-stone italic">Ödev bulunamadı.</p>
           )}
           {sortedHomeworks.map((hw) => {
             const status = homeworkStatusForStudent(hw, studentId);
             return (
-              <div key={hw.id} className={`flex items-start gap-2 p-2 border ${status.late ? "border-red-200 bg-red-50/30" : "border-slate-200 bg-white"}`}>
+              <div key={hw.id} className={`flex items-start gap-2 p-2.5 rounded-xl border ${status.late ? "border-bordo/20 bg-bordo/5" : "border-border bg-card"}`}>
                 <input type="checkbox" className="mt-0.5" checked={status.done} disabled={!canToggleHomework} onChange={(e) => toggleHomework(hw, e.target.checked)} />
                 <div className="flex-1">
-                  <div className={`font-medium ${status.done ? "line-through text-slate-400" : "text-slate-900"}`}>{hw.title}</div>
-                  <div className="flex justify-between text-slate-500">
+                  <div className={`font-medium ${status.done ? "line-through text-stone" : "text-primary"}`}>{hw.title}</div>
+                  <div className="flex justify-between text-secondary">
                     <span>{hw.lesson}</span>
                     <span>Son Teslim: {formatDate(hw.dueDate)}</span>
                   </div>
                 </div>
-                <span className={`text-[10px] px-1 font-mono border shrink-0 ${status.badgeCls}`}>{status.badge}</span>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full shrink-0 ${status.badgeCls}`}>{status.badge}</span>
               </div>
             );
           })}
         </div>
-        <div className="pt-2 flex justify-end border-t border-slate-100">
-          <button onClick={() => setHomeworkModalOpen(false)} className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium">Kapat</button>
+        <div className="pt-3 flex justify-end border-t border-border">
+          <button onClick={() => setHomeworkModalOpen(false)} className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 text-xs font-medium rounded-full transition-colors">Kapat</button>
         </div>
       </Modal>
 
       <Modal open={etutModalOpen} onClose={() => setEtutModalOpen(false)} title="Tüm Etütler" icon={CalendarClock} maxWidth="max-w-3xl">
         <div className="space-y-2 text-xs">
           {sortedEtutler.length === 0 && (
-            <p className="text-xs text-slate-400 italic">Etüt kaydı bulunamadı.</p>
+            <p className="text-xs text-stone italic">Etüt kaydı bulunamadı.</p>
           )}
           {sortedEtutler.map((e) => {
             const teacher = teachers.find((t) => t.id === e.teacherId);
             return (
-              <div key={e.id} className="p-2 border border-slate-200 bg-white space-y-0.5">
+              <div key={e.id} className="p-2.5 rounded-xl border border-border bg-card space-y-0.5">
                 <div className="flex justify-between items-start">
                   <div>
-                    <span className="font-medium text-slate-900 text-sm">{e.lesson}</span>
-                    <span className="text-xs text-slate-500 ml-1">{e.topic}</span>
+                    <span className="font-medium text-primary text-sm">{e.lesson}</span>
+                    <span className="text-xs text-secondary ml-1">{e.topic}</span>
                   </div>
-                  <span className={`text-[10px] font-mono font-bold uppercase border px-1 ${ETUT_STATUS_CLASS[e.status]}`}>
+                  <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${ETUT_STATUS_CLASS[e.status]}`}>
                     {ETUT_STATUS_LABEL[e.status]}
                   </span>
                 </div>
-                <div className="flex justify-between text-slate-500">
+                <div className="flex justify-between text-secondary">
                   <span>{formatDate(e.date)} {e.start}-{e.end}</span>
-                  <span>{teacher?.name ?? "-"}</span>
+                  <span className="flex items-center gap-1.5">
+                    {etutAttendance.has(e.id) && (
+                      <span className={`text-[10px] font-bold uppercase ${etutAttendance.get(e.id) ? "text-olive" : "text-bordo"}`}>
+                        {etutAttendance.get(e.id) ? "Geldi" : "Gelmedi"}
+                      </span>
+                    )}
+                    <span>{teacher?.name ?? "-"}</span>
+                  </span>
                 </div>
               </div>
             );
           })}
         </div>
-        <div className="pt-2 flex justify-end border-t border-slate-100">
-          <button onClick={() => setEtutModalOpen(false)} className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium">Kapat</button>
+        <div className="pt-3 flex justify-end border-t border-border">
+          <button onClick={() => setEtutModalOpen(false)} className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 text-xs font-medium rounded-full transition-colors">Kapat</button>
         </div>
       </Modal>
 
       <Modal open={devamsizlikModalOpen} onClose={() => setDevamsizlikModalOpen(false)} title="Tüm Devamsızlık Kayıtları" icon={UserX} maxWidth="max-w-2xl">
         <div className="space-y-1.5 text-xs">
           {devamsizliklar.length === 0 && (
-            <p className="text-slate-400 text-center py-4">Devamsızlık kaydı bulunmuyor.</p>
+            <p className="text-stone text-center py-4">Devamsızlık kaydı bulunmuyor.</p>
           )}
           {devamsizliklar.map((d) => (
-            <div key={d.id} className="flex items-center justify-between border-b border-slate-100 py-1.5 last:border-0">
+            <div key={d.id} className="flex items-center justify-between border-b border-background py-1.5 last:border-0">
               <div>
-                <div className="font-medium text-slate-900">{d.lesson}</div>
-                <div className="text-[10px] text-slate-500">{d.teacherName}</div>
+                <div className="font-medium text-primary">{d.lesson}</div>
+                <div className="text-[10px] text-secondary">{d.teacherName}</div>
               </div>
-              <span className="font-mono text-[11px] text-slate-500">{formatDate(d.date)}</span>
+              <span className="text-[11px] text-secondary">{formatDate(d.date)}</span>
             </div>
           ))}
         </div>
-        <div className="pt-2 flex justify-end border-t border-slate-100">
-          <button onClick={() => setDevamsizlikModalOpen(false)} className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium">Kapat</button>
+        <div className="pt-3 flex justify-end border-t border-border">
+          <button onClick={() => setDevamsizlikModalOpen(false)} className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 text-xs font-medium rounded-full transition-colors">Kapat</button>
         </div>
       </Modal>
 
       <Modal open={programModalOpen} onClose={() => setProgramModalOpen(false)} title="Tüm Çalışma Programları" icon={NotebookTabs} maxWidth="max-w-md">
         <div className="space-y-1.5 text-xs">
           {programHistory.length === 0 && (
-            <p className="text-slate-400 text-center py-4">Henüz çalışma programı oluşturulmadı.</p>
+            <p className="text-stone text-center py-4">Henüz çalışma programı oluşturulmadı.</p>
           )}
           {[...programHistory].reverse().map((rec) => {
             const isLatest = rec.id === latestProgram?.id;
             return (
               <div
                 key={rec.id}
-                className={`flex items-center justify-between border p-2.5 ${isLatest ? "border-slate-900 bg-slate-50" : "border-slate-200 bg-white"}`}
+                className={`flex items-center justify-between rounded-xl border p-2.5 gap-2 ${isLatest ? "border-teal bg-sage/30" : "border-border bg-card"}`}
               >
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-slate-900">{formatProgramWeekLabel(rec.weekStart)}</span>
-                  <span className="font-mono text-[10px] text-slate-400">{Object.keys(rec.cells).length} görev</span>
-                  {isLatest && (
-                    <span className="bg-slate-900 text-white text-[9px] font-bold uppercase px-1.5 py-0.5">En Son</span>
-                  )}
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-bold text-primary truncate">{rec.name}</span>
+                    {isLatest && (
+                      <span className="bg-teal text-white text-[9px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0">En Son</span>
+                    )}
+                  </div>
+                  <span className="text-[10px] text-stone">
+                    {formatProgramWeekLabel(rec.weekStart)} · {Object.keys(rec.cells).length} görev
+                  </span>
                 </div>
                 <button
                   onClick={() => setProgramPreview(rec)}
-                  className="flex items-center gap-1 text-[10px] text-slate-600 hover:text-slate-900 shrink-0"
+                  className="flex items-center gap-1 text-[10px] text-secondary hover:text-primary shrink-0"
                 >
                   <Eye className="w-3 h-3" />
                   Görüntüle
@@ -1357,11 +1385,11 @@ export default function OgrenciPage() {
             );
           })}
         </div>
-        <p className="text-[10px] text-slate-400 pt-1">
+        <p className="text-[10px] text-stone pt-1">
           Düzenleme yalnızca Öğrenci Çalışma Programı aracından yapılabilir — bu liste salt-okunurdur.
         </p>
-        <div className="pt-2 flex justify-end border-t border-slate-100">
-          <button onClick={() => setProgramModalOpen(false)} className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium">Kapat</button>
+        <div className="pt-3 flex justify-end border-t border-border">
+          <button onClick={() => setProgramModalOpen(false)} className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 text-xs font-medium rounded-full transition-colors">Kapat</button>
         </div>
       </Modal>
 
@@ -1369,21 +1397,40 @@ export default function OgrenciPage() {
       <Modal
         open={programPreview !== null}
         onClose={() => setProgramPreview(null)}
-        title={programPreview ? `Çalışma Programı — ${formatProgramWeekLabel(programPreview.weekStart)}` : "Çalışma Programı"}
+        title={programPreview ? programPreview.name : "Çalışma Programı"}
         icon={NotebookTabs}
         maxWidth="max-w-4xl"
       >
         {programPreview && student.alan ? (
           <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] text-secondary">Hafta: {formatProgramWeekLabel(programPreview.weekStart)}</span>
+              <button
+                onClick={async () => {
+                  const { downloadCalismaProgramiPdf } = await import("@/lib/calisma-programi-pdf");
+                  downloadCalismaProgramiPdf({
+                    studentName: student.name,
+                    classLabel: className(student.classId),
+                    alan: student.alan!,
+                    weekStart: programPreview.weekStart,
+                    cells: programPreview.cells,
+                    programName: programPreview.name,
+                  });
+                }}
+                className="flex items-center gap-1.5 px-4 py-1.5 bg-teal text-white text-xs font-semibold hover:bg-opacity-90 shrink-0 rounded-full transition-colors"
+              >
+                <FileDown className="w-3.5 h-3.5" />PDF İndir
+              </button>
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-[11px]" style={{ tableLayout: "fixed" }}>
                 <thead>
                   <tr>
-                    <th className="border border-slate-200 bg-slate-50 text-slate-500 font-bold uppercase text-[10px] p-1.5" style={{ width: 84 }}>
+                    <th className="border border-border bg-background text-secondary font-bold uppercase text-[10px] p-1.5" style={{ width: 84 }}>
                       GÜN
                     </th>
                     {ALAN_SABLONLARI[student.alan].map((ders) => (
-                      <th key={ders} className="border border-slate-200 bg-slate-50 text-slate-500 font-bold uppercase text-[10px] p-1.5">
+                      <th key={ders} className="border border-border bg-background text-secondary font-bold uppercase text-[10px] p-1.5">
                         {ders}
                       </th>
                     ))}
@@ -1392,14 +1439,14 @@ export default function OgrenciPage() {
                 <tbody>
                   {DAYS.map((day) => (
                     <tr key={day}>
-                      <td className="border border-slate-200 bg-slate-50 text-slate-900 font-bold text-center align-middle text-[11px] p-1.5">
+                      <td className="border border-border bg-background text-primary font-bold text-center align-middle text-[11px] p-1.5">
                         {day}
                       </td>
                       {ALAN_SABLONLARI[student.alan!].map((ders) => {
                         const value = programPreview.cells[`${day}_${ders}`];
                         return (
-                          <td key={ders} className="border border-slate-200 align-top p-1.5 h-14 text-[10.5px] leading-tight text-slate-700">
-                            {value || <span className="text-slate-300">—</span>}
+                          <td key={ders} className="border border-border align-top p-1.5 h-14 text-[10.5px] leading-tight text-primary">
+                            {value || <span className="text-stone">—</span>}
                           </td>
                         );
                       })}
@@ -1408,54 +1455,54 @@ export default function OgrenciPage() {
                 </tbody>
               </table>
             </div>
-            <p className="text-[10px] text-slate-400">
+            <p className="text-[10px] text-stone">
               Düzenleme yalnızca Öğrenci Çalışma Programı aracından yapılabilir — bu görünüm salt-okunurdur.
             </p>
           </div>
         ) : (
-          <p className="text-xs text-slate-400 text-center py-4">Bu öğrenci için alan belirlenmediğinden program görüntülenemiyor.</p>
+          <p className="text-xs text-stone text-center py-4">Bu öğrenci için alan belirlenmediğinden program görüntülenemiyor.</p>
         )}
-        <div className="pt-2 flex justify-end border-t border-slate-100">
-          <button onClick={() => setProgramPreview(null)} className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium">Kapat</button>
+        <div className="pt-3 flex justify-end border-t border-border">
+          <button onClick={() => setProgramPreview(null)} className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 text-xs font-medium rounded-full transition-colors">Kapat</button>
         </div>
       </Modal>
 
       <Modal open={notesModalOpen} onClose={() => setNotesModalOpen(false)} title="Tüm Görüşme Notları" icon={MessageSquare} maxWidth="max-w-3xl">
         <div className="space-y-2 text-xs">
           {notes.length === 0 && (
-            <p className="text-slate-400 text-center py-4">Henüz görüşme notu eklenmemiş.</p>
+            <p className="text-stone text-center py-4">Henüz görüşme notu eklenmemiş.</p>
           )}
           {notes.map((n) => {
             // Yönetici tüm notları, diğerleri yalnızca kendi eklediği notu silebilir.
             const canDelete = notesLevel === "full" || (acc.userId !== null && n.createdBy === acc.userId);
             return (
-              <div key={n.id} className="p-3 bg-slate-50 border border-slate-200 space-y-1">
-                <div className="flex justify-between items-start text-slate-500 font-mono">
+              <div key={n.id} className="p-3 bg-background border border-border rounded-xl space-y-1">
+                <div className="flex justify-between items-start text-secondary">
                   <span>{formatDate(n.date)} — {n.type}</span>
                   <span className="flex items-center gap-2">
                     <span>{n.createdByName}</span>
                     {canDelete && (
-                      <button onClick={() => removeNote(n)} className="text-red-500 hover:text-red-700" title="Notu sil">
+                      <button onClick={() => removeNote(n)} className="text-bordo hover:text-bordo/80" title="Notu sil">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </span>
                 </div>
-                <p className="text-slate-800">{n.text}</p>
+                <p className="text-primary">{n.text}</p>
               </div>
             );
           })}
         </div>
-        <div className="pt-2 flex justify-between border-t border-slate-100">
+        <div className="pt-3 flex justify-between border-t border-border">
           {canAddNote && (
             <button
               onClick={() => { setNotesModalOpen(false); setNoteForm(emptyNoteForm); setNoteModalOpen(true); }}
-              className="px-4 py-2 border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-medium"
+              className="px-4 py-2 border border-border text-primary hover:bg-background text-xs font-medium rounded-full transition-colors"
             >
               Yeni Not Ekle
             </button>
           )}
-          <button onClick={() => setNotesModalOpen(false)} className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium ml-auto">Kapat</button>
+          <button onClick={() => setNotesModalOpen(false)} className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 text-xs font-medium rounded-full transition-colors ml-auto">Kapat</button>
         </div>
       </Modal>
 
@@ -1464,25 +1511,25 @@ export default function OgrenciPage() {
         <form onSubmit={submitNote} className="space-y-3 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1 uppercase tracking-wide">Tür</label>
-              <select value={noteForm.type} onChange={(e) => setNoteForm((f) => ({ ...f, type: e.target.value }))} className="w-full bg-white border border-slate-300 p-2 text-xs focus:outline-none focus:border-slate-900">
+              <label className="block text-[11px] font-semibold text-secondary mb-1 uppercase tracking-wide">Tür</label>
+              <select value={noteForm.type} onChange={(e) => setNoteForm((f) => ({ ...f, type: e.target.value }))} className="w-full bg-card border border-border p-2.5 rounded-xl text-xs focus:outline-none focus:border-teal transition-colors">
                 {GORUSME_TYPES.map((t) => (
                   <option key={t} value={t}>{t}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1 uppercase tracking-wide">Tarih</label>
-              <input type="date" value={noteForm.date} onChange={(e) => setNoteForm((f) => ({ ...f, date: e.target.value }))} className="w-full bg-white border border-slate-300 p-2 text-xs focus:outline-none focus:border-slate-900" />
+              <label className="block text-[11px] font-semibold text-secondary mb-1 uppercase tracking-wide">Tarih</label>
+              <input type="date" value={noteForm.date} onChange={(e) => setNoteForm((f) => ({ ...f, date: e.target.value }))} className="w-full bg-card border border-border p-2.5 rounded-xl text-xs focus:outline-none focus:border-teal transition-colors" />
             </div>
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1 uppercase tracking-wide">Not *</label>
-            <textarea value={noteForm.text} onChange={(e) => setNoteForm((f) => ({ ...f, text: e.target.value }))} rows={4} required placeholder="Görüşme detaylarını yazın..." className="w-full bg-white border border-slate-300 p-2 text-xs focus:outline-none focus:border-slate-900 resize-none" />
+            <label className="block text-[11px] font-semibold text-secondary mb-1 uppercase tracking-wide">Not *</label>
+            <textarea value={noteForm.text} onChange={(e) => setNoteForm((f) => ({ ...f, text: e.target.value }))} rows={4} required placeholder="Görüşme detaylarını yazın..." className="w-full bg-card border border-border p-2.5 rounded-xl text-xs focus:outline-none focus:border-teal resize-none transition-colors" />
           </div>
-          <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
-            <button type="button" onClick={() => setNoteModalOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
-            <button type="submit" className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Kaydet</button>
+          <div className="pt-3 flex justify-end gap-2 border-t border-border">
+            <button type="button" onClick={() => setNoteModalOpen(false)} className="px-4 py-2 border border-border text-secondary hover:bg-background font-medium rounded-full transition-colors">İptal</button>
+            <button type="submit" className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 font-medium rounded-full transition-colors">Kaydet</button>
           </div>
         </form>
       </Modal>

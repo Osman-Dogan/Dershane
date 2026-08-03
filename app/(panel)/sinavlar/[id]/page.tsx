@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Download } from "lucide-react";
+import { ArrowLeft, BarChart2, Download } from "lucide-react";
 import { BarChart } from "@/components/ui/Charts";
 import AccessDenied from "@/components/ui/AccessDenied";
 import { ACADEMIC_YEAR_EVENT } from "@/lib/academic-year";
@@ -157,32 +157,32 @@ export default function SinavDetayPage() {
 
   return (
     <>
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between border-b border-slate-200 pb-4">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-3">
-          <Link href="/sinavlar" className="p-2.5 -m-1 border border-slate-300 hover:bg-slate-100 text-slate-600 transition-colors">
+          <Link href="/sinavlar" className="p-2 border border-border hover:bg-background text-secondary transition-colors rounded-xl">
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
-            <h1 className="text-lg font-bold text-slate-900">{exam.name}</h1>
-            <p className="text-xs text-slate-500 mt-0.5">{formatDate(exam.date)}</p>
+            <h1 className="text-xl font-bold text-primary">{exam.name}</h1>
+            <p className="text-xs text-secondary mt-0.5">{formatDate(exam.date)}</p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs text-slate-600 font-mono">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs text-secondary">
           <div>
-            <span className="text-slate-400">Sınıf Ort.:</span>{" "}
-            <span className="font-bold text-slate-900">{stats?.avg ?? exam.avgNet ?? "-"}</span>
+            <span className="text-stone">Sınıf Ort.:</span>{" "}
+            <span className="font-bold text-primary">{stats?.avg ?? exam.avgNet ?? "-"}</span>
           </div>
           <div>
-            <span className="text-slate-400">En Yüksek:</span>{" "}
-            <span className="font-bold text-slate-900">{stats?.max ?? "-"}</span>
+            <span className="text-stone">En Yüksek:</span>{" "}
+            <span className="font-bold text-primary">{stats?.max ?? "-"}</span>
           </div>
           <div>
-            <span className="text-slate-400">Katılım:</span>{" "}
-            <span className="font-bold text-slate-900">{exam.participants ?? `${rows.length}`}</span>
+            <span className="text-stone">Katılım:</span>{" "}
+            <span className="font-bold text-primary">{exam.participants ?? `${rows.length}`}</span>
           </div>
           <button
             onClick={downloadResults}
-            className="flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 bg-white hover:bg-slate-50 font-medium text-slate-700 font-sans"
+            className="flex items-center gap-1.5 px-4 py-2 border border-border bg-card hover:bg-background font-medium text-primary text-xs rounded-full transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Sonuçları İndir</span>
@@ -190,42 +190,42 @@ export default function SinavDetayPage() {
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 overflow-hidden">
+      <div className="bg-card border border-border rounded-2xl shadow-soft overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-sm">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase">
-                <th className="p-3 cursor-pointer select-none hover:text-slate-900" onClick={() => toggleSort("sira")}>
-                  SIRA <span className="text-[10px] ml-1">{arrow("sira")}</span>
+              <tr className="bg-background border-b border-border text-secondary uppercase text-[11px] tracking-wide">
+                <th className="p-3.5 cursor-pointer select-none hover:text-primary font-semibold" onClick={() => toggleSort("sira")}>
+                  Sıra <span className="text-[10px] ml-1">{arrow("sira")}</span>
                 </th>
-                <th className="p-3">ÖĞRENCİ ADI</th>
+                <th className="p-3.5 font-semibold">Öğrenci Adı</th>
                 {headers.map((h) => (
-                  <th key={h.key} className="p-3 cursor-pointer select-none hover:text-slate-900" onClick={() => toggleSort(h.key)}>
+                  <th key={h.key} className="p-3.5 cursor-pointer select-none hover:text-primary font-semibold" onClick={() => toggleSort(h.key)}>
                     {h.label} <span className="text-[10px] ml-1">{arrow(h.key)}</span>
                   </th>
                 ))}
-                <th className="p-3 text-right">İŞLEM</th>
+                <th className="p-3.5 text-right font-semibold">İşlem</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-background">
               {visibleRows.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="p-4 text-center text-slate-500">Bu deneme için sonuç girilmemiş.</td>
+                  <td colSpan={8} className="p-4 text-center text-secondary">Bu deneme için sonuç girilmemiş.</td>
                 </tr>
               )}
               {visibleRows.map((r) => (
-                <tr key={r.studentId} className="hover:bg-slate-50 transition-colors">
-                  <td className="p-3 font-mono text-slate-500">{r.sira}</td>
-                  <td className="p-3 font-medium text-slate-900">
+                <tr key={r.studentId} className="hover:bg-background transition-colors">
+                  <td className="p-3.5 text-secondary">{r.sira}</td>
+                  <td className="p-3.5 font-medium text-primary">
                     <Link href={`/ogrenci/${r.studentId}`} className="hover:underline">{r.ad}</Link>
                   </td>
-                  <td className="p-3 font-mono font-bold text-slate-900">{r.toplam}</td>
-                  <td className="p-3 font-mono text-slate-700">{r.turkce}</td>
-                  <td className="p-3 font-mono text-slate-700">{r.matematik}</td>
-                  <td className="p-3 font-mono text-slate-700">{r.sosyal}</td>
-                  <td className="p-3 font-mono text-slate-700">{r.fen}</td>
-                  <td className="p-3 text-right">
-                    <Link href={`/sinavlar/${examId}/ogrenci/${r.studentId}`} className="text-slate-600 hover:text-slate-900 text-[11px] font-medium hover:underline">
+                  <td className="p-3.5 font-bold text-primary">{r.toplam}</td>
+                  <td className="p-3.5 text-secondary">{r.turkce}</td>
+                  <td className="p-3.5 text-secondary">{r.matematik}</td>
+                  <td className="p-3.5 text-secondary">{r.sosyal}</td>
+                  <td className="p-3.5 text-secondary">{r.fen}</td>
+                  <td className="p-3.5 text-right">
+                    <Link href={`/sinavlar/${examId}/ogrenci/${r.studentId}`} className="text-secondary hover:text-primary text-[11px] font-medium hover:underline">
                       Detay
                     </Link>
                   </td>
@@ -238,23 +238,25 @@ export default function SinavDetayPage() {
 
       {stats && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-8 bg-white border border-slate-200 p-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2 mb-3">
+          <div className="lg:col-span-8 bg-card border border-border p-6 rounded-2xl shadow-soft">
+            <h3 className="text-sm font-semibold text-primary border-b border-border pb-3 mb-3 flex items-center gap-2">
+              <BarChart2 className="w-[18px] h-[18px] text-teal" />
               Net Aralığı Dağılımı
             </h3>
             <div className="h-40 sm:h-56">
-              <BarChart labels={["0-20", "20-40", "40-60", "60-80", "80-100"]} values={stats.ranges} />
+              <BarChart labels={["0-20", "20-40", "40-60", "60-80", "80-100"]} values={stats.ranges} colors={Array(5).fill("#4A5B4E")} />
             </div>
           </div>
-          <div className="lg:col-span-4 bg-white border border-slate-200 p-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2 mb-3">
+          <div className="lg:col-span-4 bg-card border border-border p-6 rounded-2xl shadow-soft">
+            <h3 className="text-sm font-semibold text-primary border-b border-border pb-3 mb-3 flex items-center gap-2">
+              <BarChart2 className="w-[18px] h-[18px] text-teal" />
               Ders Ortalamaları
             </h3>
             <div className="h-40 sm:h-56">
               <BarChart
                 labels={["Türkçe", "Matematik", "Sosyal", "Fen"]}
                 values={stats.subjectAvgs}
-                colors={["#0f172a", "#334155", "#64748b", "#94a3b8"]}
+                colors={["#4A6A6A", "#4A5B4E", "#D1E0D5", "#B5B5B5"]}
               />
             </div>
           </div>

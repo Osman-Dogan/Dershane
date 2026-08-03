@@ -4,6 +4,7 @@ import { createClient } from "./supabase/client";
 // localStorage kullanıyordu ve gerçek backend'den kopuktu; artık schools +
 // profiles (owner) tablolarını kullanır — bkz. app/api/admin/schools/*.
 export type SubStatus = "active" | "pending" | "expired";
+export type SchoolAccountType = "dershane" | "bireysel_kocluk";
 
 export interface SchoolSubscriber {
   id: string;
@@ -13,6 +14,7 @@ export interface SchoolSubscriber {
   subStart: string | null; // ISO yyyy-mm-dd
   subEnd: string | null;
   status: SubStatus;
+  accountType: SchoolAccountType;
   ownerId: string | null;
   ownerName: string | null;
   ownerEmail: string | null;
@@ -27,6 +29,7 @@ interface SchoolRow {
   sub_start: string | null;
   sub_end: string | null;
   status: SubStatus;
+  account_type: SchoolAccountType;
   plans: { name: string } | { name: string }[] | null;
 }
 
@@ -47,7 +50,7 @@ export async function getSchoolSubscribers(): Promise<SchoolSubscriber[]> {
   const supabase = createClient();
   const { data: schools, error } = await supabase
     .from("schools")
-    .select("id, name, plan_id, sub_start, sub_end, status, plans(name)")
+    .select("id, name, plan_id, sub_start, sub_end, status, account_type, plans(name)")
     .order("created_at", { ascending: false });
   if (error || !schools) return [];
 
@@ -71,6 +74,7 @@ export async function getSchoolSubscribers(): Promise<SchoolSubscriber[]> {
       subStart: s.sub_start,
       subEnd: s.sub_end,
       status: s.status,
+      accountType: s.account_type,
       ownerId: owner?.id ?? null,
       ownerName: owner?.name ?? null,
       ownerEmail: owner?.email ?? null,
@@ -86,6 +90,7 @@ export interface CreateSchoolInput {
   planId: string;
   subStart: string;
   subEnd: string;
+  accountType: SchoolAccountType;
 }
 
 export async function createSchoolSubscriber(input: CreateSchoolInput): Promise<void> {
@@ -103,6 +108,7 @@ export interface UpdateSchoolInput {
   subStart?: string;
   subEnd?: string;
   status?: SubStatus;
+  accountType?: SchoolAccountType;
   ownerName?: string;
   ownerEmail?: string;
   ownerPassword?: string;

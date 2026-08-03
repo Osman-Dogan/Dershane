@@ -56,16 +56,16 @@ const STATUS_LABEL: Record<EtutStatus, string> = {
   ertelendi: "Ertelendi",
 };
 const STATUS_CLASS: Record<EtutStatus, string> = {
-  planlandi: "bg-blue-50 text-blue-700 border-blue-200",
-  yapildi: "bg-green-50 text-green-700 border-green-200",
-  iptal: "bg-red-50 text-red-700 border-red-200",
-  ertelendi: "bg-amber-50 text-amber-700 border-amber-200",
+  planlandi: "bg-sage text-olive",
+  yapildi: "bg-teal/15 text-teal",
+  iptal: "bg-bordo/10 text-bordo",
+  ertelendi: "bg-amber-50 text-amber-700",
 };
 
 const ROLE_BADGE: Record<SchoolRole, string> = {
-  ogretmen: "bg-slate-100 text-slate-700 border-slate-200",
-  rehber: "bg-blue-50 text-blue-700 border-blue-200",
-  yonetici: "bg-amber-50 text-amber-700 border-amber-200",
+  ogretmen: "bg-background text-secondary",
+  rehber: "bg-sage text-olive",
+  yonetici: "bg-amber-50 text-amber-700",
 };
 
 const emptyTeacherForm = {
@@ -82,9 +82,9 @@ function homeworkStatus(hw: Homework): { text: string; cls: string } {
   const ids = Object.keys(hw.progress);
   const total = ids.length;
   const done = ids.filter((id) => hw.progress[id]).length;
-  const doneCls = "bg-green-50 text-green-600 border-green-200";
-  const pendingCls = "bg-amber-50 text-amber-600 border-amber-200";
-  const lateCls = "bg-red-50 text-red-600 border-red-200";
+  const doneCls = "bg-sage text-olive";
+  const pendingCls = "bg-amber-50 text-amber-700";
+  const lateCls = "bg-bordo/10 text-bordo";
   if (total === 0) return { text: "Öğrenci Yok", cls: pendingCls };
   if (done === total) return { text: "Tamamlandı", cls: doneCls };
   if (new Date(hw.dueDate) < new Date()) return { text: "Gecikti", cls: lateCls };
@@ -337,10 +337,13 @@ export default function OgretmenlerPage() {
   const isFull = acc.level === "full";
 
   if (!acc.ready) return null;
-  if (acc.level === "none") return <AccessDenied />;
+  // Bireysel koç hesabı tek kişilik olduğu için Öğretmenler sayfası
+  // (ve dolayısıyla Yetkileri Düzenle modalı) doğrudan URL ile bile
+  // erişilemez olmalı.
+  if (acc.level === "none" || acc.session?.accountType === "bireysel_kocluk") return <AccessDenied />;
 
-  const inputCls = "w-full bg-white border border-slate-300 p-2 text-xs focus:outline-none focus:border-slate-900";
-  const labelCls = "block text-[11px] font-semibold text-slate-600 mb-1 uppercase tracking-wide";
+  const inputCls = "w-full bg-card border border-border p-2.5 rounded-xl text-xs focus:outline-none focus:border-teal transition-colors";
+  const labelCls = "block text-[11px] font-semibold text-secondary mb-1 uppercase tracking-wide";
 
   // ===== DETAY GÖRÜNÜMÜ =====
   if (selectedTeacher) {
@@ -359,63 +362,63 @@ export default function OgretmenlerPage() {
 
     return (
       <>
-        <div className="flex items-center justify-between border-b border-slate-200 pb-4 flex-wrap gap-2">
+        <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-3">
             <button
               onClick={() => {
                 setSelectedTeacherId(null);
                 router.replace("/ogretmenler");
               }}
-              className="p-1.5 border border-slate-300 hover:bg-slate-100 text-slate-600 transition-colors"
+              className="p-2.5 border border-border hover:bg-background text-secondary transition-colors rounded-xl"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div>
-              <h1 className="text-lg font-bold text-slate-900">{selectedTeacher.name}</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h1 className="text-lg font-bold text-primary">{selectedTeacher.name}</h1>
+              <p className="text-xs text-secondary mt-0.5">
                 {selectedTeacher.branch} · {selectedTeacher.phone} · {selectedTeacher.email || "-"}
               </p>
             </div>
           </div>
-          <div className="text-xs text-slate-500 font-mono">
+          <div className="text-xs text-secondary">
             {teacherClassNames.length} sınıf · {teacherLessons.length} ders
           </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-          <div className="bg-white border border-slate-200 p-3 text-center">
-            <span className="text-slate-500 block">Ders</span>
-            <span className="text-2xl font-bold font-mono text-slate-900">{teacherLessons.length}</span>
+          <div className="bg-card border border-border rounded-2xl shadow-soft p-3 text-center">
+            <span className="text-secondary block">Ders</span>
+            <span className="text-2xl font-bold text-primary">{teacherLessons.length}</span>
           </div>
-          <div className="bg-white border border-slate-200 p-3 text-center">
-            <span className="text-slate-500 block">Sınıf</span>
-            <span className="text-2xl font-bold font-mono text-slate-900">{teacherClassNames.length}</span>
+          <div className="bg-card border border-border rounded-2xl shadow-soft p-3 text-center">
+            <span className="text-secondary block">Sınıf</span>
+            <span className="text-2xl font-bold text-primary">{teacherClassNames.length}</span>
           </div>
-          <div className="bg-white border border-slate-200 p-3 text-center">
-            <span className="text-slate-500 block">Ödev</span>
-            <span className="text-2xl font-bold font-mono text-slate-900">{allHomeworks.length}</span>
+          <div className="bg-card border border-border rounded-2xl shadow-soft p-3 text-center">
+            <span className="text-secondary block">Ödev</span>
+            <span className="text-2xl font-bold text-primary">{allHomeworks.length}</span>
           </div>
-          <div className="bg-white border border-slate-200 p-3 text-center">
-            <span className="text-slate-500 block">Etüt</span>
-            <span className="text-2xl font-bold font-mono text-slate-900">{teacherEtuts.length}</span>
+          <div className="bg-card border border-border rounded-2xl shadow-soft p-3 text-center">
+            <span className="text-secondary block">Etüt</span>
+            <span className="text-2xl font-bold text-primary">{teacherEtuts.length}</span>
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 p-4 space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+        <div className="bg-card border border-border rounded-2xl shadow-soft p-4 space-y-3">
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <h2 className="text-sm font-semibold text-primary flex items-center gap-2">
               <Calendar className="w-4 h-4" />
               Verdiği Dersler (Haftalık Program)
             </h2>
-            <span className="text-[10px] text-slate-500 font-mono">{teacherLessons.length} ders</span>
+            <span className="text-[10px] text-secondary">{teacherLessons.length} ders</span>
           </div>
           {teacherLessons.length === 0 && (
-            <p className="text-xs text-slate-400">Bu öğretmene henüz ders atanmamış — aşağıda boş şablon gösteriliyor.</p>
+            <p className="text-xs text-stone">Bu öğretmene henüz ders atanmamış — aşağıda boş şablon gösteriliyor.</p>
           )}
           <div className="overflow-x-auto">
             <table className="w-full text-center text-[11px]">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase">
+                <tr className="bg-background border-b border-border text-secondary uppercase">
                   <th className="p-1.5 min-w-[70px]">Ders Saati</th>
                   {DAYS.map((d) => (
                     <th key={d} className="p-1.5">{d}</th>
@@ -424,10 +427,10 @@ export default function OgretmenlerPage() {
               </thead>
               <tbody>
                 {lessonHours.map((period) => (
-                  <tr key={period.id} className="border-b border-slate-100">
-                    <td className="p-1.5 font-mono text-slate-500">
+                  <tr key={period.id} className="border-b border-background">
+                    <td className="p-1.5 text-secondary">
                       {period.label}
-                      <div className="text-[9px] text-slate-400">{period.start}-{period.end}</div>
+                      <div className="text-[9px] text-stone">{period.start}-{period.end}</div>
                     </td>
                     {DAYS.map((day) => {
                       const slot = teacherLessons.find((s) => s.day === day && s.period === period.id);
@@ -435,11 +438,11 @@ export default function OgretmenlerPage() {
                         <td key={day} className="p-1.5">
                           {slot ? (
                             <div>
-                              <div className="font-medium text-slate-900">{slot.name}</div>
-                              <div className="text-[9px] text-slate-500">{className(slot.classId)}</div>
+                              <div className="font-medium text-primary">{slot.name}</div>
+                              <div className="text-[9px] text-secondary">{className(slot.classId)}</div>
                             </div>
                           ) : (
-                            <span className="text-slate-300">—</span>
+                            <span className="text-stone">—</span>
                           )}
                         </td>
                       );
@@ -451,15 +454,15 @@ export default function OgretmenlerPage() {
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 p-4 space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2 flex-wrap gap-2">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+        <div className="bg-card border border-border rounded-2xl shadow-soft p-4 space-y-3">
+          <div className="flex items-center justify-between border-b border-border pb-3 flex-wrap gap-2">
+            <h2 className="text-sm font-semibold text-primary flex items-center gap-2">
               <CheckSquare className="w-4 h-4" />
               Verdiği Ödevler ({allHomeworks.length})
             </h2>
             <div className="flex items-center gap-2 text-xs">
-              <label className="text-[10px] text-slate-500">Sınıf:</label>
-              <select value={hwClassFilter} onChange={(e) => setHwClassFilter(e.target.value)} className="bg-white border border-slate-300 px-2 py-1 text-xs focus:outline-none focus:border-slate-900">
+              <label className="text-[10px] text-secondary">Sınıf:</label>
+              <select value={hwClassFilter} onChange={(e) => setHwClassFilter(e.target.value)} className="bg-card border border-border px-2 py-1 text-xs focus:outline-none focus:border-teal">
                 <option value="all">Tümü</option>
                 {teacherClassNames.map((c) => (
                   <option key={c} value={c}>{c}</option>
@@ -468,27 +471,27 @@ export default function OgretmenlerPage() {
             </div>
           </div>
           {filteredHomeworks.length === 0 ? (
-            <p className="text-xs text-slate-400">Bu filtreye uygun ödev bulunamadı.</p>
+            <p className="text-xs text-stone">Bu filtreye uygun ödev bulunamadı.</p>
           ) : (
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="bg-slate-50 border-y border-slate-200 font-mono text-slate-500 uppercase">
+                <tr className="bg-background border-y border-border text-secondary uppercase">
                   <th className="p-2">BAŞLIK</th>
                   <th className="p-2">SINIF</th>
                   <th className="p-2">TESLİM</th>
                   <th className="p-2">DURUM</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-background">
                 {filteredHomeworks.map((hw) => {
                   const status = homeworkStatus(hw);
                   return (
-                    <tr key={hw.id} className="hover:bg-slate-50">
-                      <td className="p-2 font-medium text-slate-900">{hw.title}</td>
-                      <td className="p-2 font-mono text-slate-600">{hw.class}</td>
-                      <td className="p-2 font-mono text-slate-600">{new Date(hw.dueDate).toLocaleDateString("tr-TR")}</td>
+                    <tr key={hw.id} className="hover:bg-background">
+                      <td className="p-2 font-medium text-primary">{hw.title}</td>
+                      <td className="p-2 text-secondary">{hw.class}</td>
+                      <td className="p-2 text-secondary">{new Date(hw.dueDate).toLocaleDateString("tr-TR")}</td>
                       <td className="p-2">
-                        <span className={`px-2 py-0.5 text-[10px] font-mono font-bold border ${status.cls}`}>{status.text}</span>
+                        <span className={`px-2.5 py-1 text-[10px] font-semibold rounded-full ${status.cls}`}>{status.text}</span>
                       </td>
                     </tr>
                   );
@@ -498,15 +501,15 @@ export default function OgretmenlerPage() {
           )}
         </div>
 
-        <div className="bg-white border border-slate-200 p-4 space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2 flex-wrap gap-2">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+        <div className="bg-card border border-border rounded-2xl shadow-soft p-4 space-y-3">
+          <div className="flex items-center justify-between border-b border-border pb-3 flex-wrap gap-2">
+            <h2 className="text-sm font-semibold text-primary flex items-center gap-2">
               <Edit3 className="w-4 h-4" />
               Yazılı Notları ({allWritten.length})
             </h2>
             <div className="flex items-center gap-2 text-xs">
-              <label className="text-[10px] text-slate-500">Sınıf:</label>
-              <select value={writtenClassFilter} onChange={(e) => setWrittenClassFilter(e.target.value)} className="bg-white border border-slate-300 px-2 py-1 text-xs focus:outline-none focus:border-slate-900">
+              <label className="text-[10px] text-secondary">Sınıf:</label>
+              <select value={writtenClassFilter} onChange={(e) => setWrittenClassFilter(e.target.value)} className="bg-card border border-border px-2 py-1 text-xs focus:outline-none focus:border-teal">
                 <option value="all">Tümü</option>
                 {teacherClassNames.map((c) => (
                   <option key={c} value={c}>{c}</option>
@@ -515,11 +518,11 @@ export default function OgretmenlerPage() {
             </div>
           </div>
           {filteredWritten.length === 0 ? (
-            <p className="text-xs text-slate-400">Bu filtreye uygun yazılı kaydı bulunamadı.</p>
+            <p className="text-xs text-stone">Bu filtreye uygun yazılı kaydı bulunamadı.</p>
           ) : (
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="bg-slate-50 border-y border-slate-200 font-mono text-slate-500 uppercase">
+                <tr className="bg-background border-y border-border text-secondary uppercase">
                   <th className="p-2">ÖĞRENCİ</th>
                   <th className="p-2">SINIF</th>
                   <th className="p-2">TÜR</th>
@@ -527,17 +530,17 @@ export default function OgretmenlerPage() {
                   <th className="p-2 text-right">NOT</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-background">
                 {filteredWritten.map((w) => {
                   const student = students.find((s) => s.id === w.studentId);
-                  const scoreColor = w.score >= 70 ? "text-emerald-600" : w.score >= 50 ? "text-amber-600" : "text-red-600";
+                  const scoreColor = w.score >= 70 ? "text-olive" : w.score >= 50 ? "text-amber-700" : "text-bordo";
                   return (
-                    <tr key={w.id} className="hover:bg-slate-50">
-                      <td className="p-2 font-medium text-slate-900">{student?.name ?? "Öğrenci"}</td>
-                      <td className="p-2 font-mono text-slate-600">{student ? className(student.classId) : "-"}</td>
-                      <td className="p-2 text-slate-600">{w.examType}</td>
-                      <td className="p-2 font-mono text-slate-600">{new Date(w.date).toLocaleDateString("tr-TR")}</td>
-                      <td className={`p-2 font-mono font-bold text-right ${scoreColor}`}>{w.score}</td>
+                    <tr key={w.id} className="hover:bg-background">
+                      <td className="p-2 font-medium text-primary">{student?.name ?? "Öğrenci"}</td>
+                      <td className="p-2 text-secondary">{student ? className(student.classId) : "-"}</td>
+                      <td className="p-2 text-secondary">{w.examType}</td>
+                      <td className="p-2 text-secondary">{new Date(w.date).toLocaleDateString("tr-TR")}</td>
+                      <td className={`p-2 font-bold text-right ${scoreColor}`}>{w.score}</td>
                     </tr>
                   );
                 })}
@@ -546,17 +549,17 @@ export default function OgretmenlerPage() {
           )}
         </div>
 
-        <div className="bg-white border border-slate-200 p-4 space-y-3">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
+        <div className="bg-card border border-border rounded-2xl shadow-soft p-4 space-y-3">
+          <h2 className="text-sm font-semibold text-primary border-b border-border pb-3 flex items-center gap-2">
             <CalendarClock className="w-4 h-4" />
             Etütler ({teacherEtuts.length})
           </h2>
           {teacherEtuts.length === 0 ? (
-            <p className="text-xs text-slate-400">Bu öğretmene ait etüt bulunamadı.</p>
+            <p className="text-xs text-stone">Bu öğretmene ait etüt bulunamadı.</p>
           ) : (
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="bg-slate-50 border-y border-slate-200 font-mono text-slate-500 uppercase">
+                <tr className="bg-background border-y border-border text-secondary uppercase">
                   <th className="p-2">TARİH</th>
                   <th className="p-2">SAAT</th>
                   <th className="p-2">HEDEF</th>
@@ -564,7 +567,7 @@ export default function OgretmenlerPage() {
                   <th className="p-2">DURUM</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-background">
                 {teacherEtuts.map((e) => {
                   const target =
                     e.assignType === "classes"
@@ -575,13 +578,13 @@ export default function OgretmenlerPage() {
                           .map((s) => `${s.name} (${className(s.classId)})`)
                           .join(", ") || "-";
                   return (
-                    <tr key={e.id} className="hover:bg-slate-50">
-                      <td className="p-2 font-mono text-slate-600">{new Date(e.date).toLocaleDateString("tr-TR")}</td>
-                      <td className="p-2 font-mono text-slate-600">{e.start} - {e.end}</td>
-                      <td className="p-2 text-slate-700">{target}</td>
-                      <td className="p-2 text-slate-700">{e.topic}</td>
+                    <tr key={e.id} className="hover:bg-background">
+                      <td className="p-2 text-secondary">{new Date(e.date).toLocaleDateString("tr-TR")}</td>
+                      <td className="p-2 text-secondary">{e.start} - {e.end}</td>
+                      <td className="p-2 text-primary">{target}</td>
+                      <td className="p-2 text-primary">{e.topic}</td>
                       <td className="p-2">
-                        <span className={`px-2 py-0.5 text-[10px] font-mono font-bold border ${STATUS_CLASS[e.status]}`}>{STATUS_LABEL[e.status]}</span>
+                        <span className={`px-2.5 py-1 text-[10px] font-semibold rounded-full ${STATUS_CLASS[e.status]}`}>{STATUS_LABEL[e.status]}</span>
                       </td>
                     </tr>
                   );
@@ -600,27 +603,27 @@ export default function OgretmenlerPage() {
   // ===== LİSTE GÖRÜNÜMÜ =====
   return (
     <>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-lg font-bold text-slate-900 uppercase tracking-wider">Öğretmenler</h1>
-          <p className="text-xs text-slate-500 mt-0.5">Kullanıcı hesapları, roller ve yetkiler buradan yönetilir.</p>
+          <h1 className="text-2xl font-bold text-primary tracking-tight">Öğretmenler</h1>
+          <p className="text-xs text-secondary mt-0.5">Kullanıcı hesapları, roller ve yetkiler buradan yönetilir.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {isFull && (
-            <button onClick={openAddTeacher} className="flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 bg-slate-900 text-white font-medium hover:bg-slate-800 text-xs">
+            <button onClick={openAddTeacher} className="flex items-center gap-1.5 px-4 py-2.5 sm:py-2 bg-olive text-white font-semibold hover:bg-opacity-90 text-xs rounded-full transition-colors">
               <UserPlus className="w-3.5 h-3.5" />
               <span>Yeni Kullanıcı Ekle</span>
             </button>
           )}
-          <span className="text-xs text-slate-500 font-mono">Toplam {teachers.length} kullanıcı</span>
+          <span className="text-xs text-secondary">Toplam {teachers.length} kullanıcı</span>
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 overflow-hidden">
+      <div className="bg-card border border-border rounded-2xl shadow-soft overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 font-mono text-slate-500 uppercase">
+              <tr className="bg-background border-b border-border text-secondary uppercase">
                 <th className="p-2.5">AD SOYAD</th>
                 <th className="p-2.5">ROL</th>
                 <th className="p-2.5">BRANŞ</th>
@@ -630,10 +633,10 @@ export default function OgretmenlerPage() {
                 {isFull && <th className="p-2.5 text-right">İŞLEM</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-background">
               {teachers.length === 0 && (
                 <tr>
-                  <td colSpan={isFull ? 7 : 6} className="p-4 text-center text-slate-500">Henüz kullanıcı eklenmedi.</td>
+                  <td colSpan={isFull ? 7 : 6} className="p-4 text-center text-secondary">Henüz kullanıcı eklenmedi.</td>
                 </tr>
               )}
               {teachers.map((t) => {
@@ -650,35 +653,35 @@ export default function OgretmenlerPage() {
                       setWrittenClassFilter("all");
                       router.replace(`/ogretmenler?teacher=${t.id}`);
                     }}
-                    className="hover:bg-slate-50 cursor-pointer transition-colors"
+                    className="hover:bg-background cursor-pointer transition-colors"
                   >
-                    <td className="p-2.5 font-medium text-slate-900">{t.name}</td>
+                    <td className="p-2.5 font-medium text-primary">{t.name}</td>
                     <td className="p-2.5">
-                      <span className={`px-1.5 py-0.5 text-[10px] font-mono font-bold border ${ROLE_BADGE[role]}`}>
+                      <span className={`px-2.5 py-1 text-[10px] font-semibold rounded-full ${ROLE_BADGE[role]}`}>
                         {ROLE_LABELS[role]}
                       </span>
                       {hasOverrides && (
-                        <span className="ml-1 text-[9px] text-slate-400 font-mono" title="Bu kullanıcı için özel yetki tanımlı">
+                        <span className="ml-1 text-[9px] text-stone" title="Bu kullanıcı için özel yetki tanımlı">
                           ★
                         </span>
                       )}
                     </td>
-                    <td className="p-2.5 text-slate-600">{t.branch || "-"}</td>
-                    <td className="p-2.5 text-slate-600">{t.email || "-"}</td>
-                    <td className="p-2.5 font-mono text-slate-700 text-center">{lessonCount}</td>
-                    <td className="p-2.5 font-mono text-slate-700 text-center">{classCount}</td>
+                    <td className="p-2.5 text-secondary">{t.branch || "-"}</td>
+                    <td className="p-2.5 text-secondary">{t.email || "-"}</td>
+                    <td className="p-2.5 text-primary text-center">{lessonCount}</td>
+                    <td className="p-2.5 text-primary text-center">{classCount}</td>
                     {isFull && (
                       <td className="p-2.5 text-right whitespace-nowrap">
-                        <button onClick={(e) => openEditTeacher(t, e)} className="text-slate-600 hover:text-slate-900 p-1" title="Düzenle">
+                        <button onClick={(e) => openEditTeacher(t, e)} className="text-secondary hover:text-primary p-1" title="Düzenle">
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
-                        <button onClick={(e) => resetPassword(t, e)} className="text-slate-600 hover:text-slate-900 p-1" title="Şifreyi Sıfırla">
+                        <button onClick={(e) => resetPassword(t, e)} className="text-secondary hover:text-primary p-1" title="Şifreyi Sıfırla">
                           <RefreshCw className="w-3.5 h-3.5" />
                         </button>
-                        <button onClick={(e) => openOverrides(t, e)} className="text-slate-600 hover:text-slate-900 p-1" title="Yetkileri Düzenle">
+                        <button onClick={(e) => openOverrides(t, e)} className="text-secondary hover:text-primary p-1" title="Yetkileri Düzenle">
                           <Shield className="w-3.5 h-3.5" />
                         </button>
-                        <button onClick={(e) => removeTeacher(t, e)} className="text-red-600 hover:text-red-800 p-1" title="Kullanıcıyı sil">
+                        <button onClick={(e) => removeTeacher(t, e)} className="text-bordo hover:text-bordo/80 p-1" title="Kullanıcıyı sil">
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </td>
@@ -691,22 +694,22 @@ export default function OgretmenlerPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs border-t border-slate-200 pt-4">
-        <div className="bg-white border border-slate-200 p-3">
-          <span className="text-slate-500 block">Toplam Öğretmen</span>
-          <span className="text-2xl font-bold font-mono text-slate-900">{teachers.length}</span>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs border-t border-border pt-4">
+        <div className="bg-card border border-border rounded-2xl shadow-soft p-3">
+          <span className="text-secondary block">Toplam Öğretmen</span>
+          <span className="text-2xl font-bold text-primary">{teachers.length}</span>
         </div>
-        <div className="bg-white border border-slate-200 p-3">
-          <span className="text-slate-500 block">Toplam Ders</span>
-          <span className="text-2xl font-bold font-mono text-slate-900">{dersProgrami.length}</span>
+        <div className="bg-card border border-border rounded-2xl shadow-soft p-3">
+          <span className="text-secondary block">Toplam Ders</span>
+          <span className="text-2xl font-bold text-primary">{dersProgrami.length}</span>
         </div>
-        <div className="bg-white border border-slate-200 p-3">
-          <span className="text-slate-500 block">Toplam Ödev</span>
-          <span className="text-2xl font-bold font-mono text-slate-900">{homeworks.length}</span>
+        <div className="bg-card border border-border rounded-2xl shadow-soft p-3">
+          <span className="text-secondary block">Toplam Ödev</span>
+          <span className="text-2xl font-bold text-primary">{homeworks.length}</span>
         </div>
-        <div className="bg-white border border-slate-200 p-3">
-          <span className="text-slate-500 block">Toplam Etüt</span>
-          <span className="text-2xl font-bold font-mono text-slate-900">{etutler.length}</span>
+        <div className="bg-card border border-border rounded-2xl shadow-soft p-3">
+          <span className="text-secondary block">Toplam Etüt</span>
+          <span className="text-2xl font-bold text-primary">{etutler.length}</span>
         </div>
       </div>
 
@@ -734,17 +737,17 @@ export default function OgretmenlerPage() {
             <div>
               <label className={labelCls}>
                 Şifre {editingUserId === null && "*"}{" "}
-                <span className="text-slate-400 font-normal normal-case">
+                <span className="text-stone font-normal normal-case">
                   {editingUserId !== null ? "(boş bırakılırsa değişmez)" : "(giriş için)"}
                 </span>
               </label>
               <div className="flex gap-1">
-                <input type="text" value={teacherForm.password} onChange={(e) => setTeacherForm((f) => ({ ...f, password: e.target.value }))} required={editingUserId === null} className={`${inputCls} font-mono flex-1`} />
+                <input type="text" value={teacherForm.password} onChange={(e) => setTeacherForm((f) => ({ ...f, password: e.target.value }))} required={editingUserId === null} className={`${inputCls} flex-1`} />
                 <button
                   type="button"
                   onClick={() => setTeacherForm((f) => ({ ...f, password: generatePassword() }))}
                   title="Şifre Oluştur"
-                  className="px-2 border border-slate-300 text-slate-600 hover:bg-slate-50"
+                  className="px-3 border border-border text-secondary hover:bg-background rounded-xl transition-colors"
                 >
                   <Wand2 className="w-3.5 h-3.5" />
                 </button>
@@ -771,9 +774,9 @@ export default function OgretmenlerPage() {
               </div>
               <div>
                 <label className={labelCls}>Sınıf Atamaları</label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 max-h-32 overflow-y-auto p-1 border border-slate-300">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 max-h-32 overflow-y-auto p-2 border border-border rounded-xl">
                   {classes.map((c) => (
-                    <label key={c.id} className="flex items-center gap-1.5 p-2 hover:bg-slate-50 cursor-pointer">
+                    <label key={c.id} className="flex items-center gap-1.5 p-2 hover:bg-background cursor-pointer">
                       <input
                         type="checkbox"
                         className="w-4 h-4"
@@ -789,13 +792,13 @@ export default function OgretmenlerPage() {
                     </label>
                   ))}
                 </div>
-                <p className="text-[10px] text-slate-400 mt-1">Öğretmen yalnızca atandığı sınıfların verilerini görür (ders programındaki dersleri de kapsama dahildir).</p>
+                <p className="text-[10px] text-stone mt-1">Öğretmen yalnızca atandığı sınıfların verilerini görür (ders programındaki dersleri de kapsama dahildir).</p>
               </div>
             </>
           )}
-          <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
-            <button type="button" onClick={() => setTeacherModalOpen(false)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
-            <button type="submit" className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">{editingUserId !== null ? "Kaydet" : "Kullanıcı Ekle"}</button>
+          <div className="pt-3 flex justify-end gap-2 border-t border-border">
+            <button type="button" onClick={() => setTeacherModalOpen(false)} className="px-4 py-2 border border-border text-secondary hover:bg-background font-medium rounded-full transition-colors">İptal</button>
+            <button type="submit" className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 font-medium rounded-full transition-colors">{editingUserId !== null ? "Kaydet" : "Kullanıcı Ekle"}</button>
           </div>
         </form>
       </Modal>
@@ -810,11 +813,11 @@ export default function OgretmenlerPage() {
       >
         {overrideUser && (
           <div className="space-y-3 text-xs">
-            <p className="text-slate-500">
+            <p className="text-secondary">
               Rolünden gelen varsayılan yetkiler ({ROLE_LABELS[overrideUser.role ?? "ogretmen"]}) bu kullanıcıya özel
               olarak değiştirilebilir. Buradaki değişiklikler yalnızca bu kullanıcıyı etkiler.
             </p>
-            <div className="border border-slate-200 divide-y divide-slate-100 max-h-80 overflow-y-auto">
+            <div className="border border-border rounded-xl divide-y divide-background max-h-80 overflow-y-auto">
               {ALL_FEATURES.map((key) => {
                 const role: SchoolRole = overrideUser.role ?? "ogretmen";
                 const defaultLevel = ROLE_DEFAULTS[role][key];
@@ -823,7 +826,7 @@ export default function OgretmenlerPage() {
                 const effective = current ?? defaultLevel;
                 return (
                   <div key={key} className="flex items-center justify-between gap-3 px-2.5 py-1.5">
-                    <span className="text-slate-700 font-medium">{FEATURE_LABELS[key]}</span>
+                    <span className="text-primary font-medium">{FEATURE_LABELS[key]}</span>
                     <div className="flex items-center gap-2">
                       {isOverridden ? (
                         <button
@@ -835,12 +838,12 @@ export default function OgretmenlerPage() {
                               return next;
                             })
                           }
-                          className="text-[10px] text-slate-400 hover:text-slate-700 underline"
+                          className="text-[10px] text-stone hover:text-primary underline"
                         >
                           Sıfırla
                         </button>
                       ) : (
-                        <span className="text-[10px] text-slate-400">(varsayılan)</span>
+                        <span className="text-[10px] text-stone">(varsayılan)</span>
                       )}
                       <select
                         value={effective}
@@ -853,8 +856,8 @@ export default function OgretmenlerPage() {
                             return next;
                           })
                         }
-                        className={`bg-white border px-2 py-1 text-[11px] focus:outline-none focus:border-slate-900 ${
-                          isOverridden ? "border-amber-400 bg-amber-50" : "border-slate-300"
+                        className={`bg-card border px-2.5 py-1 rounded-full text-[11px] focus:outline-none focus:border-teal transition-colors ${
+                          isOverridden ? "border-amber-400 bg-amber-50" : "border-border"
                         }`}
                       >
                         {(Object.keys(ACCESS_LABELS) as AccessLevel[]).map((lvl) => (
@@ -866,17 +869,17 @@ export default function OgretmenlerPage() {
                 );
               })}
             </div>
-            <div className="pt-2 flex justify-between gap-2 border-t border-slate-100">
+            <div className="pt-3 flex justify-between gap-2 border-t border-border">
               <button
                 type="button"
                 onClick={() => setOverrideDraft({})}
-                className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium"
+                className="px-4 py-2 border border-border text-secondary hover:bg-background font-medium rounded-full transition-colors"
               >
                 Varsayılanlara Dön
               </button>
               <div className="flex gap-2">
-                <button type="button" onClick={() => setOverrideUserId(null)} className="px-3 py-2 border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">İptal</button>
-                <button type="button" onClick={saveOverrides} className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 font-medium">Kaydet</button>
+                <button type="button" onClick={() => setOverrideUserId(null)} className="px-4 py-2 border border-border text-secondary hover:bg-background font-medium rounded-full transition-colors">İptal</button>
+                <button type="button" onClick={saveOverrides} className="px-4 py-2 bg-primary text-white hover:bg-opacity-90 font-medium rounded-full transition-colors">Kaydet</button>
               </div>
             </div>
           </div>

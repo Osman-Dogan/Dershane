@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Target } from "lucide-react";
+import { FileDown, Target } from "lucide-react";
 import { getCurrentStudent } from "@/lib/student-session";
+import { className as classLabelFor } from "@/lib/data";
 import {
   ALAN_SABLONLARI,
   CALISMA_PROGRAMI_EVENT,
@@ -47,7 +48,28 @@ export default function CalismaProgramimPage() {
           <p className="text-xs text-slate-500 mt-0.5">Rehber öğretmeninin hazırladığı haftalık çalışma programı (salt-okunur).</p>
         </div>
         {program && (
-          <span className="bg-slate-100 border border-slate-200 px-2 py-0.5 text-slate-600 font-mono text-[10px]">{formatWeekLabel(program.weekStart)}</span>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-bold text-slate-900 text-xs">{program.name}</span>
+            <span className="bg-slate-100 border border-slate-200 px-2 py-0.5 text-slate-600 font-mono text-[10px]">{formatWeekLabel(program.weekStart)}</span>
+            {student.alan && (
+              <button
+                onClick={async () => {
+                  const { downloadCalismaProgramiPdf } = await import("@/lib/calisma-programi-pdf");
+                  downloadCalismaProgramiPdf({
+                    studentName: student.name,
+                    classLabel: classLabelFor(student.classId),
+                    alan: student.alan!,
+                    weekStart: program.weekStart,
+                    cells: program.cells,
+                    programName: program.name,
+                  });
+                }}
+                className="flex items-center gap-1.5 px-2.5 py-1 bg-red-600 text-white text-[10px] font-medium hover:bg-red-700"
+              >
+                <FileDown className="w-3 h-3" />PDF İndir
+              </button>
+            )}
+          </div>
         )}
       </div>
 
