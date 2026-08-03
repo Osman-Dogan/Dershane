@@ -22,7 +22,6 @@ import {
   Users,
   X,
 } from "lucide-react";
-import QuickSearch from "./QuickSearch";
 import NewTermWizard from "./NewTermWizard";
 import {
   ACADEMIC_YEAR_EVENT,
@@ -281,10 +280,6 @@ export default function Sidebar() {
           </div>
 
           {!isCollapsed && <YearSwitcher canStartTerm={canStartTerm} />}
-
-          <div className={isCollapsed ? "px-2" : "px-3"}>
-            <QuickSearch compact={isCollapsed} />
-          </div>
 
           <nav className="px-2 space-y-0.5 text-xs font-medium">
             {visibleNavItems.map(({ href, label, icon: Icon }) => (

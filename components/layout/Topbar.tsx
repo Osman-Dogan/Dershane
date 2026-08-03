@@ -28,11 +28,12 @@ export default function Topbar() {
     : "";
 
   return (
-    <header className="hidden lg:flex items-center justify-between gap-4 bg-card/70 backdrop-blur-md border-b border-border px-8 py-3 sticky top-0 z-30">
-      <div className="max-w-xs w-full">
+    <header className="hidden lg:grid grid-cols-[1fr_auto_1fr] items-center gap-4 bg-card/70 backdrop-blur-md border-b border-border px-8 py-3 sticky top-0 z-30">
+      <div />
+      <div className="w-full max-w-md justify-self-center">
         <QuickSearch />
       </div>
-      <div className="flex items-center gap-5">
+      <div className="flex items-center gap-5 justify-self-end">
         {today && (
           <span className="flex items-center gap-1.5 text-xs font-medium text-secondary bg-background px-3.5 py-1.5 border border-border rounded-full">
             <Calendar className="w-3.5 h-3.5" />
